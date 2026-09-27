@@ -46,7 +46,7 @@ function MobileSlider({ posts }: { posts: Post[] }) {
             {isFree(current.fee) && <span className="bg-[#4ADE80] text-white text-[2.5vw] font-bold px-[2.5vw] py-[1vw] rounded-full">無料</span>}
           </div>
           <div className="absolute bottom-[3vw] left-[3vw] right-[3vw]">
-            <h3 className="text-white text-[4vw] font-black leading-tight drop-shadow line-clamp-2">{current.title}</h3>
+            <p className="text-white text-[4vw] font-black leading-tight drop-shadow line-clamp-2">{current.title}</p>
             {current.organizer && <p className="text-white/70 text-[3vw] mt-[1vw]">{current.organizer}</p>}
           </div>
           {featured.length > 1 && (
@@ -106,7 +106,7 @@ function HeroSlider({ posts }: { posts: Post[] }) {
         {categoryLabel && (
           <span className="text-[#FCBC2A] text-xs font-bold uppercase tracking-[0.2em]">{categoryLabel}</span>
         )}
-        <h3 className="text-[#FFFFF0] text-2xl font-medium leading-tight line-clamp-2">{current.title}</h3>
+        <p className="text-[#FFFFF0] text-2xl font-medium leading-tight line-clamp-2">{current.title}</p>
         <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#FCBC2A] text-[#092040] font-bold text-sm px-4 py-2">
           詳細を見る
           <span aria-hidden="true">→</span>
@@ -141,7 +141,7 @@ function HeroSlider({ posts }: { posts: Post[] }) {
 }
 
 function ScrollHint({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLUListElement>(null);
   const stoppedRef = useRef(false);
   const rafRef = useRef<number | null>(null);
 
@@ -194,9 +194,9 @@ function ScrollHint({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div ref={ref} className="flex gap-4 overflow-x-auto pt-1 pb-4 px-1 -mx-1 scrollbar-hide">
+    <ul ref={ref} className="flex gap-4 overflow-x-auto pt-1 pb-4 px-1 -mx-1 scrollbar-hide">
       {children}
-    </div>
+    </ul>
   );
 }
 
@@ -239,9 +239,9 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
         <div className="pt-[6vw] pb-[4vw]">
-          <h1 className="text-[#092040] text-[8vw] font-black leading-tight text-center w-full">
+          <p className="text-[#092040] text-[8vw] font-black leading-tight text-center w-full">
             Unlock Your<br />Potential
-          </h1>
+          </p>
         </div>
         <div id="search-box" className="mb-[5vw]">
           <div className="flex items-center bg-[#FFFFF0] border-[3px] border-[#092040] rounded-2xl pl-5 pr-2 py-2 gap-3">
@@ -263,18 +263,20 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
             <StickerViewMore href="/search" mobile />
           </div>
           <MobileSlider posts={featuredPosts} />
-          <div className="flex flex-col gap-[4vw] mt-[4vw]">
+          <ul className="flex flex-col gap-[4vw] mt-[4vw]">
             {posts.slice(0, 4).map((post) => (
-              <ActivityCard key={post.id} post={post} imagePriority={post === posts[0]} />
+              <li key={post.id}>
+                <ActivityCard post={post} imagePriority={post === posts[0]} />
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </div>
 
       {/* PC */}
       <div className="hidden md:block">
         <div className="bg-[#FFFFF0] px-16 pt-12 pb-10 border-b border-gray-100">
-          <h1 className="text-[#092040] text-5xl font-black text-center mb-8">Unlock Your Potential</h1>
+          <p className="text-[#092040] text-5xl font-black text-center mb-8">Unlock Your Potential</p>
           <div className="max-w-3xl mx-auto">
             <HeroSlider posts={posts} />
           </div>
@@ -313,9 +315,9 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
               </div>
               <ScrollHint>
                 {featuredPosts.map((post, index) => (
-                  <div key={post.id} className="shrink-0" style={{ width: "calc(33.333% - 11px)" }}>
+                  <li key={post.id} className="shrink-0" style={{ width: "calc(33.333% - 11px)" }}>
                     <ActivityCard post={post} imagePriority={index < priorityFeaturedCount} />
-                  </div>
+                  </li>
                 ))}
               </ScrollHint>
             </section>
@@ -323,17 +325,20 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
           {categorySections.map(({ cat, filtered }, categoryIndex) => (
             <section key={cat.slug} className="mb-10">
               <div className="flex items-center justify-between mb-4">
-                <Link href={`/search?category=${encodeURIComponent(cat.name)}`} className="text-[#092040] text-2xl font-black hover:opacity-70 transition-opacity">{cat.name}</Link>
+                {/* h2 は flex にして Link をフレックスアイテムのまま保ち、行ボックス由来の高さ変化を防ぐ */}
+                <h2 className="flex">
+                  <Link href={`/search?category=${encodeURIComponent(cat.name)}`} className="text-[#092040] text-2xl font-black hover:opacity-70 transition-opacity">{cat.name}</Link>
+                </h2>
                 <StickerViewMore href={`/search?category=${encodeURIComponent(cat.name)}`} />
               </div>
               <ScrollHint>
                 {filtered.map((post, postIndex) => (
-                  <div key={post.id} className="shrink-0" style={{ width: "calc(33.333% - 11px)" }}>
+                  <li key={post.id} className="shrink-0" style={{ width: "calc(33.333% - 11px)" }}>
                     <ActivityCard
                       post={post}
                       imagePriority={categoryIndex === 0 && postIndex < priorityFirstCategoryCount}
                     />
-                  </div>
+                  </li>
                 ))}
               </ScrollHint>
             </section>
