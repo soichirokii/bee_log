@@ -9,7 +9,7 @@ export default function LoadingIndicator() {
       <div className="w-48 h-1.5 bg-[#092040]/20 rounded-full overflow-hidden">
         <div className="h-full bg-[#FCBC2A] rounded-full animate-loading-bar motion-reduce:animate-none" />
       </div>
-      <p className="text-[#092040]/50 text-sm font-bold">読み込み中...</p>
+      <div className="text-[#092040]/50 text-sm font-bold">読み込み中...</div>
     </div>
   );
 }

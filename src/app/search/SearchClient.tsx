@@ -38,8 +38,9 @@ function useCountUp(target: number, duration = 400) {
 }
 
 /* ⑥ スクロールfadeInラッパー */
+// カード一覧（ul）の直下に置く li。グリッドアイテムを兼ねる。
 function FadeInCard({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLLIElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     const el = ref.current;
@@ -52,13 +53,13 @@ function FadeInCard({ children, delay = 0 }: { children: React.ReactNode; delay?
     return () => obs.disconnect();
   }, []);
   return (
-    <div ref={ref} style={{
+    <li ref={ref} style={{
       opacity: visible ? 1 : 0,
       transform: visible ? "translateY(0)" : "translateY(12px)",
       transition: `opacity 0.4s ease ${delay}ms, transform 0.4s ease ${delay}ms`,
     }}>
       {children}
-    </div>
+    </li>
   );
 }
 
@@ -501,14 +502,14 @@ function SearchInner({ posts, keyword, setKeyword }: {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-6"
+            <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-6"
               style={{ opacity: cardsVisible ? 1 : 0, transition: "opacity 0.18s ease" }}>
               {paginated.map((post, i) => (
                 <FadeInCard key={post.id} delay={i * 40}>
                   <ActivityCard post={post} deadlineStyle="count" />
                 </FadeInCard>
               ))}
-            </div>
+            </ul>
           )}
 
           {totalPages > 1 && (() => {
