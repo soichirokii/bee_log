@@ -574,7 +574,7 @@ Turnstile のサイトを作るときは、ホスト名に `www.beelog-jp.com`�
 
 - **並び順**: story-panel → （FAQ）→ お問い合わせボタン → 黄色の帯（`brand-ribbon`「BEE log｜10代のための探究メディア」）→ フッター。帯はもともと story-panel の下端に absolute で重ねていたが、フッターの直上に固定する方針なので、story-panel から出してお問い合わせセクションの後ろに置く（`brand-ribbon-footer` で `position: relative`）。
 - `.panel` クラスは**付けない**（`min-height: 832px` / `100svh` が付いて間延びするため）。背景は `.grid-panel` を再利用し、story-panel の方眼とつなげる。
-- **アニメーションは付けない。** `data-reveal` を付けない、`transition` を書かない、GSAP の対象にしない。
+- **スクロール演出は付けない。** `data-reveal` を付けない、GSAP の対象にしない。hover / active は実装後の依頼で他のボタンと揃えた（跳ね返りイージング 0.3s、hover で `translateY(-2px) scale(1.04)` と矢印を右へ 4px、active で `translateY(1px) scale(0.97)`、`prefers-reduced-motion` で無効）。影は付けない。
 - `box-shadow` は使わない（Rich Layer は影を使わない）。
 - 色は `var(--yellow)` の塗りに `var(--navy)` の文字。`about.css` の既存変数だけを使う。
 - ボタンの寸法・フォント・角丸・矢印アイコンは、**実装時に Figma MCP の `get_design_context`（fileKey `YtIm6lZhufpIMsuoKaGVIA`、nodeId `424:1011`）で正確な値を取得する。** 下はスクリーンショット（1280×832）から読み取った概算で、確定値ではない。

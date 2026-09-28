@@ -346,7 +346,7 @@ export default function AboutContent() {
 
         {/* ── FAQ（未実装。追加するときはここに <section className="faq-panel ..."> を置く）── */}
 
-        {/* ── Contact（アニメーションなし: data-reveal を付けない） ── */}
+        {/* ── Contact（スクロール演出なし: data-reveal を付けない。hover は about.css） ── */}
         <section className="grid-panel contact-panel" aria-label="お問い合わせ">
           <Link href="/contact" className="contact-cta">
             ご連絡はこちら
