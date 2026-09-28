@@ -14,7 +14,9 @@ import Navbar from "@/app/components/Navbar";
 import ActivityCard from "@/app/components/ActivityCard";
 import { CATEGORY_TAG_CLASS } from "@/constants/categories";
 import { BASE_URL } from "@/constants/site";
-import { daysUntilJst, formatJstDate } from "@/lib/date";
+import DeadlineBadge from "@/app/components/DeadlineBadge";
+import { formatJstDate } from "@/lib/date";
+import { getDeadlineStatus, isDeadlineUrgent } from "@/lib/deadline";
 import { toCloudinaryUrl, coverImageSrc, CARD_TRANSFORM } from "@/lib/cloudinary-url";
 import { isFree } from "@/lib/fee";
 import { safeJsonLd } from "@/lib/json-ld";
@@ -336,8 +338,9 @@ export default async function PostDetailPage({
   const relatedPosts = getRelatedPosts(allPosts, post);
 
   // 締切当日（daysLeft = 0）までは応募可能、翌日以降（負の値）で締切済み。JST基準。
-  const daysLeft = post.deadline ? daysUntilJst(post.deadline) : null;
-  const isClosed = daysLeft !== null && daysLeft < 0;
+  const deadlineStatus = getDeadlineStatus(post.deadline);
+  const isClosed = deadlineStatus.kind === "closed";
+  const isUrgent = isDeadlineUrgent(deadlineStatus);
 
   const postUrl = `${BASE_URL}/posts/${post.slug}`;
   const applyUrl = post.applyUrl.trim();
@@ -495,12 +498,10 @@ export default async function PostDetailPage({
               {post.deadline && (
                 <div className="p-3 border-b border-gray-200">
                   <div className="text-xs text-gray-500 mb-1">応募締切</div>
-                  <div className={`text-sm font-bold flex flex-wrap items-center gap-1.5 ${isClosed ? "text-gray-500" : daysLeft !== null && daysLeft <= 7 ? "text-[#EF4444]" : "text-[#092040]"}`}>
+                  <div className={`text-sm font-bold flex flex-wrap items-center gap-1.5 ${isClosed ? "text-gray-500" : isUrgent ? "text-[#EF4444]" : "text-[#092040]"}`}>
                     <Image src="/icons/Calendar.svg" alt="" width={16} height={16} />
                     {formatJstDate(post.deadline)}
-                    {isClosed && (
-                      <span className="bg-gray-200 text-gray-600 text-xs font-bold px-1.5 py-0.5">締切済み</span>
-                    )}
+                    <DeadlineBadge status={deadlineStatus} />
                   </div>
                 </div>
               )}
@@ -590,6 +591,7 @@ export default async function PostDetailPage({
           {/* 右：応募サイドバー */}
           <div className="md:w-64 shrink-0">
             <div className="bg-[#FFFFF0] p-6 sticky top-24">
+              {/* 締切済みは応募ボタンと同じ形のグレー無効表示。応募URLがないときはボタン枠ごと出さない */}
               {isClosed ? (
                 <div aria-disabled="true" className="w-full bg-gray-100 text-gray-500 font-bold text-center py-4 rounded-xl mb-6 cursor-not-allowed">
                   募集は終了しました
@@ -600,25 +602,21 @@ export default async function PostDetailPage({
                     className="block w-full bg-[#092040] text-white font-bold text-center py-4 rounded-xl transition-all duration-200 hover:bg-[#FCBC2A] hover:text-[#092040] hover:scale-[1.02] active:scale-95 mb-3" />
                   <p className="text-xs text-gray-500 text-center mb-6">※ 外部サイトへ移動します</p>
                 </>
-              ) : (
-                <div className="w-full bg-gray-100 text-gray-500 font-bold text-center py-4 mb-6">
-                  応募URLなし
-                </div>
-              )}
+              ) : null}
 
-              {daysLeft !== null && (
+              {deadlineStatus.kind !== "none" && (
                 <div className="p-4 text-center mb-4">
-                  {daysLeft < 0 ? (
+                  {deadlineStatus.kind === "open" || deadlineStatus.kind === "soon" ? (
                     <>
-                      <div className="text-xs text-gray-500 mb-1">締切</div>
-                      <div className="text-sm font-black text-gray-500">締切済み</div>
+                      <div className="text-xs text-gray-500 mb-1">締切まで</div>
+                      <div className={`text-3xl font-black ${isUrgent ? "text-[#EF4444]" : "text-[#092040]"}`}>
+                        {deadlineStatus.daysLeft}<span className="text-sm font-bold ml-1">日</span>
+                      </div>
                     </>
                   ) : (
                     <>
-                      <div className="text-xs text-gray-500 mb-1">締切まで</div>
-                      <div className={`text-3xl font-black ${daysLeft <= 7 ? "text-[#EF4444]" : "text-[#092040]"}`}>
-                        {daysLeft}<span className="text-sm font-bold ml-1">日</span>
-                      </div>
+                      <div className="text-xs text-gray-500 mb-1">締切</div>
+                      <DeadlineBadge status={deadlineStatus} />
                     </>
                   )}
                 </div>
@@ -650,7 +648,7 @@ export default async function PostDetailPage({
 
       {showMobileApplyBar && (
         <>
-          <MobileApplyButton applyUrl={applyUrl} daysLeft={daysLeft} activityId={post.id} slug={post.slug} />
+          <MobileApplyButton applyUrl={applyUrl} deadlineStatus={deadlineStatus} activityId={post.id} slug={post.slug} />
           <div className="md:hidden h-24" />
         </>
       )}
