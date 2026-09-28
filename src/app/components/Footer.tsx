@@ -57,7 +57,7 @@ export default function Footer() {
 
             {/* お問い合わせ */}
             <ul className="flex flex-col gap-4">
-              <li className="flex flex-col"><a href="mailto:beelog.jp@gmail.com" className="text-[#092040] font-bold text-sm hover:opacity-70 transition-opacity">お問い合わせ</a></li>
+              <li className="flex flex-col"><Link href="/contact" className="text-[#092040] font-bold text-sm hover:opacity-70 transition-opacity">お問い合わせ</Link></li>
             </ul>
 
             {/* カテゴリ */}
@@ -80,7 +80,11 @@ export default function Footer() {
 
       {/* 下部 */}
       <div className="border-t border-gray-200 px-8 md:px-16 py-4">
-        <p className="text-gray-400 text-xs">©2026 BEE log</p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <p className="text-gray-400 text-xs">©2026 BEE log</p>
+          <Link href="/privacy" className="text-gray-400 text-xs hover:opacity-70 transition-opacity">プライバシーポリシー</Link>
+          <Link href="/terms" className="text-gray-400 text-xs hover:opacity-70 transition-opacity">利用規約</Link>
+        </div>
       </div>
     </footer>
   );

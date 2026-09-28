@@ -295,18 +295,6 @@ export default function AboutContent() {
 
         {/* ── Story ── */}
         <section className="panel grid-panel story-panel">
-          <div className="brand-ribbon">
-            <Image
-              className="brand-ribbon-logo"
-              src="/Logo.svg"
-              alt="BEElog"
-              width={129}
-              height={55}
-            />
-            <span className="brand-ribbon-divider" aria-hidden="true" />
-            <span className="brand-ribbon-text">10代のための探究メディア</span>
-          </div>
-
           <Image
             className="story-logo"
             src="/Logo.svg"
@@ -355,6 +343,39 @@ export default function AboutContent() {
             <span className="story-closing-line">それがBEE logです。</span>
           </p>
         </section>
+
+        {/* ── FAQ（未実装。追加するときはここに <section className="faq-panel ..."> を置く）── */}
+
+        {/* ── Contact（アニメーションなし: data-reveal を付けない） ── */}
+        <section className="grid-panel contact-panel" aria-label="お問い合わせ">
+          <Link href="/contact" className="contact-cta">
+            ご連絡はこちら
+            <svg
+              className="contact-cta-arrow"
+              aria-hidden="true"
+              viewBox="0 0 36.2385 31.2302"
+              fill="currentColor"
+            >
+              <path
+                transform="rotate(-90) translate(-31.2302 0)"
+                d="M20.6154 0C22.2721 0.000239152 23.6154 1.34329 23.6154 3V18.1982H28.2248C30.9307 18.1986 32.253 21.4983 30.2961 23.3672L17.6867 35.4082C16.5273 36.5153 14.7025 36.5153 13.5431 35.4082L0.933775 23.3672C-1.02281 21.4982 0.300038 18.1982 3.00604 18.1982H7.61542V3C7.61542 1.34315 8.95856 0 10.6154 0H20.6154Z"
+              />
+            </svg>
+          </Link>
+        </section>
+
+        {/* ── フッター直上の帯 ── */}
+        <div className="brand-ribbon brand-ribbon-footer">
+          <Image
+            className="brand-ribbon-logo"
+            src="/Logo.svg"
+            alt="BEElog"
+            width={129}
+            height={55}
+          />
+          <span className="brand-ribbon-divider" aria-hidden="true" />
+          <span className="brand-ribbon-text">10代のための探究メディア</span>
+        </div>
       </main>
 
       <Footer />

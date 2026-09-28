@@ -6,8 +6,8 @@ const isDev = process.env.NODE_ENV !== "production";
 
 const ContentSecurityPolicy = [
   "default-src 'self'",
-  // インラインスクリプト（SW登録）と Vercel Analytics を許可
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com`,
+  // インラインスクリプト（SW登録）と Vercel Analytics、Turnstile（お問い合わせフォーム）を許可
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com https://challenges.cloudflare.com`,
   // Typekit・Google Fonts のスタイル許可（インライン style は Next.js が生成）
   "style-src 'self' 'unsafe-inline' https://use.typekit.net https://fonts.googleapis.com",
   // フォントファイル
@@ -23,6 +23,8 @@ const ContentSecurityPolicy = [
   ].join(" "),
   // Vercel Analytics の送信先
   "connect-src 'self' https://va.vercel-scripts.com https://vitals.vercel-insights.com",
+  // Turnstile のウィジェットは iframe で表示される
+  "frame-src 'self' https://challenges.cloudflare.com",
   // Service Worker
   "worker-src 'self'",
   // frame-ancestors は X-Frame-Options: DENY と同等

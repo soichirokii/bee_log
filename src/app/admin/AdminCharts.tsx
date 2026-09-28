@@ -464,7 +464,7 @@ export default function AdminCharts({
         </ChartCard>
       </div>
 
-      <ChartCard title="フィルター適用の内訳" note="全期間">
+      <ChartCard title="フィルター適用の内訳" note="直近1年">
         <p className="mb-5 text-sm text-[#092040]/65">数値はユニークユーザー数ではなく、フィルターの適用回数です。</p>
         {filterGroups.length === 0 ? (
           <EmptyState />

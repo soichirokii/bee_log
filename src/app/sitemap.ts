@@ -30,6 +30,12 @@ export default async function sitemap() {
       changeFrequency: "monthly" as const,
       priority: 0.5,
     },
+    ...["/contact", "/privacy", "/terms"].map((path) => ({
+      url: `${BASE_URL}${path}`,
+      lastModified: new Date(),
+      changeFrequency: "yearly" as const,
+      priority: 0.3,
+    })),
     ...postUrls,
   ];
 }

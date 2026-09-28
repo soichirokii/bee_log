@@ -3,6 +3,7 @@ import { getPublishedPosts } from "@/lib/notion";
 import { BASE_URL } from "@/constants/site";
 import { daysUntilJst } from "@/lib/date";
 import { verifyCronAuth } from "@/lib/cron-auth";
+import { broadcastLineText, LineApiError } from "@/lib/line";
 
 // 必要な環境変数:
 //   LINE_CHANNEL_ACCESS_TOKEN ... LINE Messaging API のチャネルアクセストークン
@@ -79,18 +80,13 @@ export async function GET(req: NextRequest) {
   const text = lines.join("\n");
 
   // ── LINE ブロードキャスト送信 ─────────────────────────────
-  const res = await fetch("https://api.line.me/v2/bot/message/broadcast", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ messages: [{ type: "text", text }] }),
-  });
-
-  if (!res.ok) {
-    const body = await res.text();
-    return NextResponse.json({ error: `LINE API error: ${res.status}`, detail: body }, { status: 500 });
+  try {
+    await broadcastLineText(text);
+  } catch (error) {
+    if (error instanceof LineApiError) {
+      return NextResponse.json({ error: error.message, detail: error.body }, { status: 500 });
+    }
+    throw error;
   }
 
   return NextResponse.json({

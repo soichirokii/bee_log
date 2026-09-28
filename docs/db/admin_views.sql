@@ -1,13 +1,23 @@
 -- BEE log admin analytics views. Run this file in the Supabase SQL Editor
--- after docs/db/track_schema.sql.
+-- after docs/db/track_schema.sql and docs/db/events_retention_schema.sql
+-- (the archive tables must exist first).
 
 -- Event counts use the Japan time-zone calendar date, rather than UTC.
+-- Rows older than one year are purged by purge_old_events(); their counts live
+-- in events_daily_archive, so the totals here stay all-time.
 create or replace view public.events_daily as
-select
-  (created_at at time zone 'Asia/Tokyo')::date as event_date,
-  event_type,
-  count(*)::bigint as event_count
-from public.events
+select event_date, event_type, sum(event_count)::bigint as event_count
+from (
+  select
+    (created_at at time zone 'Asia/Tokyo')::date as event_date,
+    event_type,
+    count(*)::bigint as event_count
+  from public.events
+  group by 1, 2
+  union all
+  select event_date, event_type, event_count
+  from public.events_daily_archive
+) as combined
 group by 1, 2;
 
 -- Each row is an application of one filter value. Empty arrays and strings are
@@ -57,12 +67,19 @@ group by 1, 2;
 -- Powers the "when are people active" heatmap. All-time, kept per event_type so
 -- the dashboard can pick which signal to plot.
 create or replace view public.events_hourly as
-select
-  extract(dow from (created_at at time zone 'Asia/Tokyo'))::int as dow,
-  extract(hour from (created_at at time zone 'Asia/Tokyo'))::int as hour,
-  event_type,
-  count(*)::bigint as event_count
-from public.events
+select dow, hour, event_type, sum(event_count)::bigint as event_count
+from (
+  select
+    extract(dow from (created_at at time zone 'Asia/Tokyo'))::int as dow,
+    extract(hour from (created_at at time zone 'Asia/Tokyo'))::int as hour,
+    event_type,
+    count(*)::bigint as event_count
+  from public.events
+  group by 1, 2, 3
+  union all
+  select dow, hour, event_type, event_count
+  from public.events_hourly_archive
+) as combined
 group by 1, 2, 3;
 
 grant select on public.events_daily to service_role;
