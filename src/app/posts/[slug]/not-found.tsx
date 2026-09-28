@@ -1,0 +1,67 @@
+import Link from "next/link";
+import Navbar from "@/app/components/Navbar";
+import Footer from "@/app/components/Footer";
+import ActivityCard from "@/app/components/ActivityCard";
+import ViewMoreButton from "@/app/components/ViewMoreButton";
+import { getPublishedPosts } from "@/lib/notion";
+import { getDeadlineStatus } from "@/lib/deadline";
+import { Post } from "@/types/notion";
+
+// 活動が見つからないとき（締切後に非公開にした活動・URL の打ち間違いなど）の 404。
+// ステータスは 404 のまま、募集中の活動へ案内して行き止まりにしない。
+async function getOpenPosts(count: number): Promise<Post[]> {
+  try {
+    const posts = await getPublishedPosts();
+    return posts
+      .filter((p) => getDeadlineStatus(p.deadline).kind !== "closed")
+      // 締切が近い順（締切なしは末尾）
+      .sort((a, b) => {
+        if (!a.deadline) return 1;
+        if (!b.deadline) return -1;
+        return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
+      })
+      .slice(0, count);
+  } catch {
+    return [];
+  }
+}
+
+export default async function PostNotFound() {
+  const openPosts = await getOpenPosts(3);
+
+  return (
+    <div className="min-h-screen bg-[#FFFFF0]">
+      <Navbar />
+      <main className="px-[5vw] md:px-16 py-12 md:py-16">
+        <div className="max-w-xl">
+          <p className="text-[#092040]/40 font-bold text-sm mb-1">404</p>
+          <h1 className="text-[#092040] text-2xl md:text-3xl font-black mb-3">この活動は見つかりませんでした</h1>
+          <p className="text-gray-600 leading-relaxed mb-6">
+            募集が終わって掲載を終了したか、URL が変わった可能性があります。募集中の活動から探してみてください。
+          </p>
+          <Link href="/search"
+            className="inline-block bg-[#092040] text-white font-bold px-6 py-3 rounded-2xl hover:opacity-90 transition-opacity">
+            活動を探す
+          </Link>
+        </div>
+      </main>
+
+      {openPosts.length > 0 && (
+        <section className="px-[5vw] md:px-16 py-8 border-t border-gray-200">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="font-black text-xl text-[#092040]">募集中の活動</h2>
+            <div className="hidden md:block">
+              <ViewMoreButton href="/search" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {openPosts.map((p) => (
+              <ActivityCard key={p.id} post={p} deadlineStyle="count" />
+            ))}
+          </div>
+        </section>
+      )}
+      <Footer />
+    </div>
+  );
+}
