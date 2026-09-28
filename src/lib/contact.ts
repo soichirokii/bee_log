@@ -2,7 +2,8 @@
 // クライアント（ContactForm）とサーバー（/api/contact）の両方で読み込むので server-only にはしない。
 
 // プライバシーポリシーの施行日。ポリシーを改定したら更新する（contacts.privacy_policy_version に保存される）。
-export const PRIVACY_POLICY_VERSION = "2026-09-28";
+// 同じ日に2回目の改定をしたときは ".2" のように連番を付ける（2026-09-28.2：Adobe Fonts の削除）。
+export const PRIVACY_POLICY_VERSION = "2026-09-28.2";
 
 export const CONTACT_KINDS = [
   { value: "listing", label: "掲載依頼" },
