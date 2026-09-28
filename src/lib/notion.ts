@@ -66,12 +66,18 @@ type RawBlockData = {
   type?: string;
   external?: { url: string };
   file?: { url: string };
+  icon?: { type?: string; emoji?: string };
+  url?: string;
+  cells?: RawRichTextItem[][];
+  has_column_header?: boolean;
+  has_row_header?: boolean;
 };
 
 type RawBlock = {
   id: string;
   type: string;
-} & Record<string, RawBlockData>;
+  has_children?: boolean;
+} & { [key: string]: RawBlockData | string | boolean | undefined };
 
 type NotionQueryResult = {
   results: RawPage[];
@@ -100,6 +106,11 @@ function extractRichText(richTextArray: RawRichTextItem[]): RichText[] {
   }));
 }
 
+// rich_text / title は装飾（太字・リンク等）が変わるたびに断片が分かれるため、全断片をつなげて取得する
+function joinPlainText(items: RawRichTextItem[] | undefined): string {
+  return (items ?? []).map((item) => item.plain_text ?? "").join("");
+}
+
 function pageToPost(page: RawPage): Post {
   const props = page.properties;
 
@@ -112,19 +123,19 @@ function pageToPost(page: RawPage): Post {
 
   return {
     id: page.id,
-    slug: props["slug"]?.rich_text?.[0]?.plain_text || page.id,
-    title: props["タイトル"]?.title?.[0]?.plain_text ?? "Untitled",
-    organizer: props["主催者"]?.rich_text?.[0]?.plain_text ?? "",
+    slug: joinPlainText(props["slug"]?.rich_text) || page.id,
+    title: joinPlainText(props["タイトル"]?.title) || "Untitled",
+    organizer: joinPlainText(props["主催者"]?.rich_text),
     category: props["カテゴリ"]?.select?.name ?? "",
     deadline: props["応募締切"]?.date?.start ?? null,
     eventStartDate: props["開催日"]?.date?.start,
-    period: props["活動期間"]?.rich_text?.[0]?.plain_text ?? "",
+    period: joinPlainText(props["活動期間"]?.rich_text),
     targetGrade: (props["対象学年"]?.multi_select ?? []).map((t) => t.name),
     format: props["形式"]?.select?.name ?? "",
-    region: props["地域"]?.rich_text?.[0]?.plain_text ?? "",
-    fee: props["参加費"]?.rich_text?.[0]?.plain_text ?? "",
+    region: joinPlainText(props["地域"]?.rich_text),
+    fee: joinPlainText(props["参加費"]?.rich_text),
     tags: (props["タグ"]?.multi_select ?? []).map((t) => t.name),
-    summary: props["概要"]?.rich_text?.[0]?.plain_text ?? "",
+    summary: joinPlainText(props["概要"]?.rich_text),
     applyUrl: props["応募URL"]?.url ?? "",
     isFeatured: props["注目"]?.checkbox ?? false,
     isPublished: props["公開"]?.checkbox ?? false,
@@ -134,16 +145,25 @@ function pageToPost(page: RawPage): Post {
   };
 }
 
+const SUPPORTED_BLOCK_TYPES: NotionBlockType[] = [
+  "paragraph","heading_1","heading_2","heading_3",
+  "bulleted_list_item","numbered_list_item",
+  "code","quote","divider","image",
+  "callout","toggle","table","table_row","bookmark","embed",
+];
+
+// 子ブロックを描画に使うタイプ（table の子は table_row）
+const BLOCK_TYPES_WITH_CHILDREN = new Set<NotionBlockType>(["callout", "toggle", "table"]);
+// 入れ子の上限（無限再帰の保険）。toggle → toggle → table → table_row 程度は余裕を持って取れる。
+const MAX_BLOCK_DEPTH = 5;
+
 function rawBlockToNotionBlock(block: RawBlock): NotionBlock {
-  const type: NotionBlockType = [
-    "paragraph","heading_1","heading_2","heading_3",
-    "bulleted_list_item","numbered_list_item",
-    "code","quote","divider","image",
-  ].includes(block.type)
+  const type: NotionBlockType = SUPPORTED_BLOCK_TYPES.includes(block.type as NotionBlockType)
     ? (block.type as NotionBlockType)
     : "unsupported";
 
-  const blockData: RawBlockData = block[block.type] ?? {};
+  const rawData = block[block.type];
+  const blockData: RawBlockData = typeof rawData === "object" && rawData !== null ? rawData : {};
   const richText = extractRichText(blockData.rich_text ?? []);
 
   let imageUrl: string | undefined;
@@ -157,7 +177,28 @@ function rawBlockToNotionBlock(block: RawBlock): NotionBlock {
 
   const language = type === "code" ? (blockData.language ?? "plain text") : undefined;
 
-  return { id: block.id, type, richText, language, imageUrl, caption };
+  const notionBlock: NotionBlock = { id: block.id, type, richText, language, imageUrl, caption };
+
+  switch (type) {
+    case "callout":
+      // 絵文字以外（アップロード画像等）のアイコンはURLが期限切れになるため使わず、描画側の既定アイコンに任せる
+      if (blockData.icon?.type === "emoji") notionBlock.icon = blockData.icon.emoji;
+      break;
+    case "table":
+      notionBlock.hasColumnHeader = blockData.has_column_header ?? false;
+      notionBlock.hasRowHeader = blockData.has_row_header ?? false;
+      break;
+    case "table_row":
+      notionBlock.cells = (blockData.cells ?? []).map(extractRichText);
+      break;
+    case "bookmark":
+    case "embed":
+      notionBlock.url = blockData.url;
+      notionBlock.caption = extractRichText(blockData.caption ?? []);
+      break;
+  }
+
+  return notionBlock;
 }
 
 // 公開中かつ締切未経過（または締切なし）の活動を取得。revalidate は呼び出し側の要件で切り替える。
@@ -277,12 +318,12 @@ export const getPostById = cache(async (id: string): Promise<Post | null> => {
   return pageToPost(await res.json() as RawPage);
 });
 
-export const getPostBlocks = cache(async (pageId: string): Promise<NotionBlock[]> => {
-  const blocks: NotionBlock[] = [];
+async function fetchBlockChildren(blockId: string, depth: number): Promise<NotionBlock[]> {
+  const rawBlocks: RawBlock[] = [];
   let cursor: string | undefined;
 
   do {
-    const url = `https://api.notion.com/v1/blocks/${pageId}/children?page_size=100${
+    const url = `https://api.notion.com/v1/blocks/${blockId}/children?page_size=100${
       cursor ? `&start_cursor=${cursor}` : ""
     }`;
     const res = await fetch(url, {
@@ -291,12 +332,23 @@ export const getPostBlocks = cache(async (pageId: string): Promise<NotionBlock[]
     });
     if (!res.ok) throw new Error(`Notion API error: ${res.status}`);
     const data = await res.json() as NotionBlockResult;
-    blocks.push(...data.results.map(rawBlockToNotionBlock));
+    rawBlocks.push(...data.results);
     cursor = data.has_more ? (data.next_cursor ?? undefined) : undefined;
   } while (cursor);
 
+  // 子ブロックの取得はレート制限（平均3req/s）を考えて直列で行う
+  const blocks: NotionBlock[] = [];
+  for (const raw of rawBlocks) {
+    const block = rawBlockToNotionBlock(raw);
+    if (raw.has_children && BLOCK_TYPES_WITH_CHILDREN.has(block.type) && depth < MAX_BLOCK_DEPTH) {
+      block.children = await fetchBlockChildren(raw.id, depth + 1);
+    }
+    blocks.push(block);
+  }
   return blocks;
-});
+}
+
+export const getPostBlocks = cache((pageId: string): Promise<NotionBlock[]> => fetchBlockChildren(pageId, 0));
 
 export async function getPostWithContent(id: string): Promise<PostWithContent | null> {
   const post = await getPostById(id);
