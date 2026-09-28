@@ -92,6 +92,8 @@ function SearchInner({ posts, keyword, setKeyword }: {
     searchParams.get("period")?.split(",").filter(Boolean) ?? []
   );
   const [freeOnly, setFreeOnly] = useState(searchParams.get("free") === "1");
+  // タグの完全一致絞り込み（詳細ページ・人気のタグから遷移）。キーワード検索（q）とは別
+  const [selectedTag, setSelectedTag] = useState(searchParams.get("tag") ?? "");
   const [page, setPage] = useState(Number(searchParams.get("page")) || 1);
   const [filterOpen, setFilterOpen] = useState(false);
   /* ⑦ ページ切替トランジション */
@@ -118,6 +120,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
     if (selectedFormats.length) params.set("format", selectedFormats[0]);
     if (selectedPeriods.length) params.set("period", selectedPeriods.join(","));
     if (freeOnly) params.set("free", "1");
+    if (selectedTag) params.set("tag", selectedTag);
     return params;
   };
 
@@ -133,6 +136,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
     const restoredFormats = searchParams.get("format") ? [searchParams.get("format")!] : [];
     const restoredPeriods = searchParams.get("period")?.split(",").filter(Boolean) ?? [];
     const restoredFreeOnly = searchParams.get("free") === "1";
+    const restoredTag = searchParams.get("tag") ?? "";
     skipFilterTrackingRef.current = true;
     setKeyword(restoredKeyword);
     setSelectedCategories(restoredCategories);
@@ -140,6 +144,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
     setSelectedFormats(restoredFormats);
     setSelectedPeriods(restoredPeriods);
     setFreeOnly(restoredFreeOnly);
+    setSelectedTag(restoredTag);
     setPage(Number(searchParams.get("page")) || 1);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [searchParams]);
@@ -150,7 +155,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
     if (page > 1) params.set("page", String(page));
     skipUrlToStateRef.current = true;
     router.replace(`/search?${params.toString()}`, { scroll: false });
-  }, [selectedCategories, selectedGrades, selectedFormats, selectedPeriods, freeOnly, page]);
+  }, [selectedCategories, selectedGrades, selectedFormats, selectedPeriods, freeOnly, selectedTag, page]);
 
   // URL復元時は送らず、ユーザー操作で更新された後のフィルター状態だけを記録する。
   // keywordだけは打鍵ごとの送信を避けるためデバウンスする。
@@ -168,6 +173,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
       formats: selectedFormats,
       periods: selectedPeriods,
       freeOnly,
+      tag: selectedTag,
     };
     const keywordChanged = previousKeywordRef.current !== keyword;
     previousKeywordRef.current = keyword;
@@ -181,7 +187,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
       void track("filter_apply", { metadata });
     }, 500);
     return () => window.clearTimeout(timeoutId);
-  }, [keyword, selectedCategories, selectedGrades, selectedFormats, selectedPeriods, freeOnly]);
+  }, [keyword, selectedCategories, selectedGrades, selectedFormats, selectedPeriods, freeOnly, selectedTag]);
 
   /* ⑨ Pull-to-refresh イベント */
   useEffect(() => {
@@ -231,7 +237,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
   const handleSearch = useCallback(() => {
     router.push(`/search?${buildBaseParams().toString()}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keyword, selectedCategories, selectedGrades, selectedFormats, selectedPeriods, freeOnly, router]);
+  }, [keyword, selectedCategories, selectedGrades, selectedFormats, selectedPeriods, freeOnly, selectedTag, router]);
 
   const activeFilterCount = selectedCategories.length + selectedGrades.length + selectedFormats.length + selectedPeriods.length + (freeOnly ? 1 : 0);
 
@@ -249,6 +255,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
     if (selectedFormats.length > 0) result = result.filter((p) => selectedFormats.includes(p.format));
     if (selectedPeriods.length > 0) result = result.filter((p) => { const l = getPeriodLabel(p.period); return l !== null && selectedPeriods.includes(l); });
     if (freeOnly) result = result.filter((p) => isFree(p.fee));
+    if (selectedTag) result = result.filter((p) => p.tags.includes(selectedTag));
     // 常に締切が近い順で表示（締切なしは末尾）
     result = [...result].sort((a, b) => {
       if (!a.deadline) return 1;
@@ -256,7 +263,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
       return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
     });
     return result;
-  }, [posts, keyword, selectedCategories, selectedGrades, selectedFormats, selectedPeriods, freeOnly]);
+  }, [posts, keyword, selectedCategories, selectedGrades, selectedFormats, selectedPeriods, freeOnly, selectedTag]);
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -417,6 +424,18 @@ function SearchInner({ posts, keyword, setKeyword }: {
   </button>
 </div>
 
+          {/* タグ絞り込み中の表示（絞り込みパネルにない条件なので、モバイルでも出す） */}
+          {selectedTag && (
+            <div className="flex flex-wrap gap-2 mb-3 items-center">
+              <span className="text-xs text-[#092040]/60 font-bold">タグ</span>
+              <button onClick={() => { setSelectedTag(""); setPage(1); }}
+                aria-label={`タグ「${selectedTag}」の絞り込みを解除`}
+                className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown focus-visible:outline-2 focus-visible:outline-[#FCBC2A]">
+                {selectedTag} <span aria-hidden="true">×</span>
+              </button>
+            </div>
+          )}
+
           {/* ⑤ アクティブフィルターチップ（PC） */}
           {activeFilterCount > 0 && (
             <div className="hidden md:flex flex-wrap gap-2 mb-3 items-center">
@@ -455,7 +474,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
                   無料のみ <span aria-hidden="true">×</span>
                 </button>
               )}
-              <button onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setSelectedPeriods([]); setFreeOnly(false); setPage(1); }}
+              <button onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setSelectedPeriods([]); setFreeOnly(false); setSelectedTag(""); setPage(1); }}
                 className="text-xs text-[#092040]/50 font-bold hover:text-[#EF4444] transition-colors underline ml-1">すべてクリア</button>
             </div>
           )}
