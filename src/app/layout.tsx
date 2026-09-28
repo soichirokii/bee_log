@@ -56,11 +56,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
   manifest: "/manifest.json",
   title: {
-    default: "BEE log | 10代のための探究メディア",
+    default: "BEE log | 10代のための探求メディア",
     template: "%s | BEE log",
   },
   description:
-    "BEE logは、10代のための探究・課外活動メディアです。コンテスト、インターン、留学、イベントなどの挑戦の機会を見つけ、自分の興味や可能性を広げるきっかけを届けます。",
+    "BEE logは、10代のための探求・課外活動メディアです。コンテスト、インターン、留学、イベントなどの挑戦の機会を見つけ、自分の興味や可能性を広げるきっかけを届けます。",
   verification: {
     google: "ZH1OcT_VNklTaZEHfcloZ-MN-K_RjwZ21yedcNFRoU4",
   },
@@ -81,9 +81,9 @@ export const metadata: Metadata = {
     type: "website",
     url: BASE_URL,
     siteName: "BEE log",
-    title: "BEE log | 10代のための探究メディア",
+    title: "BEE log | 10代のための探求メディア",
     description:
-      "10代のための探究・課外活動メディア。コンテスト、インターン、留学、イベントなど、興味を広げる挑戦の機会が見つかる。",
+      "10代のための探求・課外活動メディア。コンテスト、インターン、留学、イベントなど、興味を広げる挑戦の機会が見つかる。",
     images: [
       {
         url: "/ogp.png",
@@ -96,9 +96,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "BEE log | 10代のための探究メディア",
+    title: "BEE log | 10代のための探求メディア",
     description:
-      "10代のための探究・課外活動メディア。コンテスト、インターン、留学、イベントなどの挑戦の機会を届けます。",
+      "10代のための探求・課外活動メディア。コンテスト、インターン、留学、イベントなどの挑戦の機会を届けます。",
     images: ["/ogp.png"],
   },
 };
