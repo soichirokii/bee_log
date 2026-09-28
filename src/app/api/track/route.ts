@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabase } from "@/lib/supabase";
+import { describeSupabaseConfig, getSupabase } from "@/lib/supabase";
 
 const EVENT_TYPES = new Set(["page_view", "card_click", "filter_apply", "apply_click"]);
 const MAX_METADATA_BYTES = 2 * 1024;
@@ -45,10 +45,16 @@ export async function POST(request: NextRequest) {
     ? payload.metadata
     : null;
   const supabase = getSupabase();
-  if (!supabase) return NextResponse.json({ ok: true });
+  if (!supabase) {
+    console.error("[track] Supabase client unavailable (env missing)", describeSupabaseConfig());
+    return NextResponse.json({ ok: true });
+  }
 
+  // Fire-and-forget tracking intentionally does not expose storage errors to the client,
+  // but they are logged so failures show up in Vercel logs.
   try {
-    await supabase.rpc("record_event", {
+    // rpc() resolves with { error } instead of throwing on API errors.
+    const { error } = await supabase.rpc("record_event", {
       p_session_id: payload.session_id,
       p_event_type: payload.event_type,
       p_activity_id: activityId,
@@ -56,8 +62,20 @@ export async function POST(request: NextRequest) {
       p_tags: tags,
       p_metadata: metadata,
     });
-  } catch {
-    // Fire-and-forget tracking intentionally does not expose storage errors.
+    if (error) {
+      console.error("[track] record_event failed", {
+        ...describeSupabaseConfig(),
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+    }
+  } catch (error) {
+    console.error("[track] record_event threw", {
+      ...describeSupabaseConfig(),
+      message: error instanceof Error ? error.message : String(error),
+    });
   }
 
   return NextResponse.json({ ok: true });
