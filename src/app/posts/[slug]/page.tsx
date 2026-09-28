@@ -14,7 +14,7 @@ import Navbar from "@/app/components/Navbar";
 import ActivityCard from "@/app/components/ActivityCard";
 import { CATEGORY_TAG_CLASS } from "@/constants/categories";
 import { BASE_URL } from "@/constants/site";
-import { daysUntilJst } from "@/lib/date";
+import { daysUntilJst, formatJstDate } from "@/lib/date";
 import { toCloudinaryUrl, coverImageSrc, CARD_TRANSFORM } from "@/lib/cloudinary-url";
 import { isFree } from "@/lib/fee";
 import { safeJsonLd } from "@/lib/json-ld";
@@ -137,14 +137,26 @@ function RichTextRenderer({ items }: { items: RichText[] }) {
   );
 }
 
+// bookmark / embed のURLは http(s) のみリンクにする
+function safeHttpUrl(url: string | undefined): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+// 本文セクションの見出し「詳細」が h2 のため、Notion の見出しは1段下げて h3〜h5 で出す
 function BlockRenderer({ block }: { block: NotionBlock }) {
   switch (block.type) {
     case "heading_1":
-      return <h2 className="text-2xl font-black text-[#092040] mt-8 mb-4"><RichTextRenderer items={block.richText} /></h2>;
+      return <h3 className="text-2xl font-black text-[#092040] mt-8 mb-4"><RichTextRenderer items={block.richText} /></h3>;
     case "heading_2":
-      return <h3 className="text-xl font-black text-[#092040] mt-6 mb-3 flex items-center gap-2"><span className="w-1 h-6 bg-[#FCBC2A] inline-block" /><RichTextRenderer items={block.richText} /></h3>;
+      return <h4 className="text-xl font-black text-[#092040] mt-6 mb-3 flex items-center gap-2"><span className="w-1 h-6 bg-[#FCBC2A] inline-block" /><RichTextRenderer items={block.richText} /></h4>;
     case "heading_3":
-      return <h4 className="text-lg font-bold text-[#092040] mt-4 mb-2"><RichTextRenderer items={block.richText} /></h4>;
+      return <h5 className="text-lg font-bold text-[#092040] mt-4 mb-2"><RichTextRenderer items={block.richText} /></h5>;
     case "paragraph":
       return (
         <p className="text-gray-700 leading-relaxed mb-4">
@@ -182,6 +194,78 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
           )}
         </figure>
       ) : null;
+    case "callout":
+      return (
+        <div className="flex gap-3 bg-[#FCBC2A]/15 p-4 mb-4">
+          <span aria-hidden="true" className="shrink-0 leading-relaxed">{block.icon ?? "💡"}</span>
+          <div className="min-w-0 flex-1 text-gray-700 leading-relaxed [&>*:last-child]:mb-0">
+            {block.richText.length > 0 && (
+              <p className="mb-4"><RichTextRenderer items={block.richText} /></p>
+            )}
+            {block.children && <BlocksRenderer blocks={block.children} />}
+          </div>
+        </div>
+      );
+    case "toggle":
+      return (
+        <details className="mb-4 border-b border-gray-200 pb-2">
+          <summary className="cursor-pointer font-bold text-[#092040] leading-relaxed py-1">
+            <RichTextRenderer items={block.richText} />
+          </summary>
+          {block.children && (
+            <div className="pl-4 pt-3 [&>*:last-child]:mb-0">
+              <BlocksRenderer blocks={block.children} />
+            </div>
+          )}
+        </details>
+      );
+    case "table": {
+      const rows = (block.children ?? []).filter((child) => child.type === "table_row");
+      if (rows.length === 0) return null;
+      return (
+        <div className="overflow-x-auto mb-4">
+          <table className="w-full border-collapse text-sm">
+            <tbody>
+              {rows.map((row, rowIndex) => (
+                <tr key={row.id}>
+                  {(row.cells ?? []).map((cell, cellIndex) => {
+                    const isColumnHeader = block.hasColumnHeader === true && rowIndex === 0;
+                    const isRowHeader = block.hasRowHeader === true && cellIndex === 0;
+                    const cellClass = "border border-[#092040]/20 px-3 py-2 align-top text-left min-w-[8em]";
+                    return isColumnHeader || isRowHeader ? (
+                      <th key={cellIndex} scope={isColumnHeader ? "col" : "row"} className={`${cellClass} bg-[#092040]/5 font-bold text-[#092040]`}>
+                        <RichTextRenderer items={cell} />
+                      </th>
+                    ) : (
+                      <td key={cellIndex} className={`${cellClass} text-gray-700`}>
+                        <RichTextRenderer items={cell} />
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+    case "bookmark":
+    case "embed": {
+      const href = safeHttpUrl(block.url);
+      if (!href) return null;
+      return (
+        <div className="mb-4">
+          <a href={href} target="_blank" rel="noopener noreferrer"
+            className="flex items-center gap-2 border border-[#092040]/20 px-4 py-3 text-sm text-[#092040] hover:bg-[#FCBC2A]/10 transition-colors">
+            <span className="min-w-0 flex-1 underline break-all">{href}</span>
+            <span aria-hidden="true" className="shrink-0">↗</span>
+          </a>
+          {block.caption && block.caption.length > 0 && (
+            <p className="text-sm text-gray-500 mt-2"><RichTextRenderer items={block.caption} /></p>
+          )}
+        </div>
+      );
+    }
     default:
       return null;
   }
@@ -251,10 +335,17 @@ export default async function PostDetailPage({
   const allPosts = await getPublishedPosts();
   const relatedPosts = getRelatedPosts(allPosts, post);
 
+  // 締切当日（daysLeft = 0）までは応募可能、翌日以降（負の値）で締切済み。JST基準。
   const daysLeft = post.deadline ? daysUntilJst(post.deadline) : null;
+  const isClosed = daysLeft !== null && daysLeft < 0;
 
   const postUrl = `${BASE_URL}/posts/${post.slug}`;
   const applyUrl = post.applyUrl.trim();
+  const hasBasicInfo = Boolean(
+    post.deadline || post.period || post.targetGrade.length > 0 || post.format || post.region || post.fee
+  );
+  // モバイル固定バーは「応募できる」ときだけ出す
+  const showMobileApplyBar = Boolean(applyUrl) && !isClosed;
   const imageUrl = post.imageUrl?.includes("res.cloudinary.com")
     ? toCloudinaryUrl(post.imageUrl, CARD_TRANSFORM)
     : `${BASE_URL}/ogp.png`;
@@ -288,7 +379,7 @@ export default async function PostDetailPage({
   // 応募開始日プロパティは無いため validFrom は公開日(createdAt)で代用する。
   const offerValidFrom = isValidIsoDate(post.createdAt) ? post.createdAt : undefined;
   // 締切を過ぎていれば OutOfStock、それ以外（締切前・締切なし）は InStock。
-  const offerAvailability = post.deadline && daysLeft !== null && daysLeft < 0
+  const offerAvailability = isClosed
     ? "https://schema.org/OutOfStock"
     : "https://schema.org/InStock";
   // Offer は price が必須（無料=0 または数値）。参加費が数値化できない場合は
@@ -398,14 +489,18 @@ export default async function PostDetailPage({
         <div className="flex flex-col md:flex-row gap-8">
 
           {/* 左：本文 */}
-          <div className="flex-1 p-6 md:p-8">
+          <div className="flex-1 min-w-0 p-6 md:p-8">
+            {hasBasicInfo && (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-8">
               {post.deadline && (
                 <div className="p-3 border-b border-gray-200">
                   <div className="text-xs text-gray-500 mb-1">応募締切</div>
-                  <div className={`text-sm font-bold flex items-center gap-1.5 ${daysLeft !== null && daysLeft <= 7 && daysLeft >= 0 ? "text-[#EF4444]" : "text-[#092040]"}`}>
+                  <div className={`text-sm font-bold flex flex-wrap items-center gap-1.5 ${isClosed ? "text-gray-500" : daysLeft !== null && daysLeft <= 7 ? "text-[#EF4444]" : "text-[#092040]"}`}>
                     <Image src="/icons/Calendar.svg" alt="" width={16} height={16} />
-                    {new Date(post.deadline).toLocaleDateString("ja-JP")}
+                    {formatJstDate(post.deadline)}
+                    {isClosed && (
+                      <span className="bg-gray-200 text-gray-600 text-xs font-bold px-1.5 py-0.5">締切済み</span>
+                    )}
                   </div>
                 </div>
               )}
@@ -455,6 +550,7 @@ export default async function PostDetailPage({
                 </div>
               )}
             </div>
+            )}
 
             {post.summary && (
               <div className="mb-8">
@@ -494,15 +590,21 @@ export default async function PostDetailPage({
           {/* 右：応募サイドバー */}
           <div className="md:w-64 shrink-0">
             <div className="bg-[#FFFFF0] p-6 sticky top-24">
-              {post.applyUrl ? (
-                <ApplyButton id="apply-button-sidebar" applyUrl={post.applyUrl} activityId={post.id} slug={post.slug}
-                  className="block w-full bg-[#092040] text-white font-bold text-center py-4 rounded-xl transition-all duration-200 hover:bg-[#FCBC2A] hover:text-[#092040] hover:scale-[1.02] active:scale-95 mb-3" />
+              {isClosed ? (
+                <div aria-disabled="true" className="w-full bg-gray-100 text-gray-500 font-bold text-center py-4 rounded-xl mb-6 cursor-not-allowed">
+                  募集は終了しました
+                </div>
+              ) : applyUrl ? (
+                <>
+                  <ApplyButton id="apply-button-sidebar" applyUrl={applyUrl} activityId={post.id} slug={post.slug}
+                    className="block w-full bg-[#092040] text-white font-bold text-center py-4 rounded-xl transition-all duration-200 hover:bg-[#FCBC2A] hover:text-[#092040] hover:scale-[1.02] active:scale-95 mb-3" />
+                  <p className="text-xs text-gray-500 text-center mb-6">※ 外部サイトへ移動します</p>
+                </>
               ) : (
-                <div className="w-full bg-gray-100 text-gray-500 font-bold text-center py-4 mb-3">
+                <div className="w-full bg-gray-100 text-gray-500 font-bold text-center py-4 mb-6">
                   応募URLなし
                 </div>
               )}
-              <p className="text-xs text-gray-500 text-center mb-6">※ 外部サイトへ移動します</p>
 
               {daysLeft !== null && (
                 <div className="p-4 text-center mb-4">
@@ -546,8 +648,12 @@ export default async function PostDetailPage({
         </section>
       )}
 
-      <MobileApplyButton applyUrl={post.applyUrl} daysLeft={daysLeft} activityId={post.id} slug={post.slug} />
-      <div className="md:hidden h-24" />
+      {showMobileApplyBar && (
+        <>
+          <MobileApplyButton applyUrl={applyUrl} daysLeft={daysLeft} activityId={post.id} slug={post.slug} />
+          <div className="md:hidden h-24" />
+        </>
+      )}
       <Footer />
     </div>
   );

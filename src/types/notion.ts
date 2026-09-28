@@ -38,6 +38,12 @@ export type NotionBlockType =
   | "quote"
   | "divider"
   | "image"
+  | "callout"
+  | "toggle"
+  | "table"
+  | "table_row"
+  | "bookmark"
+  | "embed"
   | "unsupported";
 
 export type RichText = {
@@ -59,4 +65,10 @@ export type NotionBlock = {
   language?: string;
   imageUrl?: string;
   caption?: RichText[];
+  children?: NotionBlock[]; // callout / toggle / table の子ブロック
+  icon?: string; // callout の絵文字アイコン
+  url?: string; // bookmark / embed のリンク先
+  cells?: RichText[][]; // table_row のセル
+  hasColumnHeader?: boolean; // table
+  hasRowHeader?: boolean; // table
 };
