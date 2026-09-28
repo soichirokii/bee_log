@@ -19,7 +19,7 @@ import { INLINE_APPLY_BUTTON_ID, SIDEBAR_APPLY_BUTTON_ID } from "@/constants/but
 import { BASE_URL } from "@/constants/site";
 import { formatJstDate, formatJstDateWithWeekday } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
-import { getPeriodLabel } from "@/lib/period";
+import { parseSchedule, ScheduleStep } from "@/lib/schedule";
 import { toCloudinaryUrl, coverImageSrc, CARD_TRANSFORM, DETAIL_IMAGE_TRANSFORM } from "@/lib/cloudinary-url";
 import { isFree } from "@/lib/fee";
 import { safeJsonLd } from "@/lib/json-ld";
@@ -185,7 +185,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
         </blockquote>
       );
     case "divider":
-      return <hr className="border-gray-200 my-8" />;
+      return <hr className="border-[#092040] my-8" />;
     case "image":
       return block.imageUrl ? (
         <figure className="my-6">
@@ -213,7 +213,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
       );
     case "toggle":
       return (
-        <details className="group mb-4 border-b border-gray-200 pb-2">
+        <details className="group mb-4 border-b border-[#092040] pb-2">
           <summary className="flex items-start gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden font-bold text-[#092040] leading-relaxed py-1">
             <span aria-hidden="true" className="shrink-0 text-xs leading-[1.625rem] transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none">▶</span>
             <span className="min-w-0 flex-1"><RichTextRenderer items={block.richText} /></span>
@@ -237,7 +237,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
                   {(row.cells ?? []).map((cell, cellIndex) => {
                     const isColumnHeader = block.hasColumnHeader === true && rowIndex === 0;
                     const isRowHeader = block.hasRowHeader === true && cellIndex === 0;
-                    const cellClass = "border border-[#092040]/20 px-3 py-2 align-top text-left min-w-[8em]";
+                    const cellClass = "border border-[#092040] px-3 py-2 align-top text-left min-w-[8em]";
                     // 太字は見出し行だけ。行見出し（1列目）は th のまま、背景だけ付けて文字は普通の太さ
                     return isColumnHeader || isRowHeader ? (
                       <th key={cellIndex} scope={isColumnHeader ? "col" : "row"} className={`${cellClass} bg-[#092040]/5 text-[#092040] ${isColumnHeader ? "font-bold" : "font-normal"}`}>
@@ -345,7 +345,6 @@ export default async function PostDetailPage({
   // 締切当日（daysLeft = 0）までは応募可能、翌日以降（負の値）で締切済み。JST基準。
   const deadlineStatus = getDeadlineStatus(post.deadline);
   const isClosed = deadlineStatus.kind === "closed";
-  const periodLabel = getPeriodLabel(post.period);
 
   const postUrl = `${BASE_URL}/posts/${post.slug}`;
   const applyUrl = post.applyUrl.trim();
@@ -356,16 +355,17 @@ export default async function PostDetailPage({
     { label: "地域", value: post.region, icon: "/icons/Pin.svg" },
     { label: "参加費", value: post.fee, icon: "/icons/Dollar Bag.svg" },
   ];
-  // 日程タイムライン。開催日が空なら行ごと消す
-  const schedule: { label: string; value: string; badge?: React.ReactNode }[] = [
-    { label: "応募締切", value: post.deadline ? formatJstDateWithWeekday(post.deadline) : "随時募集" },
-    ...(post.eventStartDate ? [{ label: "開催日", value: formatJstDateWithWeekday(post.eventStartDate) }] : []),
-    {
-      label: "活動期間",
-      value: post.period || "-",
-      badge: periodLabel ? <span className="bg-[#092040] text-white text-xs font-bold px-2 py-1 rounded-full whitespace-nowrap">{periodLabel}</span> : null,
-    },
-  ];
+  // 日程。「活動期間」を「ラベル：内容」ごとのステップに分ける（締切は締切ブロックにあるので重ねない）。
+  // 活動期間が空で開催日だけあるときは開催日を1ステップにする。「ラベル：」がない1行だけの文章は「活動期間」と見出しを付ける
+  const parsedSteps = parseSchedule(post.period);
+  const scheduleSteps: ScheduleStep[] =
+    parsedSteps.length === 1 && parsedSteps[0].label === null
+      ? [{ label: "活動期間", value: parsedSteps[0].value }]
+      : parsedSteps.length > 0
+        ? parsedSteps
+        : post.eventStartDate
+          ? [{ label: "開催日", value: formatJstDateWithWeekday(post.eventStartDate) }]
+          : [];
   // モバイル固定バーは「応募できる」ときだけ出す
   const showMobileApplyBar = Boolean(applyUrl) && !isClosed;
   const imageUrl = post.imageUrl?.includes("res.cloudinary.com")
@@ -524,7 +524,7 @@ export default async function PostDetailPage({
             </div>
 
             {/* 参加条件（見出しなし・上下に薄い区切り線） */}
-            <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-4 border-y border-gray-200 py-4 mb-8">
+            <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-4 border-y border-[#092040] py-4 mb-8">
               {conditions.map(({ label, value, icon }) => (
                 <div key={label} className="min-w-0">
                   <dt className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
@@ -536,25 +536,34 @@ export default async function PostDetailPage({
               ))}
             </dl>
 
-            {/* 日程：応募締切 → 開催日 → 活動期間。モバイルは縦、PC は横のタイムライン */}
-            <section className="mb-8">
-              <h2 className="text-[#092040] font-black text-lg mb-4 flex items-center gap-2">
-                <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />日程
-              </h2>
-              <ol className="relative flex flex-col md:flex-row gap-5 md:gap-6">
-                <span aria-hidden="true" className="absolute left-[5px] top-2 bottom-2 w-px bg-gray-200 md:left-0 md:right-0 md:top-[5px] md:bottom-auto md:w-auto md:h-px" />
-                {schedule.map(({ label, value, badge }) => (
-                  <li key={label} className="relative pl-6 md:pl-0 md:pt-6 md:flex-1 min-w-0">
-                    <span aria-hidden="true" className="absolute left-0 top-1.5 md:top-0 w-[11px] h-[11px] rounded-full bg-[#092040]" />
-                    <div className="text-xs text-gray-500 mb-1">{label}</div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-[#092040] break-words">{value}</span>
-                      {badge}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </section>
+            {/* 日程：モバイルは縦、PC は横のタイムライン。ステップが1つだけなら線は引かない */}
+            {scheduleSteps.length > 0 && (
+              <section className="mb-8">
+                <h2 className="text-[#092040] font-black text-lg mb-4 flex items-center gap-2">
+                  <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />日程
+                </h2>
+                {scheduleSteps.length === 1 ? (
+                  <div>
+                    {scheduleSteps[0].label && <div className="text-xs text-gray-500 mb-1">{scheduleSteps[0].label}</div>}
+                    <p className="text-sm font-bold text-[#092040] break-words">{scheduleSteps[0].value}</p>
+                  </div>
+                ) : (
+                  <ol className="flex flex-col md:flex-row gap-5 md:gap-6">
+                    {scheduleSteps.map(({ label, value }, index) => (
+                      <li key={`${index}-${label ?? value}`} className="relative pl-6 md:pl-0 md:pt-6 md:flex-1 min-w-0">
+                        <span aria-hidden="true" className="absolute left-0 top-1.5 md:top-0 w-[11px] h-[11px] rounded-full bg-[#092040]" />
+                        {/* 次のステップの点までつなぐ線（最後のステップにはない） */}
+                        {index < scheduleSteps.length - 1 && (
+                          <span aria-hidden="true" className="absolute left-[5px] top-4 -bottom-5 w-px bg-[#092040] md:left-4 md:-right-6 md:top-[5px] md:bottom-auto md:w-auto md:h-px" />
+                        )}
+                        {label && <div className="text-xs text-gray-500 mb-1">{label}</div>}
+                        <p className="text-sm font-bold text-[#092040] break-words">{value}</p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </section>
+            )}
 
             {/* モバイルのみ：応募ボタン＋シェア */}
             <div className="md:hidden mb-10">
@@ -571,7 +580,7 @@ export default async function PostDetailPage({
             )}
 
             {post.blocks.length > 0 && (
-              <section className="border-t border-gray-200 pt-8 mb-8">
+              <section className="pt-4 mb-8">
                 <h2 className="text-[#092040] font-black text-lg mb-6 flex items-center gap-2">
                   <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />詳細
                 </h2>
@@ -592,7 +601,7 @@ export default async function PostDetailPage({
               </section>
             )}
 
-            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-500 border-t border-gray-200 pt-4">
+            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-500 pt-4">
               <div className="flex gap-1.5">
                 <dt>掲載日</dt>
                 <dd><time dateTime={post.createdAt}>{formatJstDate(post.createdAt)}</time></dd>
@@ -617,7 +626,7 @@ export default async function PostDetailPage({
 
       {/* 関連する活動（探すページと同じカード） */}
       {relatedPosts.length > 0 && (
-        <section className="px-[5vw] md:px-16 py-8 border-t border-gray-200">
+        <section className="px-[5vw] md:px-16 py-8">
           <div className="flex items-center justify-between mb-6">
             <h2 className="font-black text-xl text-[#092040]">関連する活動</h2>
             <div className="hidden md:block">
