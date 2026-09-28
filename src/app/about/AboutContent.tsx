@@ -130,7 +130,7 @@ export default function AboutContent() {
               height={251}
               priority
             />
-            <p className="hero-subtitle">10代のための探究メディア</p>
+            <p className="hero-subtitle">10代のための探求メディア</p>
           </div>
         </section>
 
@@ -175,7 +175,7 @@ export default function AboutContent() {
               height={55}
             />
             <span className="brand-ribbon-divider" aria-hidden="true" />
-            <span className="brand-ribbon-text">10代のための探究メディア</span>
+            <span className="brand-ribbon-text">10代のための探求メディア</span>
           </div>
         </section>
 
@@ -240,7 +240,7 @@ export default function AboutContent() {
               height={125}
             />
             <h2>
-              は、10代の「探究」
+              は、10代の「探求」
               <br />
               を応援するメディアです。
             </h2>
@@ -374,7 +374,7 @@ export default function AboutContent() {
             height={55}
           />
           <span className="brand-ribbon-divider" aria-hidden="true" />
-          <span className="brand-ribbon-text">10代のための探究メディア</span>
+          <span className="brand-ribbon-text">10代のための探求メディア</span>
         </div>
       </main>
 

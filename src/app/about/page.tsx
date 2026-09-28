@@ -5,7 +5,7 @@ import AboutContent from "./AboutContent";
 export const metadata: Metadata = {
   title: "About us",
   description:
-    "BEE logは、10代のための探究・課外活動メディアです。BEE logが届けたい価値や、名前に込めた想いを紹介します。",
+    "BEE logは、10代のための探求・課外活動メディアです。BEE logが届けたい価値や、名前に込めた想いを紹介します。",
   alternates: {
     canonical: "/about",
   },
