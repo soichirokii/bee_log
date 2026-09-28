@@ -1,0 +1,108 @@
+"use client";
+
+import { useRef, useState, type MouseEvent } from "react";
+import Link from "next/link";
+import { ABOUT_FAQ, type FaqItem } from "./faq";
+
+// 開閉の動きだけを付ける（スクロール演出なし: data-reveal を付けない）。
+// <details> はそのまま使うので、閉じていても答えの文章は HTML に残り、JS が動かなくても開閉できる。
+const OPEN_DURATION = 450;
+const CLOSE_DURATION = 320;
+const EASE_SMOOTH = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+function AboutFaqItem({ item, index }: { item: FaqItem; index: number }) {
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const animationRef = useRef<Animation | null>(null);
+  const openRef = useRef(false);
+  const [isOpen, setIsOpen] = useState(false);
+
+  const setOpenState = (open: boolean) => {
+    openRef.current = open;
+    setIsOpen(open);
+  };
+
+  const handleSummaryClick = (event: MouseEvent<HTMLElement>) => {
+    const details = detailsRef.current;
+    const body = bodyRef.current;
+    if (!details || !body) return;
+    event.preventDefault();
+
+    const opening = !openRef.current;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setOpenState(opening);
+      details.open = opening;
+      return;
+    }
+
+    // 閉じている <details> の中身は、Chrome だと高さ 0 ではなく本来の高さを返すので、
+    // 閉じた状態から開くときは 0 から始める。動いている途中なら今の高さから逆向きに動かす。
+    const from = details.open ? body.getBoundingClientRect().height : 0;
+    animationRef.current?.cancel();
+    setOpenState(opening);
+    if (opening) details.open = true;
+
+    const animation = body.animate(
+      [{ height: `${from}px` }, { height: `${opening ? body.scrollHeight : 0}px` }],
+      { duration: opening ? OPEN_DURATION : CLOSE_DURATION, easing: EASE_SMOOTH }
+    );
+    animationRef.current = animation;
+    animation.onfinish = () => {
+      animationRef.current = null;
+      if (!opening) details.open = false;
+    };
+  };
+
+  // ページ内検索などでブラウザが直接開閉したときに、見た目の状態を合わせる
+  const handleToggle = () => {
+    const details = detailsRef.current;
+    if (!details || animationRef.current) return;
+    if (details.open !== openRef.current) setOpenState(details.open);
+  };
+
+  return (
+    <details ref={detailsRef} className={`faq-item${isOpen ? " is-open" : ""}`} onToggle={handleToggle}>
+      <summary className="faq-question" onClick={handleSummaryClick}>
+        <span className="faq-question-num">Q{index + 1}</span>
+        <span className="faq-question-text">
+          {item.question}
+          <svg className="faq-scribble" viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true">
+            <path pathLength={1} d="M3 7.2 C 70 6.2, 150 7.4, 220 6.4 S 285 5.6, 297 6" />
+          </svg>
+        </span>
+        <span className="faq-plus" aria-hidden="true" />
+      </summary>
+      <div ref={bodyRef} className="faq-body">
+        <p className="faq-answer">
+          {item.answer.map((part, partIndex) =>
+            typeof part === "string" ? (
+              part
+            ) : (
+              <Link key={partIndex} href={part.href} className="faq-answer-link">
+                {part.text}
+              </Link>
+            )
+          )}
+        </p>
+      </div>
+    </details>
+  );
+}
+
+export default function AboutFaq() {
+  return (
+    <section className="faq-panel" aria-labelledby="about-faq-heading">
+      <p className="faq-eyebrow" aria-hidden="true">
+        FAQ
+      </p>
+      <h2 id="about-faq-heading" className="faq-heading">
+        <span className="faq-heading-marker">よくある質問</span>
+      </h2>
+      <div className="faq-list">
+        {ABOUT_FAQ.map((item, index) => (
+          <AboutFaqItem key={item.question} item={item} index={index} />
+        ))}
+      </div>
+    </section>
+  );
+}

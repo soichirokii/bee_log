@@ -3,6 +3,7 @@
 :root {
   --paper: #fffef0;
   --paper-soft: #fffff6;
+  --cream: #fff5d6; /* FAQ の答えの地。--paper と見分けがつく濃さにしている */
   --yellow: #fcbc2a;
   --navy: #092040;
   --grid: rgba(9, 32, 64, 0.08);
@@ -1624,17 +1625,250 @@ img {
 }
 
 /* ============================================================
+   FAQ（「それがBEE logです。」とお問い合わせボタンのあいだ）
+   動きは開閉だけ（高さは AboutFaq.tsx の Web Animations API、＋の回転と手描き線は CSS）。
+   ============================================================ */
+
+/* FAQ とお問い合わせボタンを1つの方眼にまとめ、story-panel 下の余白へ引き上げる。
+   832 - 112 = 720 は 40 の倍数なので、story-panel との境目で方眼（40px）の線がずれない */
+.faq-contact-panel {
+  position: relative;
+  z-index: 1;
+  margin-top: -112px;
+}
+
+.faq-panel {
+  width: min(880px, 100%);
+  margin: 0 auto;
+  padding: 0 28px 96px;
+}
+
+.faq-eyebrow {
+  margin: 0 0 4px;
+  text-align: center;
+  font-family: var(--font-inter), var(--font-noto-sans-jp), sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.faq-heading {
+  margin: 0 0 40px;
+  text-align: center;
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+}
+
+.faq-heading-marker {
+  padding-inline: 0.08em;
+  background: linear-gradient(180deg, transparent 46%, rgba(252, 188, 42, 0.62) 46%);
+}
+
+.faq-item {
+  border-bottom: 2px solid var(--navy);
+}
+
+.faq-item:first-child {
+  border-top: 2px solid var(--navy);
+}
+
+.faq-question {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 4px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+/* Safari は list-style: none だけでは ▶ が消えない */
+.faq-question::-webkit-details-marker {
+  display: none;
+}
+
+/* 全体共通の黄色いフォーカス枠は方眼の地だと見えにくいので navy にする */
+.faq-question:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.faq-question-num {
+  font-weight: 900;
+}
+
+.faq-question-text {
+  position: relative;
+  z-index: 0;
+  justify-self: start;
+}
+
+/* 開いた質問だけに出る手描き風の下線。開くと左から右へ描かれ、閉じるとふっと消える */
+.faq-scribble {
+  position: absolute;
+  left: -2px;
+  bottom: -6px;
+  z-index: -1;
+  width: calc(100% + 6px);
+  height: 12px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.faq-scribble path {
+  fill: none;
+  stroke: var(--yellow);
+  stroke-width: 5px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition: opacity 0.2s ease, stroke-dashoffset 0s linear 0.2s;
+}
+
+.faq-item.is-open .faq-scribble path {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s, opacity 0s;
+}
+
+/* ＋ が回転して × になる。About のボタンと同じ跳ね返りイージング */
+.faq-plus {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.faq-plus::before,
+.faq-plus::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 2px;
+  background: var(--navy);
+  transform: translate(-50%, -50%);
+}
+
+.faq-plus::before {
+  width: 22px;
+  height: 2.5px;
+}
+
+.faq-plus::after {
+  width: 2.5px;
+  height: 22px;
+}
+
+.faq-item.is-open .faq-plus {
+  transform: rotate(135deg);
+}
+
+.faq-body {
+  overflow: hidden;
+}
+
+/* 答えの内側に余白を取り、リンクのフォーカス枠が overflow: hidden で切れないようにする */
+.faq-answer {
+  margin: 0 4px 24px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  background: var(--cream);
+  color: var(--navy);
+  font-size: 17px;
+  line-height: 1.85;
+}
+
+.faq-answer-link {
+  padding-inline: 0.08em;
+  color: var(--navy);
+  font-weight: 700;
+  text-decoration: none;
+  background: linear-gradient(180deg, transparent 58%, rgba(252, 188, 42, 0.62) 58%);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.faq-answer-link:hover {
+  background: linear-gradient(180deg, transparent 20%, rgba(252, 188, 42, 0.62) 20%);
+}
+
+.faq-answer-link:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq-plus,
+  .faq-scribble path,
+  .faq-item.is-open .faq-scribble path {
+    transition: none;
+  }
+}
+
+@media (max-width: 900px) {
+  /* story-panel（100svh）の下側の空きを詰める。.story-closing は top: 64svh なので、
+     画面が低いときは引き上げ量を減らし、文字と重ならないようにする */
+  .faq-contact-panel {
+    margin-top: calc(-1 * clamp(0px, 36svh - 160px, 112px));
+  }
+
+  .faq-panel {
+    padding: 8px 16px 64px;
+  }
+
+  .faq-eyebrow {
+    font-size: 16px;
+  }
+
+  .faq-heading {
+    margin-bottom: 28px;
+    font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2rem);
+  }
+
+  .faq-question {
+    gap: 12px;
+    padding: 18px 2px;
+    font-size: clamp(1rem, 0.94rem + 0.3vw, 1.15rem);
+  }
+
+  .faq-plus {
+    width: 20px;
+    height: 20px;
+  }
+
+  .faq-plus::before {
+    width: 18px;
+  }
+
+  .faq-plus::after {
+    height: 18px;
+  }
+
+  .faq-answer {
+    margin: 0 2px 20px;
+    padding: 16px 18px;
+    font-size: 15px;
+  }
+}
+
+/* ============================================================
    Contact CTA（About 最下部。スクロール演出と影はなし。hover / active は他のボタンと揃える）
    Figma YtIm6lZhufpIMsuoKaGVIA node 424:1011 / 837:624
    ============================================================ */
 
-/* Figma ではボタンが story-panel と同じフレームの y=720 にある。
-   832 - 112 = 720 なので、112px 引き上げると位置が一致し、方眼（40px）の線もずれない。
-   ボタンの大きさは Figma（532×112）の約75%に縮めている（2026-09-28 の依頼） */
+/* ボタンの大きさは Figma（532×112）の約75%に縮めている（2026-09-28 の依頼）。
+   story-panel 下の余白への引き上げは、FAQ ごと .faq-contact-panel で行う */
 .contact-panel {
-  position: relative;
-  z-index: 1;
-  margin-top: -112px;
   padding: 0 28px 120px;
   display: flex;
   justify-content: center;
@@ -1702,10 +1936,7 @@ img {
 }
 
 @media (max-width: 900px) {
-  /* story-panel（100svh）の下側の空きを詰める。.story-closing は top: 64svh なので、
-     画面が低いときは引き上げ量を減らし、文字と重ならないようにする */
   .contact-panel {
-    margin-top: calc(-1 * clamp(0px, 36svh - 160px, 112px));
     padding: 8px 16px 72px;
   }
 

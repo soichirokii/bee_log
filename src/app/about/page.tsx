@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "./about.css";
 import AboutContent from "./AboutContent";
+import { faqPageJsonLd } from "./faq";
+import { safeJsonLd } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
   title: "About us",
@@ -12,5 +14,10 @@ export const metadata: Metadata = {
 };
 
 export default function AboutPage() {
-  return <AboutContent />;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(faqPageJsonLd) }} />
+      <AboutContent />
+    </>
+  );
 }

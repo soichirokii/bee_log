@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import Footer from "../components/Footer";
 import { initAboutAnimations } from "./aboutAnimations";
+import AboutFaq from "./AboutFaq";
 
 const NAV_LINKS = [
   { href: "/", label: "HOME" },
@@ -344,25 +345,29 @@ export default function AboutContent() {
           </p>
         </section>
 
-        {/* ── FAQ（未実装。追加するときはここに <section className="faq-panel ..."> を置く）── */}
+        {/* ── FAQ + Contact（方眼が境目でずれないよう、1つの grid-panel にまとめる。
+             どちらもスクロール演出なし: data-reveal を付けない。.panel も付けない） ── */}
+        <div className="grid-panel faq-contact-panel">
+          <AboutFaq />
 
-        {/* ── Contact（スクロール演出なし: data-reveal を付けない。hover は about.css） ── */}
-        <section className="grid-panel contact-panel" aria-label="お問い合わせ">
-          <Link href="/contact" className="contact-cta">
-            ご連絡はこちら
-            <svg
-              className="contact-cta-arrow"
-              aria-hidden="true"
-              viewBox="0 0 36.2385 31.2302"
-              fill="currentColor"
-            >
-              <path
-                transform="rotate(-90) translate(-31.2302 0)"
-                d="M20.6154 0C22.2721 0.000239152 23.6154 1.34329 23.6154 3V18.1982H28.2248C30.9307 18.1986 32.253 21.4983 30.2961 23.3672L17.6867 35.4082C16.5273 36.5153 14.7025 36.5153 13.5431 35.4082L0.933775 23.3672C-1.02281 21.4982 0.300038 18.1982 3.00604 18.1982H7.61542V3C7.61542 1.34315 8.95856 0 10.6154 0H20.6154Z"
-              />
-            </svg>
-          </Link>
-        </section>
+          {/* hover は about.css */}
+          <section className="contact-panel" aria-label="お問い合わせ">
+            <Link href="/contact" className="contact-cta">
+              ご連絡はこちら
+              <svg
+                className="contact-cta-arrow"
+                aria-hidden="true"
+                viewBox="0 0 36.2385 31.2302"
+                fill="currentColor"
+              >
+                <path
+                  transform="rotate(-90) translate(-31.2302 0)"
+                  d="M20.6154 0C22.2721 0.000239152 23.6154 1.34329 23.6154 3V18.1982H28.2248C30.9307 18.1986 32.253 21.4983 30.2961 23.3672L17.6867 35.4082C16.5273 36.5153 14.7025 36.5153 13.5431 35.4082L0.933775 23.3672C-1.02281 21.4982 0.300038 18.1982 3.00604 18.1982H7.61542V3C7.61542 1.34315 8.95856 0 10.6154 0H20.6154Z"
+                />
+              </svg>
+            </Link>
+          </section>
+        </div>
 
         {/* ── フッター直上の帯 ── */}
         <div className="brand-ribbon brand-ribbon-footer">
