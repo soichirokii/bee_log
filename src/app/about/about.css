@@ -1622,3 +1622,82 @@ img {
   .about-header        { display: none; }
   .about-header-mobile { display: flex; }
 }
+
+/* ============================================================
+   Contact CTA（About 最下部。アニメーション・影なし）
+   Figma YtIm6lZhufpIMsuoKaGVIA node 424:1011 / 837:624
+   ============================================================ */
+
+/* Figma ではボタンが story-panel と同じフレームの y=720 にある。
+   832 - 112 = 720 なので、112px 引き上げると位置が一致し、方眼（40px）の線もずれない */
+.contact-panel {
+  position: relative;
+  z-index: 1;
+  margin-top: -112px;
+  padding: 0 28px 120px;
+  display: flex;
+  justify-content: center;
+}
+
+.contact-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  width: min(532px, 100%);
+  min-height: 112px;
+  padding: 21px 33px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--navy);
+  font-size: 36.67px;
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* グローバルの黄色いアウトラインは黄色のボタンの上だと見えないので navy にする */
+.contact-cta:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 4px;
+}
+
+/* フッター直上に置く帯。ほかのパネルの帯は absolute で下端に重ねているが、ここは通常の流れに置く */
+.brand-ribbon-footer {
+  position: relative;
+}
+
+.contact-cta-arrow {
+  flex-shrink: 0;
+  width: 36.24px;
+  height: 31.23px;
+}
+
+@media (max-width: 900px) {
+  /* story-panel（100svh）の下側の空きを詰める。.story-closing は top: 64svh なので、
+     画面が低いときは引き上げ量を減らし、文字と重ならないようにする */
+  .contact-panel {
+    margin-top: calc(-1 * clamp(0px, 36svh - 160px, 112px));
+    padding: 8px 16px 72px;
+  }
+
+  .contact-cta {
+    min-height: 72px;
+    padding: 16px 28px;
+    font-size: clamp(1.2rem, 1rem + 1vw, 1.6rem);
+  }
+
+  .contact-cta-arrow {
+    width: 0.9em;
+    height: 0.78em;
+  }
+}
+
+@media (max-width: 560px) {
+  .contact-cta {
+    min-height: 64px;
+    font-size: clamp(1.1rem, 1rem + 0.8vw, 1.3rem);
+  }
+}

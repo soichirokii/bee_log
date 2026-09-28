@@ -1,0 +1,116 @@
+// お問い合わせフォームの定数・型・バリデーション。
+// クライアント（ContactForm）とサーバー（/api/contact）の両方で読み込むので server-only にはしない。
+
+// プライバシーポリシーの施行日。ポリシーを改定したら更新する（contacts.privacy_policy_version に保存される）。
+export const PRIVACY_POLICY_VERSION = "2026-09-28";
+
+export const CONTACT_KINDS = [
+  { value: "listing", label: "掲載依頼" },
+  { value: "correction", label: "情報の誤り報告" },
+  { value: "partnership", label: "取材・提携" },
+  { value: "other", label: "その他" },
+] as const;
+
+export type ContactKind = (typeof CONTACT_KINDS)[number]["value"];
+
+// Turnstile のトークンの上限（Cloudflare の仕様）
+export const TURNSTILE_TOKEN_MAX_LENGTH = 2048;
+
+export const CONTACT_LIMITS = {
+  name: 100,
+  email: 254,
+  organization: 200,
+  activityUrl: 2048,
+  message: 5000,
+} as const;
+
+export type ContactField = "kind" | "name" | "email" | "organization" | "activityUrl" | "message" | "privacyAgreed";
+
+export type ContactErrors = Partial<Record<ContactField, string>>;
+
+// バリデーション済みの値（DB に入れる形）
+export type ContactInput = {
+  kind: ContactKind;
+  name: string;
+  email: string;
+  organization: string | null;
+  activityUrl: string | null;
+  message: string;
+};
+
+export type ContactValidationResult = { ok: true; value: ContactInput } | { ok: false; errors: ContactErrors };
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function contactKindLabel(kind: ContactKind): string {
+  return CONTACT_KINDS.find((item) => item.value === kind)?.label ?? kind;
+}
+
+function isContactKind(value: unknown): value is ContactKind {
+  return CONTACT_KINDS.some((item) => item.value === value);
+}
+
+function trimmed(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+// 入力をバリデーションし、DB に入れる形に整える。
+// 掲載依頼以外で送られてきた activityUrl は捨てて null にする。
+export function validateContactInput(raw: Record<string, unknown>): ContactValidationResult {
+  const errors: ContactErrors = {};
+
+  const kind = raw.kind;
+  if (!isContactKind(kind)) errors.kind = "種類が選ばれていない";
+
+  // 名前は LINE 通知に載るので、改行やタブで偽の行を作れないよう空白1つにまとめる（全角スペースは残す）
+  const name = trimmed(raw.name).replace(/[\r\n\t\v\f\u0085\u2028\u2029]+/g, " ");
+  if (!name) errors.name = "お名前が入力されていない";
+  else if (name.length > CONTACT_LIMITS.name) errors.name = `${CONTACT_LIMITS.name}字を超えている`;
+
+  const email = trimmed(raw.email);
+  if (!email) errors.email = "メールアドレスが入力されていない";
+  else if (email.length > CONTACT_LIMITS.email || !EMAIL_PATTERN.test(email)) errors.email = "メールアドレスの形式が正しくない";
+
+  const organization = trimmed(raw.organization);
+  if (organization.length > CONTACT_LIMITS.organization) {
+    errors.organization = `${CONTACT_LIMITS.organization}字を超えている`;
+  }
+
+  let activityUrl: string | null = null;
+  if (kind === "listing") {
+    activityUrl = trimmed(raw.activityUrl);
+    if (!activityUrl) errors.activityUrl = "活動のURLが入力されていない";
+    else if (activityUrl.length > CONTACT_LIMITS.activityUrl || !isHttpUrl(activityUrl)) {
+      errors.activityUrl = "http:// か https:// で始まるURLではない";
+    }
+  }
+
+  const message = trimmed(raw.message);
+  if (!message) errors.message = "本文が入力されていない";
+  else if (message.length > CONTACT_LIMITS.message) errors.message = `${CONTACT_LIMITS.message}字を超えている`;
+
+  if (raw.privacyAgreed !== true) errors.privacyAgreed = "プライバシーポリシーへの同意が必要";
+
+  if (Object.keys(errors).length > 0 || !isContactKind(kind)) return { ok: false, errors };
+
+  return {
+    ok: true,
+    value: {
+      kind,
+      name,
+      email,
+      organization: organization || null,
+      activityUrl,
+      message,
+    },
+  };
+}
