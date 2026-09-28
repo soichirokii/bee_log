@@ -6,7 +6,6 @@ import { Post } from "@/types/notion";
 import { CATEGORY_TAG_CLASS, SEASON_TAGS } from "@/constants/categories";
 import { deadlineCountLabel, getDeadlineStatus, isDeadlineUrgent } from "@/lib/deadline";
 import { DEADLINE_BADGE_URGENT_CLASS } from "./DeadlineBadge";
-import { getPeriodLabel } from "@/lib/period";
 import { isFree } from "@/lib/fee";
 import { coverImageSrc } from "@/lib/cloudinary-url";
 import { track } from "@/lib/track";
@@ -34,7 +33,6 @@ export default function ActivityCard({
   const urgent = isDeadlineUrgent(status);
   const countLabel = deadlineCountLabel(status);
   const seasonTag = post.tags.find((t) => SEASON_TAGS.includes(t));
-  const periodLabel = getPeriodLabel(post.period);
   const free = isFree(post.fee);
 
   return (
@@ -78,7 +76,6 @@ export default function ActivityCard({
         <div className="absolute top-2 left-2 z-20 flex gap-1 flex-wrap max-w-[70%]">
           {post.isFeatured && <span className="bg-white text-[#092040] text-xs font-bold px-2 py-1 rounded-full border border-gray-200">おすすめ</span>}
           {seasonTag && <span className="bg-[#F59E0B] text-[#092040] text-xs font-bold px-2 py-1 rounded-full">{seasonTag}</span>}
-          {periodLabel && <span className="bg-[#092040] text-white text-xs font-bold px-2 py-1 rounded-full">{periodLabel}</span>}
         </div>
 
         {/* 右上バッジ */}

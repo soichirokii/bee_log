@@ -47,7 +47,7 @@ export default async function PostNotFound() {
       </main>
 
       {openPosts.length > 0 && (
-        <section className="px-[5vw] md:px-16 py-8 border-t border-gray-200">
+        <section className="px-[5vw] md:px-16 py-8">
           <div className="flex items-center justify-between mb-6">
             <h2 className="font-black text-xl text-[#092040]">募集中の活動</h2>
             <div className="hidden md:block">

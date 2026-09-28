@@ -10,7 +10,6 @@ import Navbar from "../components/Navbar";
 import ActivityCard from "../components/ActivityCard";
 import { FAB_BASE_CLASS } from "../components/MobileSearchFab";
 import { CATEGORY_NAMES, CATEGORY_TAG_CLASS, GRADES, FORMATS } from "@/constants/categories";
-import { getPeriodLabel } from "@/lib/period";
 import { isFree } from "@/lib/fee";
 import { track } from "@/lib/track";
 
@@ -88,9 +87,6 @@ function SearchInner({ posts, keyword, setKeyword }: {
   const [selectedFormats, setSelectedFormats] = useState<string[]>(
     searchParams.get("format") ? [searchParams.get("format")!] : []
   );
-  const [selectedPeriods, setSelectedPeriods] = useState<string[]>(
-    searchParams.get("period")?.split(",").filter(Boolean) ?? []
-  );
   const [freeOnly, setFreeOnly] = useState(searchParams.get("free") === "1");
   // タグの完全一致絞り込み（詳細ページ・人気のタグから遷移）。キーワード検索（q）とは別
   const [selectedTag, setSelectedTag] = useState(searchParams.get("tag") ?? "");
@@ -118,7 +114,6 @@ function SearchInner({ posts, keyword, setKeyword }: {
     if (selectedCategories.length) params.set("category", selectedCategories.join(","));
     if (selectedGrades.length) params.set("grade", selectedGrades.join(","));
     if (selectedFormats.length) params.set("format", selectedFormats[0]);
-    if (selectedPeriods.length) params.set("period", selectedPeriods.join(","));
     if (freeOnly) params.set("free", "1");
     if (selectedTag) params.set("tag", selectedTag);
     return params;
@@ -134,7 +129,6 @@ function SearchInner({ posts, keyword, setKeyword }: {
     const restoredCategories = searchParams.get("category")?.split(",").filter(Boolean) ?? [];
     const restoredGrades = searchParams.get("grade")?.split(",").filter(Boolean) ?? [];
     const restoredFormats = searchParams.get("format") ? [searchParams.get("format")!] : [];
-    const restoredPeriods = searchParams.get("period")?.split(",").filter(Boolean) ?? [];
     const restoredFreeOnly = searchParams.get("free") === "1";
     const restoredTag = searchParams.get("tag") ?? "";
     skipFilterTrackingRef.current = true;
@@ -142,7 +136,6 @@ function SearchInner({ posts, keyword, setKeyword }: {
     setSelectedCategories(restoredCategories);
     setSelectedGrades(restoredGrades);
     setSelectedFormats(restoredFormats);
-    setSelectedPeriods(restoredPeriods);
     setFreeOnly(restoredFreeOnly);
     setSelectedTag(restoredTag);
     setPage(Number(searchParams.get("page")) || 1);
@@ -155,7 +148,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
     if (page > 1) params.set("page", String(page));
     skipUrlToStateRef.current = true;
     router.replace(`/search?${params.toString()}`, { scroll: false });
-  }, [selectedCategories, selectedGrades, selectedFormats, selectedPeriods, freeOnly, selectedTag, page]);
+  }, [selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag, page]);
 
   // URL復元時は送らず、ユーザー操作で更新された後のフィルター状態だけを記録する。
   // keywordだけは打鍵ごとの送信を避けるためデバウンスする。
@@ -171,7 +164,6 @@ function SearchInner({ posts, keyword, setKeyword }: {
       categories: selectedCategories,
       grades: selectedGrades,
       formats: selectedFormats,
-      periods: selectedPeriods,
       freeOnly,
       tag: selectedTag,
     };
@@ -187,7 +179,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
       void track("filter_apply", { metadata });
     }, 500);
     return () => window.clearTimeout(timeoutId);
-  }, [keyword, selectedCategories, selectedGrades, selectedFormats, selectedPeriods, freeOnly, selectedTag]);
+  }, [keyword, selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag]);
 
   /* ⑨ Pull-to-refresh イベント */
   useEffect(() => {
@@ -237,9 +229,9 @@ function SearchInner({ posts, keyword, setKeyword }: {
   const handleSearch = useCallback(() => {
     router.push(`/search?${buildBaseParams().toString()}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keyword, selectedCategories, selectedGrades, selectedFormats, selectedPeriods, freeOnly, selectedTag, router]);
+  }, [keyword, selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag, router]);
 
-  const activeFilterCount = selectedCategories.length + selectedGrades.length + selectedFormats.length + selectedPeriods.length + (freeOnly ? 1 : 0);
+  const activeFilterCount = selectedCategories.length + selectedGrades.length + selectedFormats.length + (freeOnly ? 1 : 0);
 
   const filtered = useMemo(() => {
     let result = posts;
@@ -253,7 +245,6 @@ function SearchInner({ posts, keyword, setKeyword }: {
     if (selectedCategories.length > 0) result = result.filter((p) => selectedCategories.includes(p.category));
     if (selectedGrades.length > 0) result = result.filter((p) => selectedGrades.every((g) => p.targetGrade.includes(g)));
     if (selectedFormats.length > 0) result = result.filter((p) => selectedFormats.includes(p.format));
-    if (selectedPeriods.length > 0) result = result.filter((p) => { const l = getPeriodLabel(p.period); return l !== null && selectedPeriods.includes(l); });
     if (freeOnly) result = result.filter((p) => isFree(p.fee));
     if (selectedTag) result = result.filter((p) => p.tags.includes(selectedTag));
     // 常に締切が近い順で表示（締切なしは末尾）
@@ -263,7 +254,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
       return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
     });
     return result;
-  }, [posts, keyword, selectedCategories, selectedGrades, selectedFormats, selectedPeriods, freeOnly, selectedTag]);
+  }, [posts, keyword, selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag]);
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -300,15 +291,6 @@ function SearchInner({ posts, keyword, setKeyword }: {
               onClick={() => { if (selectedFormats.includes(fmt)) setSelectedFormats([]); }}
               className="relative appearance-none shrink-0 w-4 h-4 border-2 border-[#092040] rounded-full bg-[#FFFFF0] checked:bg-[#092040] checked:after:content-[''] checked:after:absolute checked:after:inset-[3px] checked:after:rounded-full checked:after:bg-white cursor-pointer" />
             <span className="text-sm text-[#092040] font-medium">{fmt}</span>
-          </label>
-        ))}
-      </div>
-      <div className="mb-5">
-        <h3 className="text-sm font-bold text-[#092040] mb-2">活動期間</h3>
-        {["長期", "中期", "短期"].map((period) => (
-          <label key={period} className="flex items-center gap-2 mb-2 cursor-pointer">
-            <input type="checkbox" checked={selectedPeriods.includes(period)} onChange={() => toggleItem(selectedPeriods, setSelectedPeriods, period)} className="relative appearance-none shrink-0 w-4 h-4 border-2 border-[#092040] rounded bg-[#FFFFF0] checked:bg-[#092040] checked:after:content-[''] checked:after:absolute checked:after:left-[4px] checked:after:top-[1px] checked:after:w-[4px] checked:after:h-[8px] checked:after:border-white checked:after:border-b-2 checked:after:border-r-2 checked:after:rotate-45 cursor-pointer" />
-            <span className="text-sm text-[#092040] font-medium">{period}</span>
           </label>
         ))}
       </div>
@@ -460,13 +442,6 @@ function SearchInner({ posts, keyword, setKeyword }: {
                   {f} <span aria-hidden="true">×</span>
                 </button>
               ))}
-              {selectedPeriods.map((p) => (
-                <button key={p} onClick={() => toggleItem(selectedPeriods, setSelectedPeriods, p)}
-                  aria-label={`${p}フィルターを解除`}
-                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown focus-visible:outline-2 focus-visible:outline-[#FCBC2A]">
-                  {p} <span aria-hidden="true">×</span>
-                </button>
-              ))}
               {freeOnly && (
                 <button onClick={() => setFreeOnly(false)}
                   aria-label="無料のみフィルターを解除"
@@ -474,7 +449,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
                   無料のみ <span aria-hidden="true">×</span>
                 </button>
               )}
-              <button onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setSelectedPeriods([]); setFreeOnly(false); setSelectedTag(""); setPage(1); }}
+              <button onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setPage(1); }}
                 className="text-xs text-[#092040]/50 font-bold hover:text-[#EF4444] transition-colors underline ml-1">すべてクリア</button>
             </div>
           )}
@@ -490,7 +465,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
                 <p className="text-sm text-gray-500">条件を変えて探してみよう</p>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <button
-                    onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setSelectedPeriods([]); setFreeOnly(false); setKeyword(""); setPage(1); }}
+                    onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setKeyword(""); setPage(1); }}
                     className="bg-[#092040] text-white rounded-xl px-6 py-2 font-bold text-sm hover:opacity-80 transition-opacity"
                   >
                     絞り込みをリセット
@@ -510,7 +485,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
                     {CATEGORY_NAMES.map((cat) => (
                       <button
                         key={cat}
-                        onClick={() => { setSelectedCategories([cat]); setSelectedGrades([]); setSelectedFormats([]); setSelectedPeriods([]); setFreeOnly(false); setKeyword(""); setPage(1); }}
+                        onClick={() => { setSelectedCategories([cat]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setKeyword(""); setPage(1); }}
                         className={`${CATEGORY_TAG_CLASS} transition-colors hover:bg-[#FCBC2A]`}
                       >
                         {cat}
