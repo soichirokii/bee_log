@@ -125,9 +125,9 @@ theme拡張に登録されているのは以下2色のみ。
 
 ### 5.3 About ページ専用色（[src/app/about/about.css](../src/app/about/about.css)）
 
-About ページは Tailwind を使わず 1,624 行の専用CSSを持ち、独自の色を定義している（コアとは別レイヤー。意図的な第2デザインシステムとして §13 で詳述）。
+About ページは Tailwind を使わず 1,957 行の専用CSSを持ち、独自の色を定義している（コアとは別レイヤー。意図的な第2デザインシステムとして §13 で詳述）。
 
-`#111` / `#F00` / `#147AF3` / `#929290` / `#BDBDBF` / `#E5E5EA` / `#E8E8E8` / `#F5F5F5` / `#FFF` / `#FFFEF0` / `#FFFFF6` / `#092040` / `#FCBC2A`
+`#111` / `#F00` / `#147AF3` / `#929290` / `#BDBDBF` / `#E5E5EA` / `#E8E8E8` / `#F5F5F5` / `#FFF` / `#FFFEF0` / `#FFFFF6` / `#FFF5D6` / `#092040` / `#FCBC2A`
 
 → ネイビー・イエロー以外はこのファイルにしか登場しない。設計上の位置づけは §13 を参照。
 
@@ -174,7 +174,7 @@ About ページは Tailwind を使わず 1,624 行の専用CSSを持ち、独自
 - `next/font` の Noto Sans JP は `preload: false`、`display: "swap"`（[layout.tsx:16-17](../src/app/layout.tsx)）。
 - Tailwind の `font-sans` は `var(--font-noto-sans-jp) → Noto Sans JP → sans-serif`（[tailwind.config.js:12-14](../tailwind.config.js)）。`<body>` に `font-sans` を付与（[layout.tsx:90](../src/app/layout.tsx)）。
 - **toppan-bunkyu-midashi-gothic** は Tailwind経由ではなく、活動カードにインラインで直接指定されている: `style={{ fontFamily: "'toppan-bunkyu-midashi-gothic', sans-serif" }}`（[ActivityCard.tsx:39](../src/app/components/ActivityCard.tsx)）。
-- **Inter** は本体UIでは変数公開のみで適用0箇所。実適用は About の `.map-caption` 等3セレクタのみ（§4・§13 参照）。
+- **Inter** は本体UIでは変数公開のみで適用0箇所。実適用は About の `.map-caption` 等4セレクタのみ（FAQ の `.faq-eyebrow` を含む）（§4・§13 参照）。
 - `theme-color` メタ: `#092040`（[layout.tsx:88](../src/app/layout.tsx)）。
 
 ### 6.2 文字サイズ（実使用スケール）
@@ -541,7 +541,7 @@ border-[3px] border-[#092040] rounded-2xl pl-5 pr-2 py-2 gap-3
 
 ## 13. リッチレイヤー（About）
 
-About は Tailwind をほぼ使わず、専用CSS（`about.css`、**1,624行**）＋GSAP で構築された**独立した第2デザインシステム**。コアとは別方向の表現を持つ。**この見た目は資産として保護する。将来のLP・キャンペーンで「Aboutと同じ質感」を求められたらここを参照する。** コアと混在させない（§1）。
+About は Tailwind をほぼ使わず、専用CSS（`about.css`、**1,957行**）＋GSAP で構築された**独立した第2デザインシステム**。コアとは別方向の表現を持つ。**この見た目は資産として保護する。将来のLP・キャンペーンで「Aboutと同じ質感」を求められたらここを参照する。** コアと混在させない（§1）。
 
 > 位置づけの整理: 本章は旧「About はデザインシステム外の島」という指摘を統合したもの。about.css は本体UIの `#092040` / `#FCBC2A` 以外の色（`#111` / `#F00` / `#147AF3` ほか、実測の全一覧は §5.3）を独自に持ち、サイト全体のコアトークンとは連動しない。これは**不整合ではなく意図的な分離**として扱う。
 
@@ -563,12 +563,19 @@ About は Tailwind をほぼ使わず、専用CSS（`about.css`、**1,624行**�
 | `#929290 / #bdbdbf` | メタ・補助テキスト |
 | 黄マーカー `linear-gradient(180deg, transparent 42〜46%, rgba(252,188,42,0.5〜0.62))` | 行跨ぎハイライト（`box-decoration-break: clone`） |
 | 方眼 `linear-gradient(var(--grid) 1px, transparent 1px)` ×2 | グリッド背景 |
+| `--cream #fff5d6` | FAQ の答えの地（`--paper` と見分けがつく濃さ）。文字は Navy |
 
 ### 専用の設計特徴（コアと異なる点）
 - **タイポ**：px固定＋`clamp()`流体＋`svh`単位。コアの Tailwind ユーティリティスケールとは別系統。欧文見出しに Inter（`.map-caption` 等、§4・§6.1）。
 - **影**：`box-shadow` 未使用（意図的）。コアのハードシャドウ表現を持ち込まない。
 - **演出**：GSAP + ScrollTrigger（スクロールリベール `opacity/y`、地図パララックス `scale:1.08 scrub`、チャット吹き出しの `back.out(4.8)` 跳ね返り、モバイル文字実測フィット）。`prefers-reduced-motion` 尊重済み。
 - **ブレークポイント**：`900px / 768px / 560px`（コアTailwindにないカスタム境界）。
+
+### FAQ（アコーディオン）のパターン
+- `<details>` / `<summary>` を使う（閉じていても答えの文章が HTML に残る）。データと FAQPage の JSON-LD は `src/app/about/faq.ts` の1か所から作る。
+- 動きは開閉だけ。高さは Web Animations API（開く 450ms / 閉じる 320ms、`cubic-bezier(0.22,1,0.36,1)`）、＋→× の回転は跳ね返りイージング。スクロール演出（`data-reveal`）は付けない。
+- 開いた質問にだけ、Honey の**手描き風の下線**（インラインSVGの path、`stroke-dasharray` で左から右へ描く）を出す。
+- リンクは黄マーカーの下線（`transparent 58%` → `rgba(252,188,42,0.62)`）。フォーカス枠は Navy。
 
 ### リッチレイヤーを使うときのルール
 - コアの box-shadow ステッカー表現をリッチに持ち込まない。逆もしない。
