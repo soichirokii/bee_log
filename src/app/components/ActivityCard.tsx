@@ -4,7 +4,8 @@ import Link from "next/link";
 import FallbackImage from "@/components/FallbackImage";
 import { Post } from "@/types/notion";
 import { CATEGORY_TAG_CLASS, SEASON_TAGS } from "@/constants/categories";
-import { daysUntilJst } from "@/lib/date";
+import { deadlineCountLabel, getDeadlineStatus, isDeadlineUrgent } from "@/lib/deadline";
+import { DEADLINE_BADGE_URGENT_CLASS } from "./DeadlineBadge";
 import { getPeriodLabel } from "@/lib/period";
 import { isFree } from "@/lib/fee";
 import { coverImageSrc } from "@/lib/cloudinary-url";
@@ -29,7 +30,9 @@ export default function ActivityCard({
   deadlineStyle?: DeadlineStyle;
   imagePriority?: boolean;
 }) {
-  const daysLeft = post.deadline ? daysUntilJst(post.deadline) : null;
+  const status = getDeadlineStatus(post.deadline);
+  const urgent = isDeadlineUrgent(status);
+  const countLabel = deadlineCountLabel(status);
   const seasonTag = post.tags.find((t) => SEASON_TAGS.includes(t));
   const periodLabel = getPeriodLabel(post.period);
   const free = isFree(post.fee);
@@ -81,9 +84,7 @@ export default function ActivityCard({
         {/* 右上バッジ */}
         <div className="absolute top-2 right-2 z-20 flex flex-col gap-1 items-end">
           {free && <span className="bg-[#4ADE80] text-[#092040] text-xs font-bold px-2 py-1 rounded-full">無料</span>}
-          {daysLeft !== null && daysLeft <= 7 && daysLeft >= 0 && (
-            <span className="bg-[#DC2626] text-white text-xs font-bold px-2 py-1 rounded-full">締切間近</span>
-          )}
+          {urgent && <span className={DEADLINE_BADGE_URGENT_CLASS}>締切間近</span>}
         </div>
       </div>
 
@@ -94,13 +95,13 @@ export default function ActivityCard({
           {post.organizer && <span className="text-gray-500">{post.organizer}</span>}
         </div>
         <h3 className="text-[#092040] text-xl font-bold line-clamp-2">{post.title}</h3>
-        {deadlineStyle === "count" && post.deadline && daysLeft !== null && (
-          <p className={`text-xs mt-1.5 font-bold ${daysLeft < 0 ? "text-gray-500" : daysLeft <= 7 ? "text-[#DC2626]" : "text-gray-500"}`}>
-            {daysLeft < 0 ? "締切済み" : daysLeft === 0 ? "本日締切" : `あと${daysLeft}日`}
+        {deadlineStyle === "count" && countLabel !== null && (
+          <p className={`text-xs mt-1.5 font-bold ${urgent ? "text-[#EF4444]" : "text-gray-500"}`}>
+            {countLabel}
           </p>
         )}
         {deadlineStyle === "date" && post.deadline && (
-          <p className={`text-xs mt-2 ${daysLeft !== null && daysLeft <= 7 && daysLeft >= 0 ? "text-[#DC2626] font-bold" : "text-gray-500"}`}>
+          <p className={`text-xs mt-2 ${urgent ? "text-[#EF4444] font-bold" : "text-gray-500"}`}>
             締切: {new Date(post.deadline).toLocaleDateString("ja-JP")}
           </p>
         )}
