@@ -38,7 +38,6 @@ export default function ActivityCard({
     <Link
       href={`/posts/${post.slug}`}
       className="activity-card group relative block bg-[#FFFFF0]"
-      style={{ fontFamily: "'toppan-bunkyu-midashi-gothic', sans-serif" }}
       onClick={() => track("card_click", {
         activity_id: post.id,
         slug: post.slug,

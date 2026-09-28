@@ -8,10 +8,10 @@ const ContentSecurityPolicy = [
   "default-src 'self'",
   // インラインスクリプト（SW登録）と Vercel Analytics、Turnstile（お問い合わせフォーム）を許可
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com https://challenges.cloudflare.com`,
-  // Typekit・Google Fonts のスタイル許可（インライン style は Next.js が生成）
-  "style-src 'self' 'unsafe-inline' https://use.typekit.net https://fonts.googleapis.com",
+  // Google Fonts のスタイル許可（インライン style は Next.js が生成）
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   // フォントファイル
-  "font-src 'self' https://use.typekit.net https://fonts.gstatic.com",
+  "font-src 'self' https://fonts.gstatic.com",
   // 画像：Cloudinary（移行先）・Notion S3・Imgur・OGP 等
   [
     "img-src 'self' data: blob:",

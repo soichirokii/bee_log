@@ -80,8 +80,7 @@ BEE log のデザインは2層で構成される。
 
 | フォント | 役割 | レイヤー |
 |---|---|---|
-| Noto Sans JP | 本文・UI全般（既定） | コア／リッチ共通 |
-| toppan-bunkyu-midashi-gothic（Adobe） | 見出し | コア |
+| Noto Sans JP | 本文・見出し・UI全般（既定） | コア／リッチ共通 |
 | **Inter** | **About の欧文見出し専用**（`.map-caption` 等）。**本体UIでの新規使用は禁止** | リッチのみ |
 
 Inter は Tailwind に未登録で、本体UIへの適用経路はない。About リッチレイヤー内に閉じている。新しいコアページで Inter を呼ばない。実測の詳細は §6.1 を参照。
@@ -163,17 +162,16 @@ About ページは Tailwind を使わず 1,957 行の専用CSSを持ち、独自
 
 ### 6.1 フォントファミリ（[layout.tsx](../src/app/layout.tsx)）
 
-3系統を併用。方針は §4 を参照。
+2系統（どちらも `next/font/google`）。方針は §4 を参照。外部フォント配信（Adobe Fonts 等）は使わない。
 
 | フォント | 読み込み方式 | ウェイト | CSS変数 | 出典 |
 |---|---|---|---|---|
 | Noto Sans JP | `next/font/google` | 400,500,700,800,900 | `--font-noto-sans-jp` | [layout.tsx:11-17](../src/app/layout.tsx) |
 | Inter | `next/font/google` | 500,700,800 | `--font-inter` | [layout.tsx:19-24](../src/app/layout.tsx) |
-| toppan-bunkyu-midashi-gothic | Adobe Fonts / Typekit（`use.typekit.net/qhn8cay.css`） | — | — | [layout.tsx:86-87](../src/app/layout.tsx) |
 
 - `next/font` の Noto Sans JP は `preload: false`、`display: "swap"`（[layout.tsx:16-17](../src/app/layout.tsx)）。
 - Tailwind の `font-sans` は `var(--font-noto-sans-jp) → Noto Sans JP → sans-serif`（[tailwind.config.js:12-14](../tailwind.config.js)）。`<body>` に `font-sans` を付与（[layout.tsx:90](../src/app/layout.tsx)）。
-- **toppan-bunkyu-midashi-gothic** は Tailwind経由ではなく、活動カードにインラインで直接指定されている: `style={{ fontFamily: "'toppan-bunkyu-midashi-gothic', sans-serif" }}`（[ActivityCard.tsx:39](../src/app/components/ActivityCard.tsx)）。
+- 以前は活動カードに Adobe Fonts の `toppan-bunkyu-midashi-gothic` を指定していた。キットが dynamic subsetting 設定で CSS 埋め込みでは配信されず（412）、ファミリー名もキット側（`toppan-bunkyu-midashi-go-std`）と一致していなかったため、実際には一度も表示されていなかった。2026-09-28 に削除し、カードも Noto Sans JP に統一した。
 - **Inter** は本体UIでは変数公開のみで適用0箇所。実適用は About の `.map-caption` 等4セレクタのみ（FAQ の `.faq-eyebrow` を含む）（§4・§13 参照）。
 - `theme-color` メタ: `#092040`（[layout.tsx:88](../src/app/layout.tsx)）。
 
@@ -293,7 +291,7 @@ CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#0
 全ページ共通のカード。[src/app/components/ActivityCard.tsx](../src/app/components/ActivityCard.tsx)。
 
 - 構造: 外側 `<Link>`（`overflow-hidden` を付けない＝影と浮き上がりを効かせる）＋ 画像コンテナ（`overflow-hidden` はここだけ）＋ 本文 `div`。設計意図はファイル冒頭コメント（[:20-22](../src/app/components/ActivityCard.tsx)）。
-- ルート class: `activity-card group relative block bg-[#FFFFF0]`、フォントはインラインで `toppan-bunkyu-midashi-gothic`。
+- ルート class: `activity-card group relative block bg-[#FFFFF0]`。フォントは body の `font-sans`（Noto Sans JP）を継承する。
 - 画像: `aspect-video object-cover`、ホバーで `group-hover:scale-105`（`duration-500 ease-out`）。
 - ホバーリビール: `.card-reveal`（右上起点の円形 clip-path）＋「VIEW MORE」。CSS定義は [globals.css:62-74](../src/app/globals.css)。
 - タイトル: `h3` `text-[#092040] text-xl font-bold line-clamp-2`。
@@ -301,8 +299,7 @@ CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#0
 
 ```tsx
 <Link href={`/posts/${post.slug}`}
-  className="activity-card group relative block bg-[#FFFFF0]"
-  style={{ fontFamily: "'toppan-bunkyu-midashi-gothic', sans-serif" }}>
+  className="activity-card group relative block bg-[#FFFFF0]">
   <div className="relative w-full aspect-video overflow-hidden bg-gray-200">
     <FallbackImage … className="object-cover transition-transform duration-500 ease-out group-hover:scale-105" />
     <div className="card-reveal z-10">

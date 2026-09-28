@@ -111,9 +111,6 @@ export default function RootLayout({
   return (
     <html lang="ja" className={`${notoSansJP.variable} ${inter.variable}`}>
       <head>
-        {/* Adobe Fonts（toppan-bunkyu-midashi-gothic） — Google Fonts は next/font で管理 */}
-        <link rel="preconnect" href="https://use.typekit.net" crossOrigin="anonymous" />
-        <link rel="stylesheet" href="https://use.typekit.net/qhn8cay.css" />
         <meta name="theme-color" content="#092040" />
       </head>
       <body className="bg-[#FFFFF0] font-sans">

@@ -78,7 +78,6 @@ export const PRIVACY_POLICY: LegalDocument = {
             "Supabase（利用状況とお問い合わせ内容の保存）",
             "Cloudflare Turnstile（お問い合わせフォームのいたずら送信対策）",
             "Cloudinary（活動の画像の配信）",
-            "Adobe Fonts（見出しのフォントの配信）",
             "LINE（お知らせの配信、運営者へのお問い合わせ通知。通知には問い合わせの種類とお名前だけを送り、本文やメールアドレスは送りません。LINE公式アカウントの友だち登録に関する情報（LINEのユーザーIDなど）は、当サイトでは取得・保存していません）",
             "Notion（掲載情報の管理）"
           ]
@@ -95,7 +94,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         {
           type: "ul",
           items: [
-            "Vercel、Cloudflare、Cloudinary、Adobe：アメリカなどのサーバーで処理されることがあります。"
+            "Vercel、Cloudflare、Cloudinary：アメリカなどのサーバーで処理されることがあります。"
           ]
         },
         {
