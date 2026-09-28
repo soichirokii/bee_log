@@ -519,12 +519,12 @@ export default async function PostDetailPage({
           {/* 左：本文 */}
           <div className="flex-1 min-w-0">
             {/* モバイルのみ：締切ブロック（PC は右の sticky 枠に出す） */}
-            <div className="md:hidden border-2 border-[#092040] p-4 mb-6">
+            <div className="md:hidden border-2 border-[#092040] rounded-2xl p-4 mb-6">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
             </div>
 
-            {/* 参加条件（見出しなし・上下に薄い区切り線） */}
-            <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-4 border-y border-[#092040] py-4 mb-8">
+            {/* 参加条件（見出しなし・区切り線なし） */}
+            <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-4 mb-8">
               {conditions.map(({ label, value, icon }) => (
                 <div key={label} className="min-w-0">
                   <dt className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
@@ -616,7 +616,7 @@ export default async function PostDetailPage({
 
           {/* 右：締切と応募の sticky 枠（PC のみ） */}
           <aside className="hidden md:block md:w-80 shrink-0 md:sticky md:top-24">
-            <div className="border-2 border-[#092040] p-6 flex flex-col gap-6">
+            <div className="border-2 border-[#092040] rounded-2xl p-6 flex flex-col gap-6">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
               <ApplyActions id={SIDEBAR_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} slug={post.slug} />
             </div>
