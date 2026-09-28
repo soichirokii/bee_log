@@ -1624,12 +1624,13 @@ img {
 }
 
 /* ============================================================
-   Contact CTA（About 最下部。アニメーション・影なし）
+   Contact CTA（About 最下部。スクロール演出と影はなし。hover / active は他のボタンと揃える）
    Figma YtIm6lZhufpIMsuoKaGVIA node 424:1011 / 837:624
    ============================================================ */
 
 /* Figma ではボタンが story-panel と同じフレームの y=720 にある。
-   832 - 112 = 720 なので、112px 引き上げると位置が一致し、方眼（40px）の線もずれない */
+   832 - 112 = 720 なので、112px 引き上げると位置が一致し、方眼（40px）の線もずれない。
+   ボタンの大きさは Figma（532×112）の約75%に縮めている（2026-09-28 の依頼） */
 .contact-panel {
   position: relative;
   z-index: 1;
@@ -1643,19 +1644,30 @@ img {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 11px;
-  width: min(532px, 100%);
-  min-height: 112px;
-  padding: 21px 33px;
+  gap: 8px;
+  width: min(400px, 100%);
+  min-height: 84px;
+  padding: 16px 25px;
   border-radius: 999px;
   background: var(--yellow);
   color: var(--navy);
-  font-size: 36.67px;
+  font-size: 27.5px;
   font-weight: 700;
   line-height: 1.32;
   letter-spacing: -0.02em;
   text-decoration: none;
   white-space: nowrap;
+  /* .about-header-link・トップの CTA と同じ跳ね返りイージング */
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* トップの CTA（すべての活動を見る）と同じ浮き上がり・沈み込み。Rich Layer なので影は付けない */
+.contact-cta:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.contact-cta:active {
+  transform: translateY(1px) scale(0.97);
 }
 
 /* グローバルの黄色いアウトラインは黄色のボタンの上だと見えないので navy にする */
@@ -1669,10 +1681,24 @@ img {
   position: relative;
 }
 
+/* 矢印は Figma の 36.24×31.23（文字 36.67px に対して）と同じ比率で文字に合わせる */
 .contact-cta-arrow {
   flex-shrink: 0;
-  width: 36.24px;
-  height: 31.23px;
+  width: 0.99em;
+  height: 0.85em;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* トップの CTA と同じく、hover で矢印を右へ少し動かす */
+.contact-cta:hover .contact-cta-arrow {
+  transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-cta,
+  .contact-cta-arrow {
+    transition: none;
+  }
 }
 
 @media (max-width: 900px) {
@@ -1684,20 +1710,17 @@ img {
   }
 
   .contact-cta {
-    min-height: 72px;
-    padding: 16px 28px;
-    font-size: clamp(1.2rem, 1rem + 1vw, 1.6rem);
-  }
-
-  .contact-cta-arrow {
-    width: 0.9em;
-    height: 0.78em;
+    width: min(340px, 100%);
+    min-height: 60px;
+    padding: 12px 24px;
+    font-size: clamp(1.05rem, 0.9rem + 0.8vw, 1.3rem);
   }
 }
 
 @media (max-width: 560px) {
   .contact-cta {
-    min-height: 64px;
-    font-size: clamp(1.1rem, 1rem + 0.8vw, 1.3rem);
+    width: min(280px, 100%);
+    min-height: 52px;
+    font-size: clamp(1rem, 0.92rem + 0.5vw, 1.1rem);
   }
 }
