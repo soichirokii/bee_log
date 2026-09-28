@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
 import ActivityCard from "./components/ActivityCard";
+import ViewMoreButton from "./components/ViewMoreButton";
+import TagChip from "./components/TagChip";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { isFree } from "@/lib/fee";
 import { coverImageSrc } from "@/lib/cloudinary-url";
@@ -200,21 +202,6 @@ function ScrollHint({ children }: { children: React.ReactNode }) {
   );
 }
 
-// ステッカー風「VIEW MORE」ボタン。白フチ+Navy輪郭+ハードシャドウで貼ったシール感を出す（傾きなし・水平）。
-function StickerViewMore({ href, mobile = false }: { href: string; mobile?: boolean }) {
-  return (
-    <Link
-      href={href}
-      className={`group inline-flex items-center gap-1 rounded-full bg-[#FCBC2A] text-[#092040] font-black px-4 py-1.5 border-[3px] border-white shadow-[0_0_0_2px_#092040,3px_4px_0_rgba(9,32,64,0.9)] transition-transform duration-200 ease-out motion-reduce:transition-none ${
-        mobile ? "text-xs active:scale-95" : "text-sm hover:-translate-y-0.5"
-      }`}
-    >
-      VIEW MORE
-      <span className={`inline-block transition-transform duration-200 motion-reduce:transition-none ${mobile ? "" : "group-hover:translate-x-0.5"}`}>→</span>
-    </Link>
-  );
-}
-
 function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
   posts: Post[];
   keyword: string;
@@ -260,7 +247,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
         <div className="mb-[6vw]">
           <div className="flex items-center justify-between mb-[3vw]">
             <h2 className="text-[#092040] text-[5vw] font-black">おすすめの活動</h2>
-            <StickerViewMore href="/search" mobile />
+            <ViewMoreButton href="/search" mobile />
           </div>
           <MobileSlider posts={featuredPosts} />
           <ul className="flex flex-col gap-[4vw] mt-[4vw]">
@@ -299,8 +286,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
             <div className="flex items-center justify-center gap-3 flex-wrap">
               <span className="text-[#092040] font-bold text-sm">人気のタグ:</span>
               {popularTags.map((tag) => (
-                <Link key={tag} href={`/search?q=${encodeURIComponent(tag)}`}
-                  className="bg-[#FCBC2A]/30 text-[#092040] font-bold text-sm px-4 py-2 hover:bg-[#FCBC2A] transition-colors">{tag}</Link>
+                <TagChip key={tag} tag={tag} />
               ))}
             </div>
           </div>
@@ -311,7 +297,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
             <section className="mb-10">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-[#092040] text-2xl font-black">おすすめ</h2>
-                <StickerViewMore href="/search" />
+                <ViewMoreButton href="/search" />
               </div>
               <ScrollHint>
                 {featuredPosts.map((post, index) => (
@@ -329,7 +315,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
                 <h2 className="flex">
                   <Link href={`/search?category=${encodeURIComponent(cat.name)}`} className="text-[#092040] text-2xl font-black hover:opacity-70 transition-opacity">{cat.name}</Link>
                 </h2>
-                <StickerViewMore href={`/search?category=${encodeURIComponent(cat.name)}`} />
+                <ViewMoreButton href={`/search?category=${encodeURIComponent(cat.name)}`} />
               </div>
               <ScrollHint>
                 {filtered.map((post, postIndex) => (
