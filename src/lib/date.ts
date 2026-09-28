@@ -34,3 +34,17 @@ export function daysUntilJst(dateStr: string): number {
   const today = new Date(todayJst());
   return Math.round((deadline.getTime() - today.getTime()) / 86400000);
 }
+
+const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+
+/**
+ * JSTの日付を "10月15日（木）" 形式で表示用に整形する。
+ * 年をまたぐ締切の誤読を防ぐため、今年（JST）以外のときだけ "2027年1月19日（火）" と年を付ける。
+ */
+export function formatJstDateWithWeekday(dateStr: string): string {
+  const [year, month, day] = toJstDateString(dateStr).split("-").map(Number);
+  const weekday = WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+  const currentYear = Number(todayJst().split("-")[0]);
+  const yearPrefix = year === currentYear ? "" : `${year}年`;
+  return `${yearPrefix}${month}月${day}日（${weekday}）`;
+}
