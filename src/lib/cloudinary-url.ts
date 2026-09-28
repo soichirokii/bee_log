@@ -1,5 +1,7 @@
 // カード・記事ヘッダー共通の変換（16:9スマート切り抜き・自動WebP化・容量最適化）
 export const CARD_TRANSFORM = "c_fill,g_auto,ar_16:9,f_auto,q_auto,w_1200";
+// 詳細ページのタイトル横の画像（1.91:1）。16:9 で切ってから CSS で再度切ると二重に切り抜かれるため専用にする
+export const DETAIL_IMAGE_TRANSFORM = "c_fill,g_auto,ar_1.91,f_auto,q_auto,w_1200";
 
 // カバー画像のsrc。Cloudinary（永続URL）なら直接参照し、
 // 未移行のNotion S3画像（期限切れURL）のみプロキシ経由にフォールバックする。

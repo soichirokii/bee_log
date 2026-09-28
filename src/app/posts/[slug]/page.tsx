@@ -5,19 +5,22 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import FallbackImage from "@/components/FallbackImage";
 import Link from "next/link";
-import ShareButton from "@/app/components/ShareButton";
 import MobileApplyButton from "@/app/components/MobileApplyButton";
-import ApplyButton from "@/app/components/ApplyButton";
+import ApplyActions from "@/app/components/ApplyActions";
+import DeadlineBlock from "@/app/components/DeadlineBlock";
+import TagChip from "@/app/components/TagChip";
+import ViewMoreButton from "@/app/components/ViewMoreButton";
 import TrackPageView from "@/app/components/TrackPageView";
 import Footer from "@/app/components/Footer";
 import Navbar from "@/app/components/Navbar";
 import ActivityCard from "@/app/components/ActivityCard";
 import { CATEGORY_TAG_CLASS } from "@/constants/categories";
+import { INLINE_APPLY_BUTTON_ID, SIDEBAR_APPLY_BUTTON_ID } from "@/constants/buttons";
 import { BASE_URL } from "@/constants/site";
-import DeadlineBadge from "@/app/components/DeadlineBadge";
-import { formatJstDate } from "@/lib/date";
-import { getDeadlineStatus, isDeadlineUrgent } from "@/lib/deadline";
-import { toCloudinaryUrl, coverImageSrc, CARD_TRANSFORM } from "@/lib/cloudinary-url";
+import { formatJstDate, formatJstDateWithWeekday } from "@/lib/date";
+import { getDeadlineStatus } from "@/lib/deadline";
+import { getPeriodLabel } from "@/lib/period";
+import { toCloudinaryUrl, coverImageSrc, CARD_TRANSFORM, DETAIL_IMAGE_TRANSFORM } from "@/lib/cloudinary-url";
 import { isFree } from "@/lib/fee";
 import { safeJsonLd } from "@/lib/json-ld";
 
@@ -210,9 +213,10 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
       );
     case "toggle":
       return (
-        <details className="mb-4 border-b border-gray-200 pb-2">
-          <summary className="cursor-pointer font-bold text-[#092040] leading-relaxed py-1">
-            <RichTextRenderer items={block.richText} />
+        <details className="group mb-4 border-b border-gray-200 pb-2">
+          <summary className="flex items-start gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden font-bold text-[#092040] leading-relaxed py-1">
+            <span aria-hidden="true" className="shrink-0 text-xs leading-[1.625rem] transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none">▶</span>
+            <span className="min-w-0 flex-1"><RichTextRenderer items={block.richText} /></span>
           </summary>
           {block.children && (
             <div className="pl-4 pt-3 [&>*:last-child]:mb-0">
@@ -234,8 +238,9 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
                     const isColumnHeader = block.hasColumnHeader === true && rowIndex === 0;
                     const isRowHeader = block.hasRowHeader === true && cellIndex === 0;
                     const cellClass = "border border-[#092040]/20 px-3 py-2 align-top text-left min-w-[8em]";
+                    // 太字は見出し行だけ。行見出し（1列目）は th のまま、背景だけ付けて文字は普通の太さ
                     return isColumnHeader || isRowHeader ? (
-                      <th key={cellIndex} scope={isColumnHeader ? "col" : "row"} className={`${cellClass} bg-[#092040]/5 font-bold text-[#092040]`}>
+                      <th key={cellIndex} scope={isColumnHeader ? "col" : "row"} className={`${cellClass} bg-[#092040]/5 text-[#092040] ${isColumnHeader ? "font-bold" : "font-normal"}`}>
                         <RichTextRenderer items={cell} />
                       </th>
                     ) : (
@@ -258,7 +263,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
       return (
         <div className="mb-4">
           <a href={href} target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-2 border border-[#092040]/20 px-4 py-3 text-sm text-[#092040] hover:bg-[#FCBC2A]/10 transition-colors">
+            className="flex items-center gap-2 border border-[#092040] px-4 py-3 text-sm text-[#092040] hover:bg-[#FCBC2A]/10 transition-colors">
             <span className="min-w-0 flex-1 underline break-all">{href}</span>
             <span aria-hidden="true" className="shrink-0">↗</span>
           </a>
@@ -340,13 +345,27 @@ export default async function PostDetailPage({
   // 締切当日（daysLeft = 0）までは応募可能、翌日以降（負の値）で締切済み。JST基準。
   const deadlineStatus = getDeadlineStatus(post.deadline);
   const isClosed = deadlineStatus.kind === "closed";
-  const isUrgent = isDeadlineUrgent(deadlineStatus);
+  const periodLabel = getPeriodLabel(post.period);
 
   const postUrl = `${BASE_URL}/posts/${post.slug}`;
   const applyUrl = post.applyUrl.trim();
-  const hasBasicInfo = Boolean(
-    post.deadline || post.period || post.targetGrade.length > 0 || post.format || post.region || post.fee
-  );
+  // 参加条件は見出しなしの4項目。空欄は「-」で出す
+  const conditions = [
+    { label: "対象学年", value: post.targetGrade.join("・"), icon: "/icons/Graduation Cap.svg" },
+    { label: "形式", value: post.format, icon: "/icons/PC.svg" },
+    { label: "地域", value: post.region, icon: "/icons/Pin.svg" },
+    { label: "参加費", value: post.fee, icon: "/icons/Dollar Bag.svg" },
+  ];
+  // 日程タイムライン。開催日が空なら行ごと消す
+  const schedule: { label: string; value: string; badge?: React.ReactNode }[] = [
+    { label: "応募締切", value: post.deadline ? formatJstDateWithWeekday(post.deadline) : "随時募集" },
+    ...(post.eventStartDate ? [{ label: "開催日", value: formatJstDateWithWeekday(post.eventStartDate) }] : []),
+    {
+      label: "活動期間",
+      value: post.period || "-",
+      badge: periodLabel ? <span className="bg-[#092040] text-white text-xs font-bold px-2 py-1 rounded-full whitespace-nowrap">{periodLabel}</span> : null,
+    },
+  ];
   // モバイル固定バーは「応募できる」ときだけ出す
   const showMobileApplyBar = Boolean(applyUrl) && !isClosed;
   const imageUrl = post.imageUrl?.includes("res.cloudinary.com")
@@ -441,7 +460,7 @@ export default async function PostDetailPage({
 
       <Navbar />
       {/* パンくずリスト */}
-      <nav aria-label="パンくずリスト" className="px-[5vw] md:px-16 pt-4 pb-1">
+      <nav aria-label="パンくずリスト" className="hidden md:block px-[5vw] md:px-16 pt-4 pb-1">
         <ol className="flex items-center gap-1.5 text-xs text-[#092040]/60 flex-wrap">
           <li>
             <Link href="/" className="hover:text-[#092040] transition-colors font-medium">ホーム</Link>
@@ -466,181 +485,148 @@ export default async function PostDetailPage({
         </ol>
       </nav>
 
-      {/* ヘッダー画像 */}
-      <div className="px-[5vw] md:px-16 pt-8">
-        <div className="relative w-full h-48 md:h-80 bg-gray-200 overflow-hidden">
-          {post.imageUrl ? (
-            <FallbackImage src={coverImageSrc(post.imageUrl, post.id)} alt={post.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" />
-          ) : (
-            <div className="w-full h-full bg-gradient-to-br from-[#FCBC2A] to-[#092040]" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-          <div className="absolute bottom-6 left-6 right-6">
-            {post.category && (
-              <Link href={categoryHref} className={`${CATEGORY_TAG_CLASS} mb-3 inline-block hover:bg-[#FCBC2A] transition-colors`}>
-                {post.category}
-              </Link>
+      {/* タイトル行。PC は左に文字・右に画像、モバイルは画像が先。画像がないときは枠を出さずタイトルを全幅に */}
+      <header className="px-[5vw] md:px-16 pt-4 md:pt-8">
+        <div className="flex flex-col md:flex-row md:items-center gap-5 md:gap-10">
+          <div className="flex-1 min-w-0">
+            {(post.category || post.isFeatured) && (
+              <div className="flex items-center gap-2 flex-wrap mb-3">
+                {post.category && (
+                  <Link href={categoryHref} className={`${CATEGORY_TAG_CLASS} hover:bg-[#FCBC2A] transition-colors`}>
+                    {post.category}
+                  </Link>
+                )}
+                {post.isFeatured && (
+                  <span className="bg-white text-[#092040] text-xs font-bold px-2 py-1 rounded-full border border-gray-200">おすすめ</span>
+                )}
+              </div>
             )}
-            <h1 className="text-white text-2xl md:text-4xl font-black leading-tight drop-shadow">{post.title}</h1>
-            {post.organizer && <p className="text-white/70 text-sm mt-2">{post.organizer}</p>}
+            <h1 className="text-[#092040] text-2xl md:text-4xl font-black leading-tight">{post.title}</h1>
+            {post.organizer && <p className="text-gray-500 text-sm mt-2">{post.organizer}</p>}
           </div>
+          {post.imageUrl && (
+            <div className="order-first md:order-last relative w-full md:w-[45%] shrink-0 aspect-[1.91/1] bg-gray-200 overflow-hidden">
+              <FallbackImage src={coverImageSrc(post.imageUrl, post.id, DETAIL_IMAGE_TRANSFORM)} alt={post.title} fill sizes="(max-width: 768px) 100vw, 45vw" priority className="object-cover" />
+            </div>
+          )}
         </div>
-      </div>
+      </header>
 
       {/* メインコンテンツ */}
       <div className="px-[5vw] md:px-16 py-8">
-        <div className="flex flex-col md:flex-row gap-8">
+        <div className="flex flex-col md:flex-row md:items-start gap-8 md:gap-12">
 
           {/* 左：本文 */}
-          <div className="flex-1 min-w-0 p-6 md:p-8">
-            {hasBasicInfo && (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-8">
-              {post.deadline && (
-                <div className="p-3 border-b border-gray-200">
-                  <div className="text-xs text-gray-500 mb-1">応募締切</div>
-                  <div className={`text-sm font-bold flex flex-wrap items-center gap-1.5 ${isClosed ? "text-gray-500" : isUrgent ? "text-[#EF4444]" : "text-[#092040]"}`}>
-                    <Image src="/icons/Calendar.svg" alt="" width={16} height={16} />
-                    {formatJstDate(post.deadline)}
-                    <DeadlineBadge status={deadlineStatus} />
-                  </div>
-                </div>
-              )}
-              {post.period && (
-                <div className="p-3 border-b border-gray-200">
-                  <div className="text-xs text-gray-500 mb-1">活動期間</div>
-                  <div className="text-sm font-bold text-[#092040] flex items-center gap-1.5">
-                    <Image src="/icons/Clock.svg" alt="" width={16} height={16} />
-                    {post.period}
-                  </div>
-                </div>
-              )}
-              {post.targetGrade.length > 0 && (
-                <div className="p-3 border-b border-gray-200">
-                  <div className="text-xs text-gray-500 mb-1">対象学年</div>
-                  <div className="text-sm font-bold text-[#092040] flex items-center gap-1.5">
-                    <Image src="/icons/Graduation Cap.svg" alt="" width={16} height={16} />
-                    {post.targetGrade.join("・")}
-                  </div>
-                </div>
-              )}
-              {post.format && (
-                <div className="p-3 border-b border-gray-200">
-                  <div className="text-xs text-gray-500 mb-1">形式</div>
-                  <div className="text-sm font-bold text-[#092040] flex items-center gap-1.5">
-                    <Image src="/icons/PC.svg" alt="" width={16} height={16} />
-                    {post.format}
-                  </div>
-                </div>
-              )}
-              {post.region && (
-                <div className="p-3 border-b border-gray-200">
-                  <div className="text-xs text-gray-500 mb-1">地域</div>
-                  <div className="text-sm font-bold text-[#092040] flex items-center gap-1.5">
-                    <Image src="/icons/Pin.svg" alt="" width={16} height={16} />
-                    {post.region}
-                  </div>
-                </div>
-              )}
-              {post.fee && (
-                <div className="p-3 border-b border-gray-200">
-                  <div className="text-xs text-gray-500 mb-1">参加費</div>
-                  <div className="text-sm font-bold text-[#092040] flex items-center gap-1.5">
-                    <Image src="/icons/Dollar Bag.svg" alt="" width={16} height={16} />
-                    {post.fee}
-                  </div>
-                </div>
-              )}
+          <div className="flex-1 min-w-0">
+            {/* モバイルのみ：締切ブロック（PC は右の sticky 枠に出す） */}
+            <div className="md:hidden border-2 border-[#092040] p-4 mb-6">
+              <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
             </div>
-            )}
+
+            {/* 参加条件（見出しなし・上下に薄い区切り線） */}
+            <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-4 border-y border-gray-200 py-4 mb-8">
+              {conditions.map(({ label, value, icon }) => (
+                <div key={label} className="min-w-0">
+                  <dt className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
+                    <Image src={icon} alt="" width={14} height={14} />
+                    {label}
+                  </dt>
+                  <dd className="text-sm font-bold text-[#092040] break-words">{value || "-"}</dd>
+                </div>
+              ))}
+            </dl>
+
+            {/* 日程：応募締切 → 開催日 → 活動期間。モバイルは縦、PC は横のタイムライン */}
+            <section className="mb-8">
+              <h2 className="text-[#092040] font-black text-lg mb-4 flex items-center gap-2">
+                <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />日程
+              </h2>
+              <ol className="relative flex flex-col md:flex-row gap-5 md:gap-6">
+                <span aria-hidden="true" className="absolute left-[5px] top-2 bottom-2 w-px bg-gray-200 md:left-0 md:right-0 md:top-[5px] md:bottom-auto md:w-auto md:h-px" />
+                {schedule.map(({ label, value, badge }) => (
+                  <li key={label} className="relative pl-6 md:pl-0 md:pt-6 md:flex-1 min-w-0">
+                    <span aria-hidden="true" className="absolute left-0 top-1.5 md:top-0 w-[11px] h-[11px] rounded-full bg-[#092040]" />
+                    <div className="text-xs text-gray-500 mb-1">{label}</div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-[#092040] break-words">{value}</span>
+                      {badge}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+
+            {/* モバイルのみ：応募ボタン＋シェア */}
+            <div className="md:hidden mb-10">
+              <ApplyActions id={INLINE_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} slug={post.slug} />
+            </div>
 
             {post.summary && (
-              <div className="mb-8">
+              <section className="mb-8">
                 <h2 className="text-[#092040] font-black text-lg mb-3 flex items-center gap-2">
                   <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />概要
                 </h2>
                 <p className="text-gray-600 leading-relaxed whitespace-pre-wrap">{post.summary}</p>
-              </div>
+              </section>
+            )}
+
+            {post.blocks.length > 0 && (
+              <section className="border-t border-gray-200 pt-8 mb-8">
+                <h2 className="text-[#092040] font-black text-lg mb-6 flex items-center gap-2">
+                  <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />詳細
+                </h2>
+                <BlocksRenderer blocks={post.blocks} />
+              </section>
             )}
 
             {post.tags.length > 0 && (
-              <div className="mb-8">
+              <section className="mb-8">
                 <h2 className="text-[#092040] font-black text-lg mb-3 flex items-center gap-2">
                   <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />タグ
                 </h2>
                 <div className="flex flex-wrap gap-2">
                   {post.tags.map((tag) => (
-                    <Link key={tag} href={`/search?q=${encodeURIComponent(tag)}`}
-                      className="bg-[#FCBC2A]/20 text-[#092040] text-xs font-bold px-3 py-1 hover:bg-[#FCBC2A] transition-colors">
-                      #{tag}
-                    </Link>
+                    <TagChip key={tag} tag={tag} />
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
-            {post.blocks.length > 0 && (
-              <div className="border-t pt-8">
-                <h2 className="text-[#092040] font-black text-lg mb-6 flex items-center gap-2">
-                  <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />詳細
-                </h2>
-                <BlocksRenderer blocks={post.blocks} />
+            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-500 border-t border-gray-200 pt-4">
+              <div className="flex gap-1.5">
+                <dt>掲載日</dt>
+                <dd><time dateTime={post.createdAt}>{formatJstDate(post.createdAt)}</time></dd>
               </div>
-            )}
+              <div className="flex gap-1.5">
+                <dt>更新日</dt>
+                <dd><time dateTime={post.updatedAt}>{formatJstDate(post.updatedAt)}</time></dd>
+              </div>
+            </dl>
           </div>
 
-          {/* 右：応募サイドバー */}
-          <div className="md:w-64 shrink-0">
-            <div className="bg-[#FFFFF0] p-6 sticky top-24">
-              {/* 締切済みは応募ボタンと同じ形のグレー無効表示。応募URLがないときはボタン枠ごと出さない */}
-              {isClosed ? (
-                <div aria-disabled="true" className="w-full bg-gray-100 text-gray-500 font-bold text-center py-4 rounded-xl mb-6 cursor-not-allowed">
-                  募集は終了しました
-                </div>
-              ) : applyUrl ? (
-                <>
-                  <ApplyButton id="apply-button-sidebar" applyUrl={applyUrl} activityId={post.id} slug={post.slug}
-                    className="block w-full bg-[#092040] text-white font-bold text-center py-4 rounded-xl transition-all duration-200 hover:bg-[#FCBC2A] hover:text-[#092040] hover:scale-[1.02] active:scale-95 mb-3" />
-                  <p className="text-xs text-gray-500 text-center mb-6">※ 外部サイトへ移動します</p>
-                </>
-              ) : null}
-
-              {deadlineStatus.kind !== "none" && (
-                <div className="p-4 text-center mb-4">
-                  {deadlineStatus.kind === "open" || deadlineStatus.kind === "soon" ? (
-                    <>
-                      <div className="text-xs text-gray-500 mb-1">締切まで</div>
-                      <div className={`text-3xl font-black ${isUrgent ? "text-[#EF4444]" : "text-[#092040]"}`}>
-                        {deadlineStatus.daysLeft}<span className="text-sm font-bold ml-1">日</span>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="text-xs text-gray-500 mb-1">締切</div>
-                      <DeadlineBadge status={deadlineStatus} />
-                    </>
-                  )}
-                </div>
-              )}
-
-              <Link href="/search"
-                className="block w-full border-2 border-[#092040] text-[#092040] font-bold text-center py-3 hover:bg-[#092040] hover:text-white transition-colors text-sm mb-3">
-                ← 活動一覧に戻る
-              </Link>
-
-              <ShareButton slug={slug} title={post.title} />
+          {/* 右：締切と応募の sticky 枠（PC のみ） */}
+          <aside className="hidden md:block md:w-80 shrink-0 md:sticky md:top-24">
+            <div className="border-2 border-[#092040] p-6 flex flex-col gap-6">
+              <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
+              <ApplyActions id={SIDEBAR_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} slug={post.slug} />
             </div>
-          </div>
+          </aside>
 
         </div>
       </div>
 
-      {/* 関連する活動 */}
+      {/* 関連する活動（探すページと同じカード） */}
       {relatedPosts.length > 0 && (
-        <section className="px-[5vw] md:px-16 py-8 border-t border-gray-100">
-          <h2 className="font-bold text-xl text-[#092040] mb-6">関連する活動</h2>
+        <section className="px-[5vw] md:px-16 py-8 border-t border-gray-200">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="font-black text-xl text-[#092040]">関連する活動</h2>
+            <div className="hidden md:block">
+              <ViewMoreButton href={post.category ? categoryHref : "/search"} />
+            </div>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {relatedPosts.map((p) => (
-              <ActivityCard key={p.id} post={p} deadlineStyle="date" />
+              <ActivityCard key={p.id} post={p} deadlineStyle="count" />
             ))}
           </div>
         </section>
