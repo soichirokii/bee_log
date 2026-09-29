@@ -72,7 +72,13 @@ html[data-keyboard-nav="true"] :focus-visible {
   clip-path: circle(0% at 100% 0%);
   transition: clip-path 0.45s ease;
 }
-.activity-card:hover .card-reveal {
+/* hoverはマウス環境だけ（スマホでタップ後に円が残らないように）。キーボードはfocus-visibleで同じ見た目にする */
+@media (hover: hover) {
+  .activity-card:hover .card-reveal {
+    clip-path: circle(150% at 100% 0%);
+  }
+}
+.activity-card:focus-visible .card-reveal {
   clip-path: circle(150% at 100% 0%);
 }
 
