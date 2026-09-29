@@ -20,7 +20,7 @@ import { BASE_URL } from "@/constants/site";
 import { formatJstDate, formatJstDateWithWeekday } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { parseSchedule, ScheduleStep } from "@/lib/schedule";
-import { toCloudinaryUrl, coverImageSrc, CARD_TRANSFORM, DETAIL_IMAGE_TRANSFORM } from "@/lib/cloudinary-url";
+import { toCloudinaryUrl, coverImageSrc, CARD_TRANSFORM, DETAIL_IMAGE_FULL_TRANSFORM } from "@/lib/cloudinary-url";
 import { isFree } from "@/lib/fee";
 import { safeJsonLd } from "@/lib/json-ld";
 
@@ -301,6 +301,25 @@ function BlocksRenderer({ blocks }: { blocks: NotionBlock[] }) {
   return <>{result}</>;
 }
 
+type Condition = { label: string; value: string; icon: string };
+
+// 参加条件（対象学年・形式・地域・参加費）。空欄は「-」で出す
+function ConditionList({ conditions, className }: { conditions: Condition[]; className: string }) {
+  return (
+    <dl className={className}>
+      {conditions.map(({ label, value, icon }) => (
+        <div key={label} className="min-w-0">
+          <dt className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
+            <Image src={icon} alt="" width={14} height={14} />
+            {label}
+          </dt>
+          <dd className="text-sm font-bold text-[#092040] break-words">{value || "-"}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /* ── 関連活動スコアリング ── */
 // カテゴリ/タグ一致でスコア付けし、一致が count に満たない場合は新着記事で補完する。
 // これにより孤立記事でも必ず他記事への内部リンクが張られ、クロール導線が途切れない（SEO）。
@@ -348,8 +367,8 @@ export default async function PostDetailPage({
 
   const postUrl = `${BASE_URL}/posts/${post.slug}`;
   const applyUrl = post.applyUrl.trim();
-  // 参加条件は見出しなしの4項目。空欄は「-」で出す
-  const conditions = [
+  // 参加条件は見出しなしの4項目
+  const conditions: Condition[] = [
     { label: "対象学年", value: post.targetGrade.join("・"), icon: "/icons/Graduation Cap.svg" },
     { label: "形式", value: post.format, icon: "/icons/PC.svg" },
     { label: "地域", value: post.region, icon: "/icons/Pin.svg" },
@@ -485,9 +504,11 @@ export default async function PostDetailPage({
         </ol>
       </nav>
 
-      {/* タイトル行。PC は左に文字・右に画像、モバイルは画像が先。画像がないときは枠を出さずタイトルを全幅に */}
+      {/* タイトル行。900px 以上は左に文字・右に画像（画像は右の sticky 枠と同じ幅・左端。幅はどちらも clamp(320px,42%,480px) でそろえる）。900px 未満は画像が先の縦並び
+          （これより狭いと長いタイトルが4行以上になり、左右の釣り合いが崩れる）。
+          画像がないときは枠を出さずタイトルを全幅に */}
       <header className="px-[5vw] md:px-16 pt-4 md:pt-8">
-        <div className="flex flex-col md:flex-row md:items-center gap-5 md:gap-10">
+        <div className="flex flex-col min-[900px]:flex-row min-[900px]:items-start gap-5 min-[900px]:gap-12">
           <div className="flex-1 min-w-0">
             {(post.category || post.isFeatured) && (
               <div className="flex items-center gap-2 flex-wrap mb-3">
@@ -503,10 +524,15 @@ export default async function PostDetailPage({
             )}
             <h1 className="text-[#092040] text-2xl md:text-4xl font-black leading-tight">{post.title}</h1>
             {post.organizer && <p className="text-gray-500 text-sm mt-2">{post.organizer}</p>}
+            {/* PC のみ：参加条件（モバイルは本文の締切ブロックの下に出す） */}
+            <ConditionList conditions={conditions} className="hidden md:grid grid-cols-2 gap-x-6 gap-y-4 max-w-xl mt-6" />
           </div>
+          {/* PC は切り抜かず全体を表示。縦長の画像でも左端を sticky 枠に、上端をタイトル側にそろえるため左上に寄せる。
+              余白はカードの画像なしと同じアイボリー。
+              モバイルは今まで通り 1.91:1 で切り抜く */}
           {post.imageUrl && (
-            <div className="order-first md:order-last relative w-full md:w-[45%] shrink-0 aspect-[1.91/1] bg-gray-200 overflow-hidden">
-              <FallbackImage src={coverImageSrc(post.imageUrl, post.id, DETAIL_IMAGE_TRANSFORM)} alt={post.title} fill sizes="(max-width: 768px) 100vw, 45vw" priority className="object-cover" />
+            <div className="order-first min-[900px]:order-last relative w-full min-[900px]:w-[clamp(320px,42%,480px)] shrink-0 aspect-[1.91/1] md:aspect-video bg-gray-200 md:bg-[#FFFFF0] overflow-hidden">
+              <FallbackImage src={coverImageSrc(post.imageUrl, post.id, DETAIL_IMAGE_FULL_TRANSFORM)} alt={post.title} fill sizes="(max-width: 899px) 100vw, 480px" priority className="object-cover md:object-contain md:object-left-top" />
             </div>
           )}
         </div>
@@ -523,18 +549,8 @@ export default async function PostDetailPage({
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
             </div>
 
-            {/* 参加条件（見出しなし・区切り線なし） */}
-            <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-4 mb-8">
-              {conditions.map(({ label, value, icon }) => (
-                <div key={label} className="min-w-0">
-                  <dt className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
-                    <Image src={icon} alt="" width={14} height={14} />
-                    {label}
-                  </dt>
-                  <dd className="text-sm font-bold text-[#092040] break-words">{value || "-"}</dd>
-                </div>
-              ))}
-            </dl>
+            {/* モバイルのみ：参加条件（見出しなし・区切り線なし）。PC はタイトル行に出す */}
+            <ConditionList conditions={conditions} className="grid md:hidden grid-cols-2 gap-x-4 gap-y-4 mb-8" />
 
             {/* 日程：モバイルは縦、PC は横のタイムライン。ステップが1つだけなら線は引かない */}
             {scheduleSteps.length > 0 && (
@@ -615,7 +631,7 @@ export default async function PostDetailPage({
           </div>
 
           {/* 右：締切と応募の sticky 枠（PC のみ） */}
-          <aside className="hidden md:block md:w-80 shrink-0 md:sticky md:top-24">
+          <aside className="hidden md:block md:w-[clamp(320px,42%,480px)] shrink-0 md:sticky md:top-24">
             <div className="border-2 border-[#092040] rounded-2xl p-6 flex flex-col gap-6">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
               <ApplyActions id={SIDEBAR_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} slug={post.slug} />
