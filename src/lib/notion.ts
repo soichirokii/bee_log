@@ -254,6 +254,45 @@ export const getAllPublishedPosts = cache(async (): Promise<Post[]> => {
   return data.results.map(pageToPost);
 });
 
+// 公開中で、応募締切が今日（JST）以前の活動。締切済みかどうかの最終判定は呼び出し側で deadline.ts を使う。
+// 自動非公開（api/unpublish-expired）用なのでキャッシュしない。100件を超えてもすべて取る
+export async function getPublishedPostsWithDeadlineUpToToday(): Promise<Post[]> {
+  const posts: Post[] = [];
+  let cursor: string | null = null;
+  do {
+    const res = await fetch(`https://api.notion.com/v1/databases/${DATABASE_ID}/query`, {
+      method: "POST",
+      headers: notionHeaders,
+      body: JSON.stringify({
+        ...(cursor ? { start_cursor: cursor } : {}),
+        filter: {
+          and: [
+            { property: "公開", checkbox: { equals: true } },
+            { property: "応募締切", date: { on_or_before: todayJst() } },
+          ],
+        },
+      }),
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(`Notion API error: ${res.status}`);
+    const data = await res.json() as NotionQueryResult;
+    posts.push(...data.results.map(pageToPost));
+    cursor = data.has_more ? data.next_cursor : null;
+  } while (cursor);
+  return posts;
+}
+
+// 活動の「公開」チェックを外す（Notion 上で非公開に戻す）
+export async function unpublishPost(pageId: string): Promise<void> {
+  const res = await fetch(`https://api.notion.com/v1/pages/${pageId}`, {
+    method: "PATCH",
+    headers: notionHeaders,
+    body: JSON.stringify({ properties: { "公開": { checkbox: false } } }),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Notion API error: ${res.status} (${pageId})`);
+}
+
 // 人気のタグ（公開中の全活動のタグ出現数トップN）。リアルタイム性は不要なため6時間キャッシュ。
 // unstable_cache はページ側の dynamic = "force-dynamic" の影響を受けず、独立して6時間保持される。
 const DEFAULT_POPULAR_TAGS = ["アイデア", "起業", "ピッチ", "地域課題", "課題解決"];
