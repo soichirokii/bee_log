@@ -53,8 +53,12 @@ function MobileSlider({ posts }: { posts: Post[] }) {
           </div>
           {featured.length > 1 && (
             <>
-              <button onClick={(e) => { e.stopPropagation(); goTo((index - 1 + featured.length) % featured.length); }} className="absolute left-[2vw] top-1/2 -translate-y-1/2 bg-black/30 text-white w-[8vw] h-[8vw] rounded-full flex items-center justify-center text-[4vw]">‹</button>
-              <button onClick={(e) => { e.stopPropagation(); goTo((index + 1) % featured.length); }} className="absolute right-[2vw] top-1/2 -translate-y-1/2 bg-black/30 text-white w-[8vw] h-[8vw] rounded-full flex items-center justify-center text-[4vw]">›</button>
+              <button onClick={(e) => { e.stopPropagation(); goTo((index - 1 + featured.length) % featured.length); }} aria-label="前のスライド" className="absolute left-[2vw] top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-[#FFFFF0]/90 text-[#092040] shadow-[0_4px_12px_rgba(9,32,64,0.15)]">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 6 9 12 15 18" /></svg>
+              </button>
+              <button onClick={(e) => { e.stopPropagation(); goTo((index + 1) % featured.length); }} aria-label="次のスライド" className="absolute right-[2vw] top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-[#FFFFF0]/90 text-[#092040] shadow-[0_4px_12px_rgba(9,32,64,0.15)]">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
+              </button>
             </>
           )}
         </div>
