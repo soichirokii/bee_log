@@ -1,23 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import Footer from "@/app/components/Footer";
+import Navbar from "@/app/components/Navbar";
 import { initAboutAnimations } from "./aboutAnimations";
 import AboutFaq from "./AboutFaq";
 
-const NAV_LINKS = [
-  { href: "/", label: "HOME" },
-  { href: "/search", label: "活動を探す" },
-  { href: "/about", label: "About us" },
-];
-
 export default function AboutContent() {
-  const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
-
   useEffect(() => {
     const cleanup = initAboutAnimations();
     return cleanup;
@@ -25,98 +16,7 @@ export default function AboutContent() {
 
   return (
     <>
-      {/* ── Desktop header ── */}
-      <nav className="about-header">
-        <Link href="/" className="about-header-logo">
-          <Image
-            src="/Logo.svg"
-            alt="BEE log"
-            width={120}
-            height={48}
-            className="h-12 w-auto"
-          />
-        </Link>
-        <div className="about-header-links">
-          {NAV_LINKS.map(({ href, label }) => (
-            <Link
-              key={href}
-              href={href}
-              className={`about-header-link${pathname === href ? " active" : ""}`}
-            >
-              {label}
-            </Link>
-          ))}
-        </div>
-      </nav>
-
-      {/* ── Mobile header ── */}
-      <nav className="about-header-mobile">
-        <div className="about-header-mobile-spacer" />
-        <Link href="/" className="about-header-mobile-logo">
-          <Image
-            src="/Logo.svg"
-            alt="BEE log"
-            width={120}
-            height={48}
-            className="h-[10vw] w-auto"
-          />
-        </Link>
-        <div className="about-header-mobile-spacer about-header-mobile-end">
-          <button
-            className="about-hamburger"
-            onClick={() => setMenuOpen(true)}
-            aria-label="メニューを開く"
-          >
-            <span className="about-hamburger-line" />
-            <span className="about-hamburger-line" />
-            <span className="about-hamburger-line" />
-          </button>
-        </div>
-      </nav>
-
-      {/* ── Mobile fullscreen overlay ── */}
-      {menuOpen && (
-        <div className="about-mobile-overlay" role="dialog" aria-modal="true">
-          {/* ヘッダー行 */}
-          <div className="about-mobile-overlay-header">
-            <div className="about-header-mobile-spacer" />
-            <Link href="/" className="about-header-mobile-logo" onClick={() => setMenuOpen(false)}>
-              <Image
-                src="/Logo.svg"
-                alt="BEE log"
-                width={120}
-                height={48}
-                className="h-[10vw] w-auto"
-              />
-            </Link>
-            <div className="about-header-mobile-spacer about-header-mobile-end">
-              <button
-                className="about-hamburger is-open"
-                onClick={() => setMenuOpen(false)}
-                aria-label="メニューを閉じる"
-              >
-                <span className="about-hamburger-line" />
-                <span className="about-hamburger-line" />
-                <span className="about-hamburger-line" />
-              </button>
-            </div>
-          </div>
-          {/* ナビリンク */}
-          <nav className="about-mobile-overlay-links" role="menu">
-            {NAV_LINKS.map(({ href, label }) => (
-              <Link
-                key={href}
-                href={href}
-                role="menuitem"
-                className={`about-mobile-overlay-link${pathname === href ? " active" : ""}`}
-                onClick={() => setMenuOpen(false)}
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      )}
+      <Navbar variant="static" />
 
       <main className="about-page">
         {/* ── Hero ── */}

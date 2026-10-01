@@ -2,6 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 動きのトークン。速さとカーブはこの中から選ぶ（Tailwind の duration-fast / ease-enter などからも参照） */
+:root {
+  --dur-fast: 160ms;   /* 色・押下 */
+  --dur-base: 280ms;   /* ホバーの浮き・フェード */
+  --dur-slow: 450ms;   /* ナビの変形・パネル開閉 */
+  --dur-reveal: 700ms; /* 全画面メニューの円展開 */
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);  /* 入る: 速く出て静かに止まる */
+  --ease-exit: cubic-bezier(0.55, 0, 0.75, 0.2); /* 出る: 静かに動き出して速く消える */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* ホバーの浮き・×への変形 */
+}
+
+/* 0 にすると transitionend が発火しないため 1ms にとどめる */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 1ms;
+    --dur-base: 1ms;
+    --dur-slow: 1ms;
+    --dur-reveal: 1ms;
+  }
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -102,8 +123,109 @@ html[data-keyboard-nav="true"] :focus-visible {
   .animate-scroll-line { animation: none; top: 0; }
 }
 
-body.menu-open .mobile-fab {
+body.menu-open .mobile-fab,
+body.menu-open .line-popup {
   display: none;
+}
+
+/* ── ナビ ─────────────────────────────────────────── */
+
+/* 初回描画が終わるまでは transition を止める（読み込み直後に変形して見えるのを防ぐ） */
+.navbar-wrap:not([data-ready]) *,
+.navbar-wrap:not([data-ready]) *::before,
+.navbar-wrap:not([data-ready]) *::after {
+  transition: none !important;
+}
+
+/* メニュー表示中は背景をスクロールさせない。消えたスクロールバーの幅だけ詰めてガタつきを防ぐ */
+body.menu-open {
+  overflow: hidden;
+  padding-right: var(--scrollbar-comp, 0px);
+}
+body.menu-open .navbar-fixed {
+  right: var(--scrollbar-comp, 0px);
+}
+
+/* PC ナビのピル。ホバーで入るときだけ跳ねさせ、出るときは静かに戻す */
+.nav-pill {
+  font-weight: 700;
+  color: #092040;
+  border-radius: 9999px;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease-enter),
+    transform var(--dur-base) var(--ease-enter),
+    padding var(--dur-slow) var(--ease-enter);
+}
+.nav-pill[aria-current="page"],
+.nav-pill:focus-visible {
+  background-color: #FCBC2A;
+}
+@media (hover: hover) {
+  .nav-pill:hover {
+    background-color: #FCBC2A;
+    transform: translateY(-2px) scale(1.05);
+    transition-timing-function: var(--ease-enter), var(--ease-spring), var(--ease-enter);
+  }
+}
+.nav-pill:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+/* モバイル全画面メニュー。--menu-x / --menu-y / --menu-r は Navbar.tsx が実寸で入れる */
+/* 閉じる動きも開く時と同じ速さ・カーブで、ゆっくり畳む */
+.mobile-menu {
+  clip-path: circle(0px at var(--menu-x, 100%) var(--menu-y, 0px));
+  visibility: hidden;
+  transition:
+    clip-path var(--dur-reveal) var(--ease-enter),
+    visibility 0s linear var(--dur-reveal);
+}
+.mobile-menu[data-state="open"] {
+  clip-path: circle(var(--menu-r, 150vmax) at var(--menu-x, 100%) var(--menu-y, 0px));
+  visibility: visible;
+  transition:
+    clip-path var(--dur-reveal) var(--ease-enter),
+    visibility 0s;
+}
+/* clip-path 非対応ブラウザでは、遅れて消えないよう即時に切り替える */
+@supports not (clip-path: circle(0px at 0px 0px)) {
+  .mobile-menu { transition: none; }
+}
+
+/* リンクは開くと少しずつずらして下から入り、閉じるときは一斉に消える */
+.mobile-menu-item {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity var(--dur-fast) var(--ease-exit),
+    transform var(--dur-fast) var(--ease-exit);
+}
+.mobile-menu[data-state="open"] .mobile-menu-item {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--dur-base) var(--ease-enter) calc(200ms + var(--i, 0) * 60ms),
+    transform var(--dur-slow) var(--ease-enter) calc(200ms + var(--i, 0) * 60ms);
+}
+.mobile-menu-link {
+  transition: transform var(--dur-fast) var(--ease-enter);
+}
+.mobile-menu-link:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-pill:hover,
+  .nav-pill:active,
+  .mobile-menu-link:active {
+    transform: none;
+  }
+  .mobile-menu-item,
+  .mobile-menu[data-state="open"] .mobile-menu-item {
+    transform: none;
+    transition-delay: 0s;
+  }
 }
 
 /* Safari は input[type="search"] にネイティブの白い背景を描画するため無効化 */
