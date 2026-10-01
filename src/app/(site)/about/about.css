@@ -1,4 +1,6 @@
-/* フォントは next/font/google (layout.tsx) で管理 — CSS変数 --font-inter / --font-noto-sans-jp を使用 */
+/* About リッチレイヤー。フォントは next/font/google (layout.tsx) の --font-inter / --font-noto-sans-jp を使う。
+   ページの CSS はクライアント遷移の後も残るため、html / body / img などの要素セレクタは使わず、
+   すべて .about-page の中に閉じ込める（他のページに漏れて崩れるのを防ぐ）。 */
 
 :root {
   --paper: #fffef0;
@@ -12,30 +14,55 @@
   --blue-bubble: #147af3;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+/* ── 文字サイズ ──────────────────────────────────────────
+   375px → 1280px のあいだで連続的に変わる（途中の幅で急に切り替わって溢れないように）。
+   値は min / max だけ決めて線形補間したもの */
+.about-page {
+  --fs-display: clamp(1.375rem, 0.4945rem + 3.757vw, 3.5rem);
+  --fs-subtitle: clamp(1.062rem, 0.7776rem + 1.215vw, 1.75rem);
+  --fs-ribbon: clamp(0.8125rem, 0.5276rem + 1.215vw, 1.5rem);
+  --fs-caption: clamp(1rem, 0.741rem + 1.105vw, 1.625rem);
+  --fs-bubble-lg: clamp(1.188rem, 0.6436rem + 2.32vw, 2.5rem);
+  --fs-bubble: clamp(0.9375rem, 0.6526rem + 1.215vw, 1.625rem);
+  --fs-bubble-sm: clamp(0.9375rem, 0.7562rem + 0.7735vw, 1.375rem);
+  --fs-h2: clamp(1.5rem, 1.241rem + 1.105vw, 2.125rem);
+  --fs-lead-strong: clamp(1.5rem, 1.137rem + 1.547vw, 2.375rem);
+  --fs-lead: clamp(1.062rem, 0.8294rem + 0.9945vw, 1.625rem);
+  --fs-summary: clamp(1.062rem, 0.7776rem + 1.215vw, 1.75rem);
+  --fs-story: clamp(0.9375rem, 0.808rem + 0.5525vw, 1.25rem);
+  --fs-story-lg: clamp(1.125rem, 0.7624rem + 1.547vw, 2rem);
+  --fs-closing: clamp(1.125rem, 0.8142rem + 1.326vw, 1.875rem);
+  --fs-faq-h: clamp(1.5rem, 1.241rem + 1.105vw, 2.125rem);
+  --fs-faq-q: clamp(1rem, 0.8964rem + 0.442vw, 1.25rem);
+  --fs-faq-a: clamp(0.9375rem, 0.8857rem + 0.221vw, 1.062rem);
+  --fs-cta: clamp(1.062rem, 0.8812rem + 0.7735vw, 1.5rem);
+
+  /* 左右の余白。絵文字はこの余白の中に置くので、絵文字より狭くしない */
+  --gutter: clamp(16px, 5vw, 64px);
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  margin: 0;
-  font-family: var(--font-noto-sans-jp), "Noto Sans JP", sans-serif;
-  color: var(--navy);
-  background: var(--paper-soft);
-}
-
-img {
-  display: block;
-  max-width: 100%;
-}
+/* ── ページの土台 ────────────────────────────────────────── */
 
 .about-page {
   overflow-x: clip;
+  background: var(--paper-soft);
+  color: var(--navy);
+  font-family: var(--font-noto-sans-jp), "Noto Sans JP", sans-serif;
+  /* 日本語は単語の途中で改行しない（<wbr> と句読点で折り返す）。入りきらない長さだけは折る */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  line-break: strict;
+}
+
+@supports (word-break: auto-phrase) {
+  .about-page {
+    word-break: auto-phrase;
+  }
+}
+
+.about-page img {
+  display: block;
+  max-width: 100%;
 }
 
 .panel {
@@ -51,101 +78,102 @@ img {
   background-size: 40px 40px;
 }
 
+/* 装飾の絵文字。文字の上に重ならない位置（余白・行の上下）にだけ置き、重なっても文字を上に描く */
+.deco {
+  position: absolute;
+  z-index: 0;
+  line-height: 1;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* ── Hero ─────────────────────────────────────────────── */
+
 .hero-panel {
   display: grid;
   place-items: center;
   background: var(--yellow);
-  min-height: 100svh; /* always fill the first viewport */
+  min-height: 100svh;
 }
 
 .hero-inner {
   display: grid;
   justify-items: center;
-  gap: 30px;
-  padding: 22px 34px;
+  gap: clamp(18px, 2.4vw, 30px);
   width: min(100%, 1280px);
   margin: 0 auto;
+  padding: 22px var(--gutter);
   text-align: center;
 }
 
 .hero-logo {
-  width: 588.222px;
-  max-width: 100%;
+  width: min(78vw, 588px);
   height: auto;
   aspect-ratio: 588.222 / 250.871;
   object-fit: contain;
 }
 
 .hero-subtitle {
-  margin: 0;
-  font-size: 40px;
+  font-size: var(--fs-subtitle);
   font-weight: 900;
   letter-spacing: -0.03em;
 }
 
+/* ── Intro ────────────────────────────────────────────── */
+
 .intro-panel {
   display: grid;
   place-items: center;
-  padding: 0 0 102px;
+  padding: 96px var(--gutter) calc(clamp(70px, 8vw, 102px) + 64px);
+  overflow: hidden;
 }
 
+/* 見出しの幅に合わせた箱。絵文字はこの箱の外側（上と下）に置く */
 .intro-copy {
   position: relative;
-  width: min(1122px, calc(100% - 96px));
+  width: fit-content;
+  max-width: 100%;
+  font-size: var(--fs-display);
   text-align: center;
 }
 
 .intro-copy h1 {
   position: relative;
   z-index: 1;
-  margin: 0;
+  font-size: inherit;
   font-weight: 900;
   letter-spacing: -0.05em;
+  line-height: 1.24;
+  text-wrap: balance;
 }
 
 .intro-line {
   display: block;
-  font-size: 75px;
-  line-height: 1.18;
-  white-space: nowrap;
 }
 
-.intro-line-top {
-  position: relative;
-  display: inline-block;
-  margin-bottom: 0.08em;
+.intro-copy .deco {
+  font-size: 1.15em;
 }
 
-.intro-decoration,
-.info-emoji,
-.story-decoration {
-  position: absolute;
-  font-size: 50px;
-  line-height: 1;
-  user-select: none;
-}
-
-.intro-decoration {
-  font-size: 80px;
-}
-
-.intro-decoration-bulb {
-  left: 239px;
-  top: 159px;
+.intro-deco-bulb {
+  left: -0.35em;
+  top: -1.45em;
   transform: rotate(-15deg);
 }
 
-.intro-decoration-chat {
-  right: 145px;
-  top: 291px;
+.intro-deco-chat {
+  right: -0.35em;
+  top: -1.2em;
   transform: rotate(15deg);
 }
 
-.intro-decoration-bee {
-  right: 482px;
-  top: 466px;
+.intro-deco-bee {
+  right: 24%;
+  bottom: -1.5em;
   transform: rotate(6deg);
 }
+
+/* ── 帯 ───────────────────────────────────────────────── */
 
 .brand-ribbon {
   position: absolute;
@@ -155,32 +183,41 @@ img {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 30px;
-  min-height: 102px;
-  padding: 22px 34px;
+  gap: clamp(10px, 2.4vw, 30px);
+  min-height: clamp(70px, 8vw, 102px);
+  padding: 14px var(--gutter);
   background: var(--yellow);
 }
 
+.brand-ribbon-footer {
+  position: relative;
+}
+
 .brand-ribbon-logo {
-  width: 129.229px;
+  flex: 0 0 auto;
+  width: clamp(84px, 10vw, 129px);
   height: auto;
   aspect-ratio: 129.229 / 55.339;
   object-fit: contain;
-  flex: 0 0 auto;
 }
 
+/* 2px の線を 90° 回して縦線にしている（width が見た目の高さ） */
 .brand-ribbon-divider {
-  width: 50px;
+  flex: 0 0 auto;
+  width: clamp(24px, 3.6vw, 50px);
   height: 2px;
   background: var(--navy);
   transform: rotate(90deg);
 }
 
 .brand-ribbon-text {
-  font-size: 40px;
+  font-size: var(--fs-ribbon);
   font-weight: 900;
   letter-spacing: -0.03em;
+  white-space: nowrap;
 }
+
+/* ── Map ──────────────────────────────────────────────── */
 
 .map-panel {
   overflow: hidden;
@@ -188,6 +225,8 @@ img {
 }
 
 .map-image {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -200,17 +239,21 @@ img {
   position: absolute;
   left: 0;
   right: 0;
-  top: 352px;
-  margin: 0;
-  padding: 26px 32px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: clamp(16px, 2vw, 26px) var(--gutter);
   background: var(--navy);
   color: #fffef0;
   text-align: center;
   font-family: var(--font-inter), var(--font-noto-sans-jp), sans-serif;
-  font-size: 36px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   letter-spacing: -0.02em;
+  line-height: 1.4;
+  text-wrap: balance;
 }
+
+/* ── Chat ─────────────────────────────────────────────── */
 
 .chat-panel {
   background: var(--paper);
@@ -312,7 +355,6 @@ img {
 .chat-thread {
   display: flex;
   flex-direction: column;
-  gap: 0;
   justify-content: space-between;
   min-height: calc(100svh - 165px);
   width: min(100%, 1280px);
@@ -321,11 +363,11 @@ img {
 }
 
 .chat-meta {
-  margin: 0 0 16px;
+  margin-bottom: 16px;
   color: #929290;
   text-align: center;
   font-family: var(--font-inter), var(--font-noto-sans-jp), sans-serif;
-  font-size: 20px;
+  font-size: clamp(0.86rem, 0.7rem + 0.5vw, 1.25rem);
   line-height: 1.32;
 }
 
@@ -335,7 +377,7 @@ img {
   max-width: 80%;
   padding: 16px 24px;
   border-radius: 22px;
-  font-size: 40px;
+  font-size: var(--fs-bubble);
   line-height: 1.32;
   letter-spacing: -0.02em;
 }
@@ -403,20 +445,6 @@ img {
   align-self: center;
 }
 
-.bubble-center::before {
-  left: -8px;
-  width: 20px;
-  height: 22px;
-  border-bottom-right-radius: 16px 14px;
-}
-
-.bubble-center::after {
-  left: -26px;
-  width: 26px;
-  height: 22px;
-  border-bottom-right-radius: 10px;
-}
-
 /* bubble-large は各ブレークポイントで border-radius が変わる(40/34/20px)。
    テールをハードコードすると radius 変更のたびに繋ぎ目がズレて壊れるため、
    --tail-r 変数(= その時点の border-radius)から比率で算出し、常に追従させる。
@@ -439,20 +467,15 @@ img {
   border-bottom-right-radius: calc(var(--tail-r) * 0.4545);
 }
 
-.bubble-small {
-  font-size: 30px;
-}
-
-.bubble-mid {
-  margin-top: -8px;
-}
-
 .bubble-large {
+  max-width: 100%;
+  margin-top: 8px;
   padding: 22px 34px 24px;
   border-radius: 40px;
-  font-size: clamp(2.7rem, 2.05rem + 1.7vw, 4.3rem);
+  font-size: var(--fs-bubble-lg);
   font-weight: 900;
-  white-space: nowrap;
+  line-height: 1.24;
+  text-align: center;
 }
 
 .bubble-blue {
@@ -470,399 +493,264 @@ img {
   background: var(--yellow);
 }
 
-.bubble-primary {
-  max-width: min(100%, 940px);
-  margin-top: 8px;
-}
-
 .bubble-one {
-  max-width: 720px;
+  max-width: min(82%, 720px);
   margin-top: 8px;
 }
 
 .bubble-two {
-  max-width: 660px;
+  max-width: min(72%, 660px);
   margin-top: -12px;
-  white-space: nowrap;
+}
+
+.bubble-three,
+.bubble-four {
+  font-size: var(--fs-bubble-sm);
 }
 
 .bubble-three {
-  max-width: 520px;
+  max-width: min(68%, 520px);
   margin-top: -8px;
-  white-space: nowrap;
 }
 
 .bubble-four {
-  max-width: 360px;
+  max-width: min(60%, 360px);
   margin-top: 6px;
-  white-space: nowrap;
 }
 
+/* 吹き出しは GSAP が順に出す。JS が動かない・動きを減らす設定のときは最初から見せる */
 .chat-sequence,
 .chat-sequence-primary {
   opacity: 0;
   transform: translateY(42px) scale(0.74);
-  transform-origin: center bottom;
 }
 
-.bubble-left.chat-sequence,
-.bubble-left.chat-sequence-primary {
+.bubble-left.chat-sequence {
   transform-origin: left bottom;
 }
 
-.bubble-right.chat-sequence,
-.bubble-right.chat-sequence-primary {
+.bubble-right.chat-sequence {
   transform-origin: right bottom;
 }
 
-.bubble-center.chat-sequence,
 .bubble-center.chat-sequence-primary {
   transform-origin: center bottom;
 }
 
+@media (scripting: none), (prefers-reduced-motion: reduce) {
+  .chat-sequence,
+  .chat-sequence-primary {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Info ─────────────────────────────────────────────── */
+
 .info-panel {
-  padding: 140px 0 48px;
+  display: grid;
+  place-items: center;
+  padding: clamp(72px, 10vw, 140px) var(--gutter) clamp(64px, 8vw, 96px);
+}
+
+.info-inner {
+  width: fit-content;
+  max-width: min(1086px, 100%);
 }
 
 .info-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-  width: min(1086px, calc(100% - 96px));
-  margin: 0 auto 52px;
-  text-align: left;
-  flex-wrap: nowrap;
+  gap: 12px 16px;
+  margin-bottom: clamp(38px, 5vw, 64px);
+  font-size: var(--fs-h2);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
 }
 
 .info-logo {
-  width: 291.66px;
+  flex: 0 0 auto;
+  width: clamp(180px, 22vw, 292px);
   height: auto;
   aspect-ratio: 291.66 / 124.534;
   object-fit: contain;
-  flex: 0 0 auto;
-}
-
-.info-heading h2 {
-  margin: 0;
-  font-size: 40px;
-  font-weight: 900;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
-  white-space: nowrap;
-}
-
-.info-body {
-  position: relative;
-  width: min(1235px, calc(100% - 90px));
-  margin: 0 auto;
-  min-height: 551px;
-  padding-top: 6px;
 }
 
 .info-lead,
-.info-summary,
-.story-closing,
-.story-text {
-  margin: 0;
+.info-summary {
   letter-spacing: -0.03em;
 }
 
 .info-lead {
   position: relative;
-  z-index: 1;
-  width: 970px;
+  font-size: var(--fs-lead);
   font-weight: 700;
-  line-height: 1.33;
+  line-height: 2.4;
+}
+
+/* 絵文字の基準になる語。文字を絵文字より手前に描く */
+.anchor {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+}
+
+.anchor > :not(.deco) {
+  position: relative;
+  z-index: 1;
 }
 
 .lead-strong,
-.marker,
-.marker-wide {
-  font-size: 50px;
+.marker {
+  font-size: var(--fs-lead-strong);
   font-weight: 900;
 }
 
-.lead-cluster {
-  position: relative;
-  display: inline-block;
-}
-
-.marker-cluster,
-.marker-wide-cluster,
-.summary-cluster {
-  position: relative;
-  display: inline-block;
-}
-
-.lead-rest {
-  font-size: 40px;
-}
-
 .underline {
-  display: inline;
   text-decoration-line: underline;
   text-decoration-color: var(--yellow);
   text-decoration-thickness: 2px;
-  text-underline-offset: 0.04em;
+  text-underline-offset: 0.08em;
 }
 
-.marker {
-  position: relative;
-  display: inline-block;
-}
-
-.marker::before {
-  content: "";
-  position: absolute;
-  inset: 0.42em -0.08em 0.06em;
-  z-index: -1;
-  background: rgba(252, 188, 42, 0.45);
-}
-
-.marker-wide {
-  position: relative;
-  display: inline-block;
-}
-
-.marker-wide::before {
-  content: "";
-  position: absolute;
-  inset: 0.2em -0.15em -0.08em;
-  z-index: -1;
-  background: rgba(252, 188, 42, 0.45);
-  border-radius: 0 0 4px 4px;
-}
-
-.info-summary {
-  position: relative;
-  margin-top: 82px;
-  font-size: 45px;
-  font-weight: 700;
-  line-height: 1.36;
-  white-space: nowrap;
+/* 行の折り返しに強いよう、マーカーは背景グラデーションで描く */
+.marker,
+.summary-highlight,
+.story-emphasis {
+  padding-inline: 0.08em;
+  background: linear-gradient(180deg, transparent 52%, rgba(252, 188, 42, 0.5) 52%);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 .summary-highlight {
+  background-image: linear-gradient(180deg, transparent 50%, rgba(252, 188, 42, 0.62) 50%);
+}
+
+/* 語の右上・左上の、行と行のあいだの空き（line-height 2.4）に収まる大きさで置く。
+   絵文字の下端は語の字面より上、上端は前の行の字面より下に来るので、どの文字にも重ならない */
+.info-body .deco {
+  z-index: 2;
+  top: -0.4em;
+}
+
+.info-lead .deco {
+  font-size: calc(var(--fs-lead-strong) * 0.7);
+}
+
+.info-summary .deco {
+  font-size: calc(var(--fs-summary) * 0.75);
+}
+
+.deco-top-right {
+  right: -0.5em;
+  transform: rotate(12deg);
+}
+
+.deco-top-left {
+  left: -0.5em;
+  transform: rotate(-18deg);
+}
+
+.info-summary {
+  margin-top: clamp(32px, 5vw, 64px);
+  font-size: var(--fs-summary);
+  font-weight: 700;
+  line-height: 2.4;
+}
+
+/* ── Story ────────────────────────────────────────────── */
+
+/* Story・FAQ・お問い合わせを1つの方眼にまとめ、境目で線がずれないようにする */
+.story-faq-panel {
   position: relative;
-  display: inline-block;
-  padding-inline: 0.08em;
-  background: linear-gradient(180deg, transparent 46%, rgba(252, 188, 42, 0.62) 46%);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
-.info-emoji-top {
-  left: -0.72em;
-  top: -0.76em;
-  transform: rotate(-22deg);
-}
-
-.info-emoji-left {
-  left: calc(100% - 0.58em);
-  top: -0.82em;
-  color: #f00;
-  transform: rotate(13deg);
-}
-
-.info-emoji-right {
-  left: calc(100% - 0.18em);
-  top: 1.18em;
-  transform: rotate(60deg);
-}
-
-.info-emoji-bottom {
-  left: -0.22em;
-  top: 1.42em;
-  transform: rotate(-20deg);
-}
-
-.info-emoji-sparkle {
-  left: calc(100% - 0.1em);
-  top: -0.78em;
-  transform: rotate(9deg);
 }
 
 .story-panel {
-  padding: 0 28px 102px;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(32px, 5vw, 64px);
+  padding: clamp(48px, 7vw, 96px) var(--gutter) clamp(64px, 9vw, 120px);
+  text-align: center;
+}
+
+.story-logo-wrap {
+  position: relative;
 }
 
 .story-logo {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  width: 291.66px;
+  width: clamp(180px, 22vw, 292px);
   height: auto;
   aspect-ratio: 291.66 / 124.534;
   object-fit: contain;
-  margin: 0 auto;
-  transform: none;
 }
 
-.story-circles {
-  position: absolute;
-  left: 50%;
-  top: 126px;
-  width: min(1266px, calc(100% - 20px));
-  height: 424px;
-  transform: translateX(-50%);
-  pointer-events: none;
+.story-deco-bee {
+  right: -1.1em;
+  top: -0.2em;
+  font-size: clamp(30px, 3.6vw, 50px);
+  transform: rotate(19deg);
 }
 
-.story-circle {
-  position: absolute;
-  object-fit: contain;
+/* 左右の余白に花の絵文字を置く。余白は絵文字より必ず広い */
+.story-copy {
+  position: relative;
+  width: min(100%, 1016px);
+  padding-inline: clamp(36px, 6vw, 72px);
 }
 
-.story-circle-1 {
-  left: 52px;
-  top: 80px;
-  width: 1196px;
-  height: 294px;
+.story-copy .deco {
+  font-size: clamp(28px, 3.6vw, 50px);
 }
 
-.story-circle-2 {
-  left: 214px;
-  top: 18px;
-  width: 182px;
-  height: 78px;
-  transform: rotate(157.5deg) scaleY(0.82);
-  transform-origin: center;
-}
-
-.story-circle-3 {
-  left: 34px;
-  top: 62px;
-  width: 1196px;
-  height: 294px;
-}
-
-.story-circle-4 {
-  left: 12px;
-  top: 44px;
-  width: 1266px;
-  height: 340px;
-}
-
-.story-circle-5 {
-  left: 54px;
-  top: 62px;
-  width: 1126px;
-  height: 304px;
-}
-
-.story-decoration {
-  font-size: 50px;
-  line-height: 1;
-  object-fit: contain;
-}
-
-.story-decoration-flower {
-  left: 132px;
-  top: 118px;
+.story-deco-flower {
+  left: 0;
+  top: -0.2em;
   transform: rotate(7deg);
 }
 
-.story-decoration-bee {
-  left: calc(50% + 168px);
-  top: 24px;
-  transform: rotate(19deg);
-}
-
-.story-decoration-tulip {
-  left: 1118px;
-  top: 388px;
-  transform: rotate(19deg);
-}
-
-.story-copy {
-  position: absolute;
-  z-index: 1;
-  left: 0;
+.story-deco-tulip {
   right: 0;
-  top: 190px;
-  width: min(1016px, calc(100% - 264px));
-  margin: 0 auto;
-  text-align: center;
-  transform: none;
+  bottom: 0;
+  transform: rotate(19deg);
+}
+
+.story-text,
+.story-text-large,
+.story-closing {
+  letter-spacing: -0.03em;
 }
 
 .story-text {
-  line-height: 1.46;
+  font-size: var(--fs-story);
   font-weight: 700;
-}
-
-.story-text-small {
-  font-size: 30px;
-}
-
-.story-text-medium {
-  font-size: 30px;
+  line-height: 1.9;
 }
 
 .story-text-large {
-  font-size: 47px;
+  margin-block: 0.35em;
+  font-size: var(--fs-story-lg);
+  font-weight: 700;
   letter-spacing: -0.05em;
-  white-space: nowrap;
-}
-
-.story-text-large.story-text-large-split {
-  white-space: normal;
-}
-
-.story-underline {
-  display: inline-block;
-  border-bottom: none;
-}
-
-.story-emphasis {
-  display: inline;
-  padding-inline: 0.08em;
-  background: linear-gradient(180deg, transparent 42%, rgba(252, 188, 42, 0.5) 42%);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
-.story-emphasis-break {
-  display: none;
-}
-
-@media (max-width: 900px) {
-  .story-emphasis-break {
-    display: block;
-  }
-}
-
-.story-text-append {
-  font-size: 30px;
+  line-height: 1.5;
+  text-wrap: balance;
 }
 
 .story-closing {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 554px;
-  z-index: 1;
-  width: min(1187px, calc(100% - 92px));
-  margin: 0 auto;
-  text-align: center;
-  font-size: 44px;
-  line-height: 1.08;
+  font-size: var(--fs-closing);
   font-weight: 700;
-  transform: none;
+  line-height: 1.4;
+  text-wrap: balance;
 }
 
 .story-closing-line {
   display: block;
-  width: fit-content;
-  margin-inline: auto;
-  white-space: nowrap;
 }
 
-/* [data-reveal] initial state is set by GSAP — no CSS pre-hiding so content
-   remains visible as a fallback if GSAP fails to load */
+/* ── スマホ・タブレット ─────────────────────────────────── */
 
 @media (max-width: 900px) {
   .panel {
@@ -873,106 +761,17 @@ img {
     background-size: 28px 28px;
   }
 
-  .hero-panel {
-    min-height: 100svh;
-  }
-
   .hero-inner {
-    gap: 18px;
-    padding: 42px 20px 28px;
-    width: 100%;
-  }
-
-  .hero-logo {
-    width: min(78vw, 588.222px);
-  }
-
-  .hero-subtitle {
-    font-size: clamp(1.05rem, 0.92rem + 0.7vw, 1.3rem);
-  }
-
-  .intro-panel {
-    min-height: 100svh;
-    padding: 96px 16px 92px;
-    overflow: hidden;
-  }
-
-  .intro-copy {
-    width: 100%;
-    max-width: 100%;
-  }
-
-  .intro-line {
-    font-size: clamp(1.55rem, 5.4vw, 3rem);
-    line-height: 1.12;
-  }
-
-  .intro-decoration {
-    font-size: 42px;
-  }
-
-  .intro-decoration-bulb {
-    left: 8%;
-    top: 32%;
-  }
-
-  .intro-decoration-chat {
-    right: 6%;
-    top: 42%;
-  }
-
-  .intro-decoration-bee {
-    right: 16%;
-    top: auto;
-    bottom: 26%;
-  }
-
-  .brand-ribbon {
-    gap: 12px;
-    min-height: 74px;
-    padding: 14px 18px;
-    flex-wrap: nowrap;
-  }
-
-  .brand-ribbon-logo {
-    width: min(28vw, 129.229px);
-  }
-
-  .brand-ribbon-divider {
-    width: 28px;
-  }
-
-  .brand-ribbon-text {
-    font-size: clamp(0.9rem, 0.78rem + 0.5vw, 1.08rem);
-    white-space: nowrap;
-  }
-
-  .map-panel,
-  .map-image {
-    min-height: 78svh;
+    padding-block: 42px 28px;
   }
 
   .map-panel {
-    position: relative;
-    overflow: hidden;
+    min-height: 78svh;
   }
 
   .map-image {
-    position: absolute;
-    inset: 0;
     transform: scale(1.52);
     object-position: 56% 50%;
-    width: 100%;
-    height: 100%;
-  }
-
-  .map-caption {
-    top: 50%;
-    bottom: auto;
-    transform: translateY(-50%);
-    padding: 16px 18px;
-    font-size: clamp(1rem, 0.9rem + 0.55vw, 1.22rem);
-    line-height: 1.4;
   }
 
   .chat-header {
@@ -1007,22 +806,14 @@ img {
   .chat-brand-badge img {
     width: 52px;
     height: 22px;
-    max-width: none;
-    max-height: none;
   }
 
   .chat-brand-name {
     font-size: clamp(0.92rem, 0.86rem + 0.25vw, 1rem);
   }
 
-  .chat-meta {
-    font-size: clamp(0.86rem, 0.8rem + 0.25vw, 0.96rem);
-  }
-
   .chat-thread {
     min-height: calc(100svh - 122px);
-    gap: 0;
-    justify-content: space-between;
     width: 100%;
     padding: 18px 14px 34px;
   }
@@ -1031,322 +822,53 @@ img {
     max-width: 90%;
     padding: 10px 14px;
     border-radius: 18px;
-    font-size: clamp(0.94rem, 0.86rem + 0.38vw, 1.06rem);
   }
 
   /* モバイル テール — border-radius: 18px に合わせてスケール */
-  .chat-bubble::after { bottom: 0; }
-
   .bubble-left::before  { left: -6px;  width: 16px; height: 18px; border-bottom-right-radius: 12px 10px; }
   .bubble-left::after   { left: -20px; width: 20px; height: 18px; border-bottom-right-radius: 8px; }
 
   .bubble-right::before { right: -6px;  width: 16px; height: 18px; border-bottom-left-radius: 12px 10px; }
   .bubble-right::after  { right: -20px; width: 20px; height: 18px; border-bottom-left-radius: 8px; }
 
-  .bubble-small {
-    font-size: clamp(0.88rem, 0.8rem + 0.34vw, 0.98rem);
-  }
-
   .bubble-large {
     max-width: min(100%, 356px);
+    margin-top: 10px;
     padding: 20px 26px 22px;
     border-radius: 34px;
-    font-size: clamp(1.58rem, 1.42rem + 0.9vw, 1.92rem);
     line-height: 1.18;
-    white-space: normal;
-    text-align: center;
   }
-
-  .chat-sequence-primary {
-    align-self: center;
-  }
-
-  .chat-sequence {
-    width: fit-content;
-  }
-
-  .bubble-primary {
-    max-width: min(100%, 344px);
-    margin-top: 10px;
-  }
-
-  .bubble-one {
-    max-width: 82%;
-    margin-top: 10px;
-  }
-
-  .bubble-two {
-    max-width: 72%;
-    margin-top: 0;
-    white-space: normal;
-  }
-
-  .bubble-three {
-    max-width: 68%;
-    margin-top: 0;
-    white-space: normal;
-  }
-
-  .bubble-four {
-    max-width: 60%;
-    margin-top: 0;
-    white-space: normal;
-  }
-
-  .bubble-center::before { left: -6px;  width: 16px; height: 18px; border-bottom-right-radius: 12px 10px; }
-  .bubble-center::after  { left: -20px; width: 20px; height: 18px; border-bottom-right-radius: 8px; }
 
   /* bubble-large の border-radius: 34px に合わせてテールも追従(--tail-r 経由) */
   .bubble-center.bubble-large {
     --tail-r: 34px;
   }
 
-  .info-panel {
-    padding: 72px 16px 70px;
+  .bubble-one,
+  .bubble-two,
+  .bubble-three,
+  .bubble-four {
+    margin-top: 0;
   }
 
-  .info-logo,
-  .story-logo {
-    width: min(62vw, 291.66px);
+  .bubble-one {
+    margin-top: 10px;
   }
 
   .info-heading {
     flex-direction: column;
-    gap: 14px;
-    margin-bottom: 38px;
-    width: 100%;
-    max-width: 100%;
-    text-align: center;
-    flex-wrap: wrap;
-  }
-
-  .info-heading h2 {
-    font-size: clamp(1.6rem, 1.38rem + 1vw, 2rem);
-    line-height: 1.2;
-    white-space: normal;
-  }
-
-  .info-body {
-    width: 100%;
-    min-height: 0;
-    padding-inline: 2px;
-  }
-
-  .lead-strong,
-  .marker,
-  .marker-wide {
-    font-size: clamp(1.72rem, 5.3vw, 2.55rem);
-  }
-
-  .lead-rest {
-    font-size: clamp(1.18rem, 4.1vw, 1.95rem);
-  }
-
-  .info-lead {
-    width: 100%;
-    line-height: 2.52;
-  }
-
-  /* line-height: 2.52 の余白分をマーカーの上下で打ち消す
-     top = (2.52 - 1) / 2 + 0.25em ≈ 1.01em
-     bottom = (2.52 - 1) / 2 - 0.15em ≈ 0.61em */
-  .marker::before {
-    inset: 1.01em -0.08em 0.61em;
-  }
-
-  .marker-wide::before {
-    inset: 1.01em -0.15em 0.61em;
-    border-radius: 0 0 3px 3px;
-  }
-
-  .info-summary {
-    margin-top: 84px;
-    font-size: clamp(1.28rem, 4.2vw, 1.95rem);
-    line-height: 1.86;
-    white-space: normal;
-  }
-
-  .info-emoji {
-    font-size: 2rem;
-  }
-
-  .info-emoji-top {
-    left: -0.48em;
-    top: -0.32em;
-  }
-
-  .info-emoji-left {
-    left: calc(100% - 0.46em);
-    top: -0.62em;
-  }
-
-  .info-emoji-right {
-    left: calc(100% - 0.08em);
-    top: 1.42em;
-  }
-
-  .info-emoji-bottom {
-    left: -0.08em;
-    top: 1.06em;
-  }
-
-  .info-emoji-sparkle {
-    left: calc(100% - 0.04em);
-    top: -0.52em;
-  }
-
-  .info-summary.info-summary-three-lines .info-emoji-bottom {
-    left: -0.18em;
-    top: 1.72em;
-  }
-
-  .info-summary.info-summary-three-lines .info-emoji-sparkle {
-    left: calc(100% - 0.02em);
-    top: -0.86em;
-  }
-
-  .story-panel {
-    padding: 0 16px 96px;
-    min-height: 100svh;
-  }
-
-  .story-logo {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 18px;
-    margin: 0 auto;
-  }
-
-  .story-circles {
-    top: 128px;
-    left: 50%;
-    width: calc(100% + 10px);
-    height: 250px;
-    transform: translateX(-50%);
-  }
-
-  .story-circle-1,
-  .story-circle-3,
-  .story-circle-4,
-  .story-circle-5 {
-    transform: none;
-  }
-
-  .story-circle-1 {
-    left: 10px;
-    top: 46px;
-    width: calc(100% - 16px);
-    height: 170px;
-  }
-
-  .story-circle-3 {
-    left: 0;
-    top: 34px;
-    width: calc(100% - 12px);
-    height: 168px;
-  }
-
-  .story-circle-4 {
-    left: -2px;
-    top: 22px;
-    width: calc(100% + 8px);
-    height: 196px;
-  }
-
-  .story-circle-5 {
-    left: 16px;
-    top: 34px;
-    width: calc(100% - 34px);
-    height: 176px;
-  }
-
-  .story-circle-2 {
-    left: 18%;
-    top: -26px;
-    width: 28%;
-    height: 44px;
-    transform: rotate(157.5deg) scaleY(0.82);
-  }
-
-  .story-copy {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 186px;
-    width: min(92%, 560px);
-    margin: 0 auto;
     text-align: center;
   }
 
-  .story-decoration {
-    font-size: 2rem;
-  }
-
-  .story-decoration-flower {
-    left: 8%;
-    top: 132px;
-  }
-
-  .story-decoration-bee {
-    left: auto;
-    right: 10%;
-    top: 48px;
-  }
-
-  .story-decoration-tulip {
-    left: auto;
-    right: 7%;
-    top: 314px;
-  }
-
-  .story-text-small {
-    font-size: clamp(0.9rem, 0.82rem + 0.32vw, 1rem);
-  }
-
-  .story-text-medium {
-    font-size: clamp(0.9rem, 0.82rem + 0.32vw, 1rem);
-  }
-
-  .story-text-large {
-    font-size: clamp(1.1rem, 0.98rem + 0.58vw, 1.35rem);
-    line-height: 1.38;
-    white-space: normal;
-  }
-
-  .story-text-append {
-    font-size: clamp(0.9rem, 0.82rem + 0.32vw, 1rem);
-  }
-
-  .story-closing {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 64svh;
-    width: min(92%, 600px);
-    margin: 0 auto;
-    font-size: clamp(1.12rem, 0.98rem + 0.7vw, 1.35rem);
-    line-height: 1.18;
-  }
-
-  .story-closing-line {
-    white-space: normal;
+  .info-heading-text {
+    text-wrap: balance;
   }
 }
 
 @media (max-width: 560px) {
-  .panel {
-    min-height: 100svh;
-  }
-
-  .intro-line {
-    font-size: clamp(1.28rem, 1.08rem + 1vw, 1.72rem);
-  }
-
   .chat-bubble {
     padding: 12px 14px;
     border-radius: 20px;
-    font-size: clamp(0.9rem, 0.82rem + 0.3vw, 0.98rem);
   }
 
   .chat-thread {
@@ -1356,79 +878,11 @@ img {
   .bubble-large {
     padding: 12px 14px;
     border-radius: 20px;
-    font-size: clamp(1rem, 0.9rem + 0.46vw, 1.14rem);
   }
 
   /* border-radius が 20px に変わるため、テールも --tail-r 経由で追従させる */
   .bubble-center.bubble-large {
     --tail-r: 20px;
-  }
-
-  .map-caption {
-    top: 50%;
-    bottom: auto;
-    padding-inline: 14px;
-  }
-
-  .brand-ribbon {
-    gap: 10px;
-    min-height: 70px;
-    padding-inline: 12px;
-  }
-
-  .brand-ribbon-text {
-    font-size: clamp(0.8rem, 0.72rem + 0.32vw, 0.9rem);
-  }
-
-  .info-panel {
-    padding-inline: 12px;
-  }
-
-  .lead-strong,
-  .marker,
-  .marker-wide {
-    font-size: clamp(1.52rem, 5vw, 1.78rem);
-  }
-
-  .lead-rest {
-    font-size: clamp(1.06rem, 3.9vw, 1.28rem);
-  }
-
-  .info-summary {
-    font-size: clamp(1.02rem, 3.6vw, 1.22rem);
-  }
-
-  .story-closing br {
-    display: none;
-  }
-
-  .story-decoration-flower {
-    left: 7%;
-    top: 112px;
-  }
-
-  .story-decoration-bee {
-    right: 8%;
-    top: 28px;
-  }
-
-  .story-decoration-tulip {
-    right: 4%;
-    top: 278px;
-  }
-
-  .story-text-small,
-  .story-text-medium,
-  .story-text-append {
-    font-size: clamp(0.84rem, 0.76rem + 0.3vw, 0.96rem);
-  }
-
-  .story-text-large {
-    font-size: clamp(0.98rem, 0.9rem + 0.42vw, 1.16rem);
-  }
-
-  .story-closing {
-    font-size: clamp(1rem, 0.9rem + 0.5vw, 1.24rem);
   }
 }
 
@@ -1437,33 +891,25 @@ img {
    動きは開閉だけ（高さは AboutFaq.tsx の Web Animations API、＋の回転と手描き線は CSS）。
    ============================================================ */
 
-/* FAQ とお問い合わせボタンを1つの方眼にまとめ、story-panel 下の余白へ引き上げる。
-   832 - 112 = 720 は 40 の倍数なので、story-panel との境目で方眼（40px）の線がずれない */
-.faq-contact-panel {
-  position: relative;
-  z-index: 1;
-  margin-top: -112px;
-}
-
 .faq-panel {
   width: min(880px, 100%);
   margin: 0 auto;
-  padding: 0 28px 96px;
+  padding: 0 var(--gutter) clamp(64px, 8vw, 96px);
 }
 
 .faq-eyebrow {
-  margin: 0 0 4px;
+  margin-bottom: 4px;
   text-align: center;
   font-family: var(--font-inter), var(--font-noto-sans-jp), sans-serif;
-  font-size: 20px;
+  font-size: clamp(1rem, 0.9rem + 0.3vw, 1.25rem);
   font-weight: 800;
   letter-spacing: 0.08em;
 }
 
 .faq-heading {
-  margin: 0 0 40px;
+  margin-bottom: clamp(28px, 3.5vw, 40px);
   text-align: center;
-  font-size: 40px;
+  font-size: var(--fs-faq-h);
   font-weight: 900;
   letter-spacing: -0.03em;
   line-height: 1.3;
@@ -1486,11 +932,11 @@ img {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px;
-  padding: 24px 4px;
+  gap: clamp(12px, 1.6vw, 16px);
+  padding: clamp(18px, 2.2vw, 24px) 4px;
   list-style: none;
   cursor: pointer;
-  font-size: 22px;
+  font-size: var(--fs-faq-q);
   font-weight: 700;
   line-height: 1.5;
 }
@@ -1538,21 +984,23 @@ img {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   opacity: 0;
-  transition: opacity 0.2s ease, stroke-dashoffset 0s linear 0.2s;
+  transition:
+    opacity var(--dur-fast) var(--ease-exit),
+    stroke-dashoffset 0s linear var(--dur-fast);
 }
 
 .faq-item.is-open .faq-scribble path {
   stroke-dashoffset: 0;
   opacity: 1;
-  transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s, opacity 0s;
+  transition: stroke-dashoffset var(--dur-slow) var(--ease-enter) 80ms, opacity 0s;
 }
 
-/* ＋ が回転して × になる。About のボタンと同じ跳ね返りイージング */
+/* ＋ が回転して × になる。ナビのピルと同じ跳ね返りイージング */
 .faq-plus {
   position: relative;
-  width: 24px;
-  height: 24px;
-  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  width: clamp(20px, 2vw, 24px);
+  height: clamp(20px, 2vw, 24px);
+  transition: transform var(--dur-slow) var(--ease-spring);
 }
 
 .faq-plus::before,
@@ -1567,13 +1015,13 @@ img {
 }
 
 .faq-plus::before {
-  width: 22px;
+  width: calc(100% - 2px);
   height: 2.5px;
 }
 
 .faq-plus::after {
   width: 2.5px;
-  height: 22px;
+  height: calc(100% - 2px);
 }
 
 .faq-item.is-open .faq-plus {
@@ -1587,11 +1035,11 @@ img {
 /* 答えの内側に余白を取り、リンクのフォーカス枠が overflow: hidden で切れないようにする */
 .faq-answer {
   margin: 0 4px 24px;
-  padding: 20px 24px;
+  padding: clamp(16px, 2vw, 20px) clamp(18px, 2.4vw, 24px);
   border-radius: 16px;
   background: var(--cream);
   color: var(--navy);
-  font-size: 17px;
+  font-size: var(--fs-faq-a);
   line-height: 1.85;
 }
 
@@ -1605,8 +1053,10 @@ img {
   -webkit-box-decoration-break: clone;
 }
 
-.faq-answer-link:hover {
-  background: linear-gradient(180deg, transparent 20%, rgba(252, 188, 42, 0.62) 20%);
+@media (hover: hover) {
+  .faq-answer-link:hover {
+    background: linear-gradient(180deg, transparent 20%, rgba(252, 188, 42, 0.62) 20%);
+  }
 }
 
 .faq-answer-link:focus-visible {
@@ -1615,71 +1065,15 @@ img {
   border-radius: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .faq-plus,
-  .faq-scribble path,
-  .faq-item.is-open .faq-scribble path {
-    transition: none;
-  }
-}
-
-@media (max-width: 900px) {
-  /* story-panel（100svh）の下側の空きを詰める。.story-closing は top: 64svh なので、
-     画面が低いときは引き上げ量を減らし、文字と重ならないようにする */
-  .faq-contact-panel {
-    margin-top: calc(-1 * clamp(0px, 36svh - 160px, 112px));
-  }
-
-  .faq-panel {
-    padding: 8px 16px 64px;
-  }
-
-  .faq-eyebrow {
-    font-size: 16px;
-  }
-
-  .faq-heading {
-    margin-bottom: 28px;
-    font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2rem);
-  }
-
-  .faq-question {
-    gap: 12px;
-    padding: 18px 2px;
-    font-size: clamp(1rem, 0.94rem + 0.3vw, 1.15rem);
-  }
-
-  .faq-plus {
-    width: 20px;
-    height: 20px;
-  }
-
-  .faq-plus::before {
-    width: 18px;
-  }
-
-  .faq-plus::after {
-    height: 18px;
-  }
-
-  .faq-answer {
-    margin: 0 2px 20px;
-    padding: 16px 18px;
-    font-size: 15px;
-  }
-}
-
 /* ============================================================
    Contact CTA（About 最下部。スクロール演出と影はなし。hover / active は他のボタンと揃える）
    Figma YtIm6lZhufpIMsuoKaGVIA node 424:1011 / 837:624
    ============================================================ */
 
-/* ボタンの大きさは Figma（532×112）の約75%に縮めている（2026-09-28 の依頼）。
-   story-panel 下の余白への引き上げは、FAQ ごと .faq-contact-panel で行う */
 .contact-panel {
-  padding: 0 28px 120px;
   display: flex;
   justify-content: center;
+  padding: 0 var(--gutter) clamp(72px, 9vw, 120px);
 }
 
 .contact-cta {
@@ -1688,12 +1082,12 @@ img {
   justify-content: center;
   gap: 8px;
   width: min(400px, 100%);
-  min-height: 84px;
-  padding: 16px 25px;
+  min-height: clamp(52px, 6.6vw, 84px);
+  padding: 12px 25px;
   border-radius: 999px;
   background: var(--yellow);
   color: var(--navy);
-  font-size: 27.5px;
+  font-size: var(--fs-cta);
   font-weight: 700;
   line-height: 1.32;
   letter-spacing: -0.02em;
@@ -1704,8 +1098,14 @@ img {
 }
 
 /* トップの CTA（すべての活動を見る）と同じ浮き上がり・沈み込み。Rich Layer なので影は付けない */
-.contact-cta:hover {
-  transform: translateY(-2px) scale(1.04);
+@media (hover: hover) {
+  .contact-cta:hover {
+    transform: translateY(-2px) scale(1.04);
+  }
+
+  .contact-cta:hover .contact-cta-arrow {
+    transform: translateX(4px);
+  }
 }
 
 .contact-cta:active {
@@ -1718,48 +1118,18 @@ img {
   outline-offset: 4px;
 }
 
-/* フッター直上に置く帯。ほかのパネルの帯は absolute で下端に重ねているが、ここは通常の流れに置く */
-.brand-ribbon-footer {
-  position: relative;
-}
-
 /* 矢印は Figma の 36.24×31.23（文字 36.67px に対して）と同じ比率で文字に合わせる */
 .contact-cta-arrow {
   flex-shrink: 0;
   width: 0.99em;
   height: 0.85em;
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-/* トップの CTA と同じく、hover で矢印を右へ少し動かす */
-.contact-cta:hover .contact-cta-arrow {
-  transform: translateX(4px);
+  transition: transform var(--dur-base) var(--ease-spring);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .contact-cta,
-  .contact-cta-arrow {
-    transition: none;
-  }
-}
-
-@media (max-width: 900px) {
-  .contact-panel {
-    padding: 8px 16px 72px;
-  }
-
-  .contact-cta {
-    width: min(340px, 100%);
-    min-height: 60px;
-    padding: 12px 24px;
-    font-size: clamp(1.05rem, 0.9rem + 0.8vw, 1.3rem);
-  }
-}
-
-@media (max-width: 560px) {
-  .contact-cta {
-    width: min(280px, 100%);
-    min-height: 52px;
-    font-size: clamp(1rem, 0.92rem + 0.5vw, 1.1rem);
+  .contact-cta:hover,
+  .contact-cta:active,
+  .contact-cta:hover .contact-cta-arrow {
+    transform: none;
   }
 }

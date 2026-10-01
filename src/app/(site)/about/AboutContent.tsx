@@ -8,6 +8,17 @@ import Navbar from "@/app/components/Navbar";
 import { initAboutAnimations } from "./aboutAnimations";
 import AboutFaq from "./AboutFaq";
 
+// パネルの下端とフッター直上に置く黄色い帯
+function BrandRibbon({ className = "" }: { className?: string }) {
+  return (
+    <div className={`brand-ribbon ${className}`}>
+      <Image className="brand-ribbon-logo" src="/Logo.svg" alt="BEE log" width={129} height={55} />
+      <span className="brand-ribbon-divider" aria-hidden="true" />
+      <span className="brand-ribbon-text">10代のための探求メディア</span>
+    </div>
+  );
+}
+
 export default function AboutContent() {
   useEffect(() => {
     const cleanup = initAboutAnimations();
@@ -21,245 +32,177 @@ export default function AboutContent() {
       <main className="about-page">
         {/* ── Hero ── */}
         <section className="panel hero-panel">
-          {/* Hero content */}
           <div className="hero-inner" data-reveal>
-            <Image
-              className="hero-logo"
-              src="/Logo.svg"
-              alt="BEElog"
-              width={588}
-              height={251}
-              priority
-            />
+            <Image className="hero-logo" src="/Logo.svg" alt="BEE log" width={588} height={251} priority />
             <p className="hero-subtitle">10代のための探求メディア</p>
           </div>
         </section>
 
         {/* ── Intro ── */}
         <section className="panel grid-panel intro-panel">
-          <div
-            className="intro-decoration intro-decoration-bulb"
-            aria-hidden="true"
-          >
-            💡
-          </div>
-          <div
-            className="intro-decoration intro-decoration-chat"
-            aria-hidden="true"
-          >
-            💬
-          </div>
-          <div
-            className="intro-decoration intro-decoration-bee"
-            aria-hidden="true"
-          >
-            🐝
-          </div>
-
+          {/* 絵文字は見出しの箱を基準に、文字の外側（上下・左右の余白）にだけ置く */}
           <div className="intro-copy" data-reveal>
             <h1>
-              <span className="intro-line intro-line-top">
-                何かを始めたいけれど、
-              </span>
+              <span className="intro-line">何かを始めたいけれど、</span>
               <span className="intro-line">
-                きっかけが見つからない中高生へ
+                きっかけが<wbr />見つからない<wbr />中高生へ
               </span>
             </h1>
+            <span className="deco intro-deco-bulb" aria-hidden="true">💡</span>
+            <span className="deco intro-deco-chat" aria-hidden="true">💬</span>
+            <span className="deco intro-deco-bee" aria-hidden="true">🐝</span>
           </div>
 
-          <div className="brand-ribbon">
-            <Image
-              className="brand-ribbon-logo"
-              src="/Logo.svg"
-              alt="BEElog"
-              width={129}
-              height={55}
-            />
-            <span className="brand-ribbon-divider" aria-hidden="true" />
-            <span className="brand-ribbon-text">10代のための探求メディア</span>
-          </div>
+          <BrandRibbon />
         </section>
 
         {/* ── Map ── */}
         <section className="panel map-panel">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="map-image" src="/about-map.png" alt="世界地図" />
+          <img className="map-image" src="/about-map.png" alt="" />
           <p className="map-caption" data-reveal>
-            キミの「知りたい」が、世界を広げる地図になる。
+            キミの「知りたい」が、<wbr />世界を広げる<wbr />地図になる。
           </p>
         </section>
 
         {/* ── Chat ── */}
         <section className="panel chat-panel">
-          <div className="chat-header">
-            <span className="chat-back" aria-hidden="true">‹</span>
+          <div className="chat-header" aria-hidden="true">
+            <span className="chat-back">‹</span>
             <div className="chat-brand">
               <span className="chat-brand-badge">
-                <Image src="/Logo.svg" alt="BEE log" width={75} height={32} />
+                <Image src="/Logo.svg" alt="" width={75} height={32} />
               </span>
               <div className="chat-brand-row">
                 <span className="chat-brand-name">BEE log</span>
-                <span className="chat-brand-arrow" aria-hidden="true">›</span>
+                <span className="chat-brand-arrow">›</span>
               </div>
             </div>
           </div>
 
           <div className="chat-thread">
-            <p className="chat-meta">
+            <p className="chat-meta" aria-hidden="true">
               iMessage
               <br />
               Today 9:41 AM
             </p>
-            <div className="chat-bubble bubble-yellow bubble-center bubble-large bubble-primary chat-sequence-primary">
-              こう感じたことはありませんか？
-            </div>
-            <div className="chat-bubble bubble-blue bubble-left bubble-one chat-sequence">
+            <p className="chat-bubble bubble-yellow bubble-center bubble-large chat-sequence-primary">
+              こう感じたことは<wbr />ありませんか？
+            </p>
+            <p className="chat-bubble bubble-blue bubble-left bubble-one chat-sequence">
               なにかチャレンジしてみたいけど、
               <br />
               何があるかわからない
-            </div>
-            <div className="chat-bubble bubble-gray bubble-right bubble-mid bubble-two chat-sequence">
-              新しいことにチャレンジしたい
-            </div>
-            <div className="chat-bubble bubble-gray bubble-left bubble-small bubble-three chat-sequence">
-              学校外で友だちを増やしたい
-            </div>
-            <div className="chat-bubble bubble-blue bubble-right bubble-small bubble-four chat-sequence">
-              将来を考えたい
-            </div>
+            </p>
+            <p className="chat-bubble bubble-gray bubble-right bubble-two chat-sequence">
+              新しいことに<wbr />チャレンジしたい
+            </p>
+            <p className="chat-bubble bubble-gray bubble-left bubble-three chat-sequence">
+              学校外で<wbr />友だちを<wbr />増やしたい
+            </p>
+            <p className="chat-bubble bubble-blue bubble-right bubble-four chat-sequence">将来を考えたい</p>
           </div>
         </section>
 
         {/* ── Info ── */}
         <section className="panel grid-panel info-panel">
-          <div className="info-heading" data-reveal>
-            <Image
-              className="info-logo"
-              src="/Logo.svg"
-              alt="BEElog"
-              width={292}
-              height={125}
-            />
-            <h2>
-              は、10代の「探求」
-              <br />
-              を応援するメディアです。
+          {/* 見出しと本文の左端をそろえたまま、まとめて中央に置く */}
+          <div className="info-inner">
+            {/* ロゴは見出しの一部として読ませる（「BEE log は、10代の…」） */}
+            <h2 className="info-heading" data-reveal>
+              <Image className="info-logo" src="/Logo.svg" alt="BEE log" width={292} height={125} />
+              <span className="info-heading-text">
+                は、10代の「探求」
+                <br />
+                を応援するメディアです。
+              </span>
             </h2>
-          </div>
 
-          <div className="info-body" data-reveal>
-            <p className="info-lead">
-              <span className="lead-cluster">
-                <span className="lead-strong underline">身近な疑問</span>
-                <span className="info-emoji info-emoji-left" aria-hidden="true">
-                  ❓
+            <div className="info-body" data-reveal>
+              <p className="info-lead">
+                <span className="anchor">
+                  <span className="lead-strong underline">身近な疑問</span>
+                  <span className="deco deco-top-right" aria-hidden="true">❓</span>
                 </span>
-              </span>
-              <span className="lead-rest">から、</span>
-              <br />
-              <span className="lead-rest">
-                社会を変えるビジネスアイデアを競う
-              </span>
-              <span className="marker marker-cluster">
-                コンテスト
-                <span className="info-emoji info-emoji-top" aria-hidden="true">
-                  💡
+                <span className="lead-rest">から、</span>
+                <br />
+                <span className="lead-rest">
+                  社会を変える<wbr />ビジネスアイデアを<wbr />競う
                 </span>
-              </span>
-              <span className="lead-rest">、</span>
-              <br />
-              <span className="lead-rest">海を越えた</span>
-              <span className="marker-wide marker-wide-cluster">
-                海外プログラム
-                <span className="info-emoji info-emoji-right" aria-hidden="true">
-                  ✈️
+                <span className="anchor">
+                  <span className="marker">コンテスト</span>
+                  <span className="deco deco-top-left" aria-hidden="true">💡</span>
                 </span>
-              </span>
-              <span className="lead-rest">の情報まで。</span>
-            </p>
+                <span className="lead-rest">、</span>
+                <br />
+                <span className="lead-rest">海を越えた</span>
+                <span className="anchor">
+                  <span className="marker">海外プログラム</span>
+                  <span className="deco deco-top-right" aria-hidden="true">✈️</span>
+                </span>
+                <span className="lead-rest">
+                  の<wbr />情報まで。
+                </span>
+              </p>
 
-            <p className="info-summary">
-              ここには、
-              <span className="summary-highlight summary-cluster">
-                <span className="info-emoji info-emoji-bottom" aria-hidden="true">
-                  🤩
+              <p className="info-summary">
+                ここには、
+                <wbr />
+                <span className="anchor">
+                  <span className="summary-highlight">
+                    10代が<wbr />わくわくするような<wbr />情報
+                  </span>
+                  <span className="deco deco-top-left" aria-hidden="true">🤩</span>
+                  <span className="deco deco-top-right" aria-hidden="true">✨</span>
                 </span>
-                10代がわくわくするような情報
-                <span className="info-emoji info-emoji-sparkle" aria-hidden="true">
-                  ✨
-                </span>
-              </span>
-              が詰まっています。
-            </p>
+                が<wbr />詰まっています。
+              </p>
+            </div>
           </div>
         </section>
 
-        {/* ── Story ── */}
-        <section className="panel grid-panel story-panel">
-          <Image
-            className="story-logo"
-            src="/Logo.svg"
-            alt="BEElog"
-            width={292}
-            height={125}
-            data-reveal=""
-          />
+        {/* ── Story と FAQ・お問い合わせ。方眼が境目でずれないよう、1つの grid-panel にまとめる ── */}
+        <div className="grid-panel story-faq-panel">
+          <section className="story-panel">
+            <div className="story-logo-wrap" data-reveal>
+              <Image className="story-logo" src="/Logo.svg" alt="BEE log" width={292} height={125} />
+              <span className="deco story-deco-bee" aria-hidden="true">🐝</span>
+            </div>
 
-          <div className="story-decoration story-decoration-flower" aria-hidden="true">
-            💐
-          </div>
-          <div className="story-decoration story-decoration-bee" aria-hidden="true">
-            🐝
-          </div>
-          <div className="story-decoration story-decoration-tulip" aria-hidden="true">
-            🌷
-          </div>
+            <div className="story-copy" data-reveal>
+              <span className="deco story-deco-flower" aria-hidden="true">💐</span>
+              <span className="deco story-deco-tulip" aria-hidden="true">🌷</span>
+              <p className="story-text">「BEE log」という名前には、</p>
+              <p className="story-text">
+                ミツバチが<wbr />花から花へと<wbr />蜜と花粉を運び、
+                <wbr />
+                生態系を<wbr />豊かにするように、
+              </p>
+              <p className="story-text-large">
+                <span className="story-emphasis">
+                  10代が<wbr />情報を糧に<wbr />新しい価値を<wbr />咲かせてほしい
+                </span>
+              </p>
+              <p className="story-text">という願いを込めました。</p>
+            </div>
 
-          <div className="story-copy" data-reveal>
-            <p className="story-text story-text-small">
-              <span className="story-underline">
-                「BEE log」という名前には、
+            <p className="story-closing" data-reveal>
+              <span className="story-closing-line">
+                キミが<wbr />夢中になれる<wbr />何かを<wbr />見つけるための、
+                <wbr />
+                一番近い場所
               </span>
+              <span className="story-closing-line">それがBEE logです。</span>
             </p>
-            <p className="story-text story-text-medium">
-              <span className="story-underline story-underline-wide">
-                ミツバチが花から花へと蜜と花粉を運び、生態系を豊かにするように、
-              </span>
-            </p>
-            <p className="story-text story-text-large">
-              <span className="story-emphasis">
-                <span>10代が情報を糧に</span>
-                <br className="story-emphasis-break" />
-                <span>新しい価値を咲かせてほしい</span>
-              </span>
-              <br />
-              <span className="story-text-append">という願いを込めました。</span>
-            </p>
-          </div>
+          </section>
 
-          <p className="story-closing" data-reveal>
-            <span className="story-closing-line">
-              キミが夢中になれる何かを見つけるための、一番近い場所
-            </span>
-            <span className="story-closing-line">それがBEE logです。</span>
-          </p>
-        </section>
-
-        {/* ── FAQ + Contact（方眼が境目でずれないよう、1つの grid-panel にまとめる。
-             どちらもスクロール演出なし: data-reveal を付けない。.panel も付けない） ── */}
-        <div className="grid-panel faq-contact-panel">
+          {/* FAQ とお問い合わせはスクロール演出なし: data-reveal を付けない */}
           <AboutFaq />
 
-          {/* hover は about.css */}
           <section className="contact-panel" aria-label="お問い合わせ">
             <Link href="/contact" className="contact-cta">
               ご連絡はこちら
-              <svg
-                className="contact-cta-arrow"
-                aria-hidden="true"
-                viewBox="0 0 36.2385 31.2302"
-                fill="currentColor"
-              >
+              <svg className="contact-cta-arrow" aria-hidden="true" viewBox="0 0 36.2385 31.2302" fill="currentColor">
                 <path
                   transform="rotate(-90) translate(-31.2302 0)"
                   d="M20.6154 0C22.2721 0.000239152 23.6154 1.34329 23.6154 3V18.1982H28.2248C30.9307 18.1986 32.253 21.4983 30.2961 23.3672L17.6867 35.4082C16.5273 36.5153 14.7025 36.5153 13.5431 35.4082L0.933775 23.3672C-1.02281 21.4982 0.300038 18.1982 3.00604 18.1982H7.61542V3C7.61542 1.34315 8.95856 0 10.6154 0H20.6154Z"
@@ -270,17 +213,7 @@ export default function AboutContent() {
         </div>
 
         {/* ── フッター直上の帯 ── */}
-        <div className="brand-ribbon brand-ribbon-footer">
-          <Image
-            className="brand-ribbon-logo"
-            src="/Logo.svg"
-            alt="BEElog"
-            width={129}
-            height={55}
-          />
-          <span className="brand-ribbon-divider" aria-hidden="true" />
-          <span className="brand-ribbon-text">10代のための探求メディア</span>
-        </div>
+        <BrandRibbon className="brand-ribbon-footer" />
       </main>
 
       <Footer />
