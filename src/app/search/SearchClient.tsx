@@ -9,6 +9,8 @@ import LoadingIndicator from "../components/LoadingIndicator";
 import Navbar from "../components/Navbar";
 import ActivityCard from "../components/ActivityCard";
 import { FAB_BASE_CLASS } from "../components/MobileSearchFab";
+import SearchField from "../components/SearchField";
+import { LINE_URL } from "@/lib/site-links";
 import { CATEGORY_NAMES, CATEGORY_TAG_CLASS, GRADES, FORMATS } from "@/constants/categories";
 import { isFree } from "@/lib/fee";
 import { track } from "@/lib/track";
@@ -236,7 +238,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
   const filtered = useMemo(() => {
     let result = posts;
     if (keyword.trim()) {
-      const kw = keyword.toLowerCase();
+      const kw = keyword.trim().toLowerCase();
       result = result.filter((p) =>
         p.title.toLowerCase().includes(kw) || p.summary.toLowerCase().includes(kw) ||
         p.organizer.toLowerCase().includes(kw) || p.tags.some((t) => t.toLowerCase().includes(kw))
@@ -377,34 +379,21 @@ function SearchInner({ posts, keyword, setKeyword }: {
         </aside>
         <main className="flex-1 min-w-0 md:px-6 md:py-6">
           {/* PC：検索窓 */}
-          <div className="hidden md:flex mb-4 items-center bg-[#FFFFF0] border-[3px] border-[#092040] rounded-2xl pl-5 pr-2 py-2 gap-3">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#092040" strokeWidth="2" strokeLinecap="round" className="opacity-40 shrink-0">
-              <circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            <input type="search" aria-label="活動を検索" placeholder="活動名、スキル、主催者などで検索..." value={keyword}
-              onChange={(e) => { setKeyword(e.target.value); setPage(1); }}
-              onKeyDown={(e) => { if (e.key === "Enter") handleSearch(); }}
-              className="flex-1 min-w-0 border-none text-sm text-[#092040] placeholder-[#092040]/50 bg-transparent" />
-            <button onClick={() => handleSearch()}
-              className="bg-[#FCBC2A] text-[#092040] font-bold px-5 py-2 rounded-[10px] border-2 border-[#092040] text-sm shrink-0">
-              検索
-            </button>
-          </div>
+          <SearchField
+            className="hidden md:flex mb-4"
+            value={keyword}
+            onChange={(v) => { setKeyword(v); setPage(1); }}
+            onSubmit={handleSearch}
+          />
 
-          {/* モバイル：検索窓 */}
-<div id="search-box" className="md:hidden mb-[3vw] flex items-center bg-[#FFFFF0] border-[3px] border-[#092040] rounded-2xl pl-5 pr-2 py-2 gap-3">
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#092040" strokeWidth="2" strokeLinecap="round" className="opacity-40 shrink-0">
-    <circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-  </svg>
-  <input type="search" aria-label="活動を検索" placeholder="活動名、スキル、主催者などで検索..." value={keyword}
-    onChange={(e) => { setKeyword(e.target.value); setPage(1); }}
-    onKeyDown={(e) => { if (e.key === "Enter") handleSearch(); }}
-    className="flex-1 min-w-0 border-none text-sm text-[#092040] placeholder-[#092040]/50 bg-transparent" />
-  <button onClick={() => handleSearch()}
-    className="bg-[#FCBC2A] text-[#092040] font-bold text-sm px-5 py-2 rounded-[10px] border-2 border-[#092040] shrink-0">
-    検索
-  </button>
-</div>
+          {/* モバイル：検索窓（検索FABの表示判定に id を使う） */}
+          <SearchField
+            id="search-box"
+            className="md:hidden mb-[3vw]"
+            value={keyword}
+            onChange={(v) => { setKeyword(v); setPage(1); }}
+            onSubmit={handleSearch}
+          />
 
           {/* タグ絞り込み中の表示（絞り込みパネルにない条件なので、モバイルでも出す） */}
           {selectedTag && (
@@ -471,7 +460,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
                     絞り込みをリセット
                   </button>
                   <a
-                    href="https://lin.ee/FD2mNHZ"
+                    href={LINE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="border-2 border-[#092040] text-[#092040] rounded-xl px-6 py-2 font-bold text-sm hover:bg-[#092040] hover:text-white transition-colors"

@@ -10,6 +10,8 @@ import Navbar from "@/app/components/Navbar";
 import ActivityCard from "@/app/components/ActivityCard";
 import ViewMoreButton from "@/app/components/ViewMoreButton";
 import TagChip from "@/app/components/TagChip";
+import SearchField from "@/app/components/SearchField";
+import { buildSearchUrl } from "@/lib/search-url";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { isFree } from "@/lib/fee";
 import { coverImageSrc } from "@/lib/cloudinary-url";
@@ -234,20 +236,13 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
             Unlock Your<br />Potential
           </p>
         </div>
-        <div id="search-box" className="mb-[5vw]">
-          <div className="flex items-center bg-[#FFFFF0] border-[3px] border-[#092040] rounded-2xl pl-5 pr-2 py-2 gap-3">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#092040" strokeWidth="2" strokeLinecap="round" className="opacity-40 shrink-0">
-              <circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            <input type="search" placeholder="活動名、スキル、主催者などで検索..." value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") router.push(`/search?q=${encodeURIComponent(keyword)}`); }}
-                aria-label="活動を検索"
-                className="flex-1 min-w-0 border-none text-sm text-[#092040] placeholder-[#092040]/50 bg-transparent" />
-            <button onClick={() => router.push(`/search?q=${encodeURIComponent(keyword)}`)}
-              className="bg-[#FCBC2A] text-[#092040] font-bold text-sm px-5 py-2 rounded-[10px] border-2 border-[#092040] shrink-0">検索</button>
-          </div>
-        </div>
+        <SearchField
+          id="search-box"
+          className="mb-[5vw]"
+          value={keyword}
+          onChange={setKeyword}
+          onSubmit={() => router.push(buildSearchUrl(keyword))}
+        />
         <div className="mb-[6vw]">
           <div className="flex items-center justify-between mb-[3vw]">
             <h2 className="text-[#092040] text-[5vw] font-black">おすすめの活動</h2>
@@ -275,18 +270,12 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
 
         <div className="px-16 py-8 bg-[#FFFFF0] border-b border-gray-100">
           <div className="max-w-3xl mx-auto">
-            <div className="flex items-center bg-[#FFFFF0] border-[3px] border-[#092040] rounded-2xl pl-5 pr-2 py-2 gap-3 mb-4">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#092040" strokeWidth="2" strokeLinecap="round" className="opacity-40 shrink-0">
-                <circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input type="search" placeholder="活動名、スキル、主催者などで検索..." value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") router.push(`/search?q=${encodeURIComponent(keyword)}`); }}
-                aria-label="活動を検索"
-                className="flex-1 min-w-0 border-none text-sm text-[#092040] placeholder-[#092040]/40 bg-transparent" />
-              <button onClick={() => router.push(`/search?q=${encodeURIComponent(keyword)}`)}
-                className="bg-[#FCBC2A] text-[#092040] font-bold text-sm px-5 py-2 rounded-[10px] border-2 border-[#092040] shrink-0">検索</button>
-            </div>
+            <SearchField
+              className="mb-4"
+              value={keyword}
+              onChange={setKeyword}
+              onSubmit={() => router.push(buildSearchUrl(keyword))}
+            />
             <div className="flex items-center justify-center gap-3 flex-wrap">
               <span className="text-[#092040] font-bold text-sm">人気のタグ:</span>
               {popularTags.map((tag) => (

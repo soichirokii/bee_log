@@ -4,6 +4,7 @@ import "./globals.css";
 import PageTransition from "./components/PageTransition";
 import LinePopup from "./components/LinePopup";
 import MobileSearchFab from "./components/MobileSearchFab";
+import { INSTAGRAM_URL, LINE_URL, X_URL } from "@/lib/site-links";
 import { Analytics } from "@vercel/analytics/react";
 import { BASE_URL } from "@/constants/site";
 import { safeJsonLd } from "@/lib/json-ld";
@@ -30,9 +31,9 @@ const organizationJsonLd = {
   url: BASE_URL,
   logo: `${BASE_URL}/ogp.png`,
   sameAs: [
-    "https://www.instagram.com/beelog_jp?igsh=MTNieHBjanBkOTc4cA==",
-    "https://x.com/beelog_jp?s=21",
-    "https://lin.ee/FD2mNHZ",
+    INSTAGRAM_URL,
+    X_URL,
+    LINE_URL,
   ],
 };
 

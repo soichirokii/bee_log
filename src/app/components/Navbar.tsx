@@ -1,62 +1,107 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
+import { NAV_LINKS } from "@/lib/site-links";
+import { buildSearchUrl } from "@/lib/search-url";
+import SearchIcon from "./SearchIcon";
 
-const NAV_LINKS = [
-  { href: "/", label: "HOME" },
-  { href: "/search", label: "活動を探す" },
-  { href: "/about", label: "About us" },
-] as const;
+const MOBILE_MENU_ID = "mobile-menu";
+const QUICK_SEARCH_ID = "nav-quick-search";
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-function useScrolled(threshold: number) {
+function useScrolled(threshold: number, enabled: boolean) {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
+    if (!enabled) return;
     const onScroll = () => setScrolled(window.scrollY > threshold);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [threshold]);
-  return scrolled;
+  }, [threshold, enabled]);
+  return enabled && scrolled;
 }
 
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(mq.matches);
-    const handler = () => setReduced(mq.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
-  return reduced;
+// keep の祖先をたどり、keep を含まない兄弟をすべて inert にする（モーダル中の背景を操作・読み上げ対象から外す）
+function inertOthers(keep: Element[]): () => void {
+  const touched: Element[] = [];
+  const visit = (parent: Element) => {
+    for (const child of Array.from(parent.children)) {
+      if (keep.some((k) => k === child)) continue;
+      if (keep.some((k) => child.contains(k))) {
+        visit(child);
+        continue;
+      }
+      if (child.hasAttribute("inert") || child.tagName === "SCRIPT" || child.tagName === "STYLE") continue;
+      child.setAttribute("inert", "");
+      touched.push(child);
+    }
+  };
+  visit(document.body);
+  return () => touched.forEach((el) => el.removeAttribute("inert"));
 }
 
-const LINK_CLASS =
-  "font-bold text-[#092040] rounded-full whitespace-nowrap [transition:background-color_180ms_ease-out,transform_320ms_cubic-bezier(0.34,1.56,0.64,1)] hover:bg-[#FCBC2A] hover:-translate-y-0.5 hover:scale-[1.05] active:translate-y-px active:scale-[0.96] motion-reduce:transition-none motion-reduce:transform-none";
+type Props = {
+  // static: スクロールに追従しない（About のようにページ側で全画面演出をするページ用）
+  variant?: "fixed" | "static";
+};
 
-export default function Navbar() {
+export default function Navbar({ variant = "fixed" }: Props) {
+  const isFixed = variant === "fixed";
   const pathname = usePathname();
   const router = useRouter();
-  const scrolled = useScrolled(80);
-  const reducedMotion = usePrefersReducedMotion();
+  const scrolled = useScrolled(80, isFixed);
+  const [ready, setReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [menuOrigin, setMenuOrigin] = useState({ x: 0, y: 0 });
   const [quickSearchOpen, setQuickSearchOpen] = useState(false);
   const [quickKeyword, setQuickKeyword] = useState("");
   const wrapRef = useRef<HTMLDivElement>(null);
+  const mobileNavRef = useRef<HTMLElement>(null);
   const quickInputRef = useRef<HTMLInputElement>(null);
+  const quickToggleRef = useRef<HTMLButtonElement>(null);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
-  const showSearchButton = scrolled;
+  // 円の中心(ハンバーガーの中心)と、画面のいちばん遠い角まで届く半径を CSS 変数で渡す。
+  // 半径を大きめの固定値にすると、閉じ始めの数百msは見た目が変わらず「もたつき」になるため実寸で計算する
+  const setMenuGeometry = (snap: boolean) => {
+    const menu = menuRef.current;
+    const btn = hamburgerRef.current;
+    if (!menu || !btn) return;
+    const rect = btn.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const r = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))) + 1;
+    if (snap) menu.style.transition = "none";
+    menu.style.setProperty("--menu-x", `${x}px`);
+    menu.style.setProperty("--menu-y", `${y}px`);
+    menu.style.setProperty("--menu-r", `${r}px`);
+    if (snap) {
+      void menu.offsetWidth;
+      menu.style.transition = "";
+    }
+  };
+
+  // 途中までスクロールした状態で読み込んだとき、全幅→カプセルへ変形する動きを見せない。
+  // 初期状態が描画されてから transition を有効にする
+  useEffect(() => {
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setReady(true));
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, []);
 
   // カプセル化しても下の固定検索窓(モバイル)が navbar の高さに追従できるよう、
   // 実際の高さを CSS 変数として公開する
   useEffect(() => {
     const el = wrapRef.current;
-    if (!el) return;
+    if (!el || !isFixed) return;
     let last = -1;
     let raf = 0;
     const setVar = () => {
@@ -76,7 +121,7 @@ export default function Navbar() {
       ro.disconnect();
       if (raf) cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [isFixed]);
 
   useEffect(() => {
     setQuickSearchOpen(false);
@@ -92,41 +137,110 @@ export default function Navbar() {
   }, [scrolled]);
 
   useEffect(() => {
-    document.body.classList.toggle("menu-open", menuOpen);
-    return () => document.body.classList.remove("menu-open");
-  }, [menuOpen]);
-
-  useEffect(() => {
     if (quickSearchOpen) quickInputRef.current?.focus();
   }, [quickSearchOpen]);
 
+  // PC 幅に広げたらモバイルメニューは閉じる（見えないままスクロールだけ固まるのを防ぐ）
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const onChange = () => {
+      if (mq.matches) setMenuOpen(false);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  // メニューを開いている間: 背景スクロールのロック、背景の inert 化、フォーカス管理、Esc で閉じる
+  useEffect(() => {
+    if (!menuOpen) return;
+    const root = document.documentElement;
+    root.style.setProperty("--scrollbar-comp", `${window.innerWidth - root.clientWidth}px`);
+    document.body.classList.add("menu-open");
+
+    const keep = [wrapRef.current, menuRef.current].filter((el): el is HTMLDivElement => el !== null);
+    const restoreInert = inertOthers(keep);
+
+    const focusables = () =>
+      [mobileNavRef.current, menuRef.current].flatMap((el) =>
+        el ? Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE)) : [],
+      );
+    const raf = requestAnimationFrame(() => {
+      menuRef.current?.querySelector<HTMLElement>("a[href]")?.focus({ preventScroll: true });
+    });
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        hamburgerRef.current?.focus();
+        return;
+      }
+      // inert 未対応ブラウザ向けに、Tab をナビとメニューの中で循環させる
+      if (e.key !== "Tab") return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || !items.includes(active as HTMLElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !items.includes(active as HTMLElement))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    // 回転などで画面サイズが変わったら、円が画面の角まで届くよう半径を取り直す
+    const onResize = () => setMenuGeometry(false);
+
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", onResize);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", onResize);
+      restoreInert();
+      document.body.classList.remove("menu-open");
+    };
+  }, [menuOpen]);
+
+  const toggleMenu = () => {
+    if (!menuOpen) {
+      // 閉じきっている時だけ、半径0の円をアニメーションなしでハンバーガーへ移す（初回やスクロール後に中心が滑らないように）。
+      // 閉じる途中で押し直したときは、その場から反転させたいので移さない
+      const menu = menuRef.current;
+      const animating = menu?.getAnimations ? menu.getAnimations().length > 0 : false;
+      setMenuGeometry(!animating);
+    }
+    setMenuOpen((v) => !v);
+  };
+
   const submitQuickSearch = () => {
     if (!quickKeyword.trim()) return;
-    router.push(`/search?q=${encodeURIComponent(quickKeyword.trim())}`);
+    router.push(buildSearchUrl(quickKeyword));
   };
 
   const closeQuickSearch = () => {
     setQuickSearchOpen(false);
     setQuickKeyword("");
+    // 閉じたパネルは inert になるので、フォーカスを開くボタンへ戻す
+    if (quickSearchOpen) quickToggleRef.current?.focus();
   };
 
-  const toggleMenu = () => {
-    if (!menuOpen && hamburgerRef.current) {
-      const rect = hamburgerRef.current.getBoundingClientRect();
-      setMenuOrigin({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
-    }
-    setMenuOpen((v) => !v);
-  };
-
-  const pillPad = scrolled ? "px-6 py-3 text-base" : "px-6 py-2.5 text-base";
+  const pillPad = scrolled ? "px-6 py-3" : "px-6 py-2.5";
 
   return (
     <>
-      <div style={{ height: "var(--navbar-h, 80px)" }} aria-hidden="true" />
-      <div ref={wrapRef} className="fixed inset-x-0 top-0 z-50">
+      {isFixed && <div style={{ height: "var(--navbar-h, 80px)" }} aria-hidden="true" />}
+      <div
+        ref={wrapRef}
+        data-ready={ready ? "" : undefined}
+        className={`navbar-wrap z-50 ${isFixed ? "navbar-fixed fixed inset-x-0 top-0" : "relative"}`}
+      >
         {/* PC */}
         <nav
-          className={`hidden md:flex items-center mx-auto transition-[width,margin,padding,border-color,border-width,border-radius,background-color,box-shadow] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[backdrop-filter] motion-reduce:transition-none ${
+          aria-label="メイン"
+          className={`hidden md:flex items-center mx-auto transition-[width,margin,padding,border-color,border-width,border-radius,background-color,box-shadow] duration-slow ease-enter will-change-[backdrop-filter] motion-reduce:transition-none ${
             scrolled
               ? "w-[min(800px,calc(100%-28px))] mt-3 rounded-[42px] border-2 border-[#092040] bg-[rgba(255,255,240,0.82)] backdrop-blur-[8px] [-webkit-backdrop-filter:blur(8px)] shadow-[0_4px_0_rgba(9,32,64,0.9)] px-8 py-4 overflow-hidden"
               : "w-full mt-0 rounded-none border-0 border-b-2 border-[#092040] bg-[#FFFFF0] px-16 py-4"
@@ -138,77 +252,100 @@ export default function Navbar() {
               alt="BEE log"
               width={120}
               height={48}
-              className={`w-auto h-12 origin-left transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${scrolled ? "scale-[0.9167]" : "scale-100"}`}
+              className={`w-auto h-12 origin-left transition-transform duration-slow ease-enter motion-reduce:transition-none ${scrolled ? "scale-[0.9167]" : "scale-100"}`}
             />
           </Link>
 
           {/* scale はロゴの flex 上の幅を縮めないため、旧 h-11 時のリンク開始位置を transform で維持する */}
           <div
-            className={`min-w-0 transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            className={`min-w-0 transition-transform duration-slow ease-enter motion-reduce:transition-none ${
               scrolled ? "-translate-x-[9.387px]" : "translate-x-0"
             }`}
           >
-            <div
-              className={`flex items-center gap-2 min-w-0 transition-opacity duration-300 motion-reduce:transition-none ${
-                quickSearchOpen ? "opacity-0 pointer-events-none" : "opacity-100"
+            <ul
+              inert={quickSearchOpen}
+              className={`flex items-center gap-2 min-w-0 transition-opacity duration-base motion-reduce:transition-none ${
+                quickSearchOpen ? "opacity-0 pointer-events-none ease-exit" : "opacity-100 ease-enter"
               }`}
             >
               {NAV_LINKS.map(({ href, label }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className={`${LINK_CLASS} ${pillPad} ${pathname === href ? "bg-[#FCBC2A]" : ""}`}
-                >
-                  {label}
-                </Link>
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={pathname === href ? "page" : undefined}
+                    className={`nav-pill block text-base ${pillPad}`}
+                  >
+                    {label}
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
 
-          {showSearchButton && (
-            <div className="relative ml-auto flex items-center shrink-0">
-              <div
-                className={`absolute top-1/2 right-[3.25rem] w-[220px] flex items-center overflow-hidden -translate-y-1/2 transition-[transform,opacity] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                  quickSearchOpen ? "translate-x-0 opacity-100 pointer-events-auto" : "translate-x-2 opacity-0 pointer-events-none"
-                }`}
-              >
-                <input
-                  ref={quickInputRef}
-                  type="search"
-                  aria-label="活動を検索"
-                  placeholder="検索"
-                  value={quickKeyword}
-                  onChange={(e) => setQuickKeyword(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter") submitQuickSearch(); }}
-                  className="w-[190px] shrink-0 text-sm text-[#092040] placeholder-[#092040]/50 bg-transparent border-0 border-b-2 border-[#092040] py-1"
-                />
-                <button
-                  type="button"
-                  aria-label="検索を閉じる"
-                  onClick={closeQuickSearch}
-                  className="shrink-0 w-11 h-11 flex items-center justify-center text-[#092040]/60 hover:text-[#092040] text-lg leading-none"
-                >
-                  ×
-                </button>
-              </div>
+          {/* スクロール前は隠しておき、出入りともにフェード＋縮小で動かす（マウントし直さない） */}
+          <div
+            inert={!scrolled}
+            className={`relative ml-auto flex items-center shrink-0 transition-[opacity,transform] duration-base motion-reduce:transition-none ${
+              scrolled ? "opacity-100 scale-100 ease-enter" : "opacity-0 scale-75 pointer-events-none ease-exit"
+            }`}
+          >
+            <form
+              id={QUICK_SEARCH_ID}
+              role="search"
+              action="/search"
+              inert={!quickSearchOpen}
+              onSubmit={(e) => {
+                e.preventDefault();
+                submitQuickSearch();
+              }}
+              className={`absolute top-1/2 right-[3.25rem] w-[220px] flex items-center overflow-hidden -translate-y-1/2 transition-[transform,opacity] duration-slow motion-reduce:transition-none ${
+                quickSearchOpen
+                  ? "translate-x-0 opacity-100 pointer-events-auto ease-enter"
+                  : "translate-x-2 opacity-0 pointer-events-none ease-exit"
+              }`}
+            >
+              <input
+                ref={quickInputRef}
+                type="search"
+                name="q"
+                enterKeyHint="search"
+                aria-label="活動を検索"
+                placeholder="検索"
+                value={quickKeyword}
+                onChange={(e) => setQuickKeyword(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") closeQuickSearch();
+                }}
+                className="w-[190px] shrink-0 text-sm text-[#092040] placeholder-[#092040]/50 bg-transparent border-0 border-b-2 border-[#092040] py-1"
+              />
               <button
                 type="button"
-                aria-label={quickSearchOpen ? "検索を閉じる" : "検索を開く"}
-                onClick={() => (quickSearchOpen ? closeQuickSearch() : setQuickSearchOpen(true))}
-                className="w-11 h-11 flex items-center justify-center rounded-full bg-[#FCBC2A] border-2 border-[#092040] shadow-[0_3px_0_#092040] shrink-0 transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none"
+                aria-label="検索を閉じる"
+                onClick={closeQuickSearch}
+                className="shrink-0 w-11 h-11 flex items-center justify-center text-[#092040]/60 hover:text-[#092040] transition-colors duration-fast text-lg leading-none"
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#092040" strokeWidth="2.5" strokeLinecap="round">
-                  <circle cx="11" cy="11" r="7" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
+                ×
               </button>
-            </div>
-          )}
+            </form>
+            <button
+              ref={quickToggleRef}
+              type="button"
+              aria-label={quickSearchOpen ? "検索を閉じる" : "検索を開く"}
+              aria-expanded={quickSearchOpen}
+              aria-controls={QUICK_SEARCH_ID}
+              onClick={() => (quickSearchOpen ? closeQuickSearch() : setQuickSearchOpen(true))}
+              className="w-11 h-11 flex items-center justify-center rounded-full bg-[#FCBC2A] border-2 border-[#092040] shadow-[0_3px_0_#092040] shrink-0 transition-transform duration-base ease-spring hover:scale-105 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none"
+            >
+              <SearchIcon />
+            </button>
+          </div>
         </nav>
 
         {/* モバイル */}
         <nav
-          className={`md:hidden flex items-center mx-auto transition-[width,margin,padding,border-color,border-width,border-radius,background-color,box-shadow] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[backdrop-filter] motion-reduce:transition-none ${
+          ref={mobileNavRef}
+          aria-label="メイン"
+          className={`md:hidden flex items-center mx-auto transition-[width,margin,padding,border-color,border-width,border-radius,background-color,box-shadow] duration-slow ease-enter will-change-[backdrop-filter] motion-reduce:transition-none ${
             scrolled
               ? "w-[min(800px,calc(100%-28px))] mt-3 rounded-[max(50px,9vw)] border-2 border-[#092040] bg-[rgba(255,255,240,0.82)] backdrop-blur-[8px] [-webkit-backdrop-filter:blur(8px)] shadow-[0_4px_0_rgba(9,32,64,0.9)] px-[6vw] py-[3.5vw]"
               : "w-full mt-0 rounded-none border-0 border-b-2 border-[#092040] bg-[#FFFFF0] px-[5vw] py-[3vw]"
@@ -221,58 +358,57 @@ export default function Navbar() {
               alt="BEE log"
               width={120}
               height={48}
-              className={`w-auto h-[10vw] origin-center transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${scrolled ? "scale-[0.95]" : "scale-100"}`}
+              className={`w-auto h-[10vw] origin-center transition-transform duration-slow ease-enter motion-reduce:transition-none ${scrolled ? "scale-[0.95]" : "scale-100"}`}
             />
           </Link>
           <div className="flex-1 flex justify-end">
+            {/* 見た目は 40px の円のまま、タップ領域だけ 44px に広げる（負マージンで位置は従来どおり） */}
             <button
               ref={hamburgerRef}
               type="button"
               onClick={toggleMenu}
               aria-label={menuOpen ? "メニューを閉じる" : "メニューを開く"}
-              className={`relative z-[60] w-10 h-10 flex flex-col items-center justify-center gap-[5px] rounded-full transition-colors duration-[400ms] motion-reduce:transition-none ${menuOpen ? "bg-[#092040]" : ""}`}
+              aria-expanded={menuOpen}
+              aria-controls={MOBILE_MENU_ID}
+              className="relative z-[60] w-11 h-11 -m-0.5 flex flex-col items-center justify-center gap-[5px]"
             >
-              <span className={`block w-[22px] h-[2px] transition-transform duration-[400ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none motion-reduce:transform-none ${menuOpen ? "bg-[#FFFFF0] translate-y-[7.5px] rotate-45" : "bg-[#092040]"}`} />
-              <span className={`block w-[22px] h-[2px] transition-transform duration-[400ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none motion-reduce:transform-none ${menuOpen ? "bg-[#FFFFF0] -rotate-45" : "bg-[#092040]"}`} />
-              <span className={`block w-[22px] h-[2px] transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none motion-reduce:transform-none ${menuOpen ? "bg-[#FFFFF0] -translate-y-[7.5px] rotate-45 opacity-0" : "bg-[#092040]"}`} />
+              <span
+                aria-hidden="true"
+                className={`absolute inset-0.5 rounded-full bg-[#092040] transition-[opacity,transform] duration-base motion-reduce:transition-none ${
+                  menuOpen ? "opacity-100 scale-100 ease-enter" : "opacity-0 scale-75 ease-exit"
+                }`}
+              />
+              <span className={`relative block w-[22px] h-[2px] transition-[transform,background-color] duration-base ease-spring motion-reduce:transition-none ${menuOpen ? "bg-[#FFFFF0] translate-y-[7px] rotate-45" : "bg-[#092040]"}`} />
+              <span className={`relative block w-[22px] h-[2px] transition-[transform,background-color] duration-base ease-spring motion-reduce:transition-none ${menuOpen ? "bg-[#FFFFF0] -rotate-45" : "bg-[#092040]"}`} />
+              <span className={`relative block w-[22px] h-[2px] transition-[transform,background-color,opacity] duration-base ease-spring motion-reduce:transition-none ${menuOpen ? "bg-[#FFFFF0] -translate-y-[7px] rotate-45 opacity-0" : "bg-[#092040]"}`} />
             </button>
           </div>
         </nav>
       </div>
 
-      {/* モバイル フルスクリーンメニュー: ハンバーガー起点のサークル展開 */}
+      {/* モバイル フルスクリーンメニュー: ハンバーガー起点のサークル展開（動きは globals.css の .mobile-menu） */}
       <div
-        className="md:hidden fixed inset-0 z-40 bg-[#FCBC2A]"
-        style={{
-          clipPath: `circle(${menuOpen ? "150vmax" : "0px"} at ${menuOrigin.x}px ${menuOrigin.y}px)`,
-          transition: reducedMotion ? "none" : "clip-path 0.9s cubic-bezier(0.22,1,0.36,1)",
-          pointerEvents: menuOpen ? "auto" : "none",
-        }}
-        role="dialog"
-        aria-modal="true"
-        aria-hidden={!menuOpen}
+        ref={menuRef}
+        id={MOBILE_MENU_ID}
+        data-state={menuOpen ? "open" : "closed"}
+        inert={!menuOpen}
+        className="mobile-menu md:hidden fixed inset-0 z-40 bg-[#FCBC2A]"
       >
-        <nav
-          className="h-full flex flex-col items-center justify-center gap-10"
-          role="menu"
-          style={{
-            opacity: menuOpen ? 1 : 0,
-            transition: reducedMotion ? "none" : `opacity 0.45s ease ${menuOpen ? "0.35s" : "0s"}`,
-          }}
-        >
-          {NAV_LINKS.map(({ href, label }) => (
-            <Link
-              key={href}
-              href={href}
-              role="menuitem"
-              onClick={() => setMenuOpen(false)}
-              className={`text-[28px] font-black text-[#092040] px-6 py-2 rounded-full transition-transform motion-reduce:transform-none active:scale-95 ${
-                pathname === href ? "border-[2.5px] border-[#092040]" : ""
-              }`}
-            >
-              {label}
-            </Link>
-          ))}
+        <nav aria-label="メニュー" className="h-full flex items-center justify-center">
+          <ul className="flex flex-col items-center gap-10">
+            {NAV_LINKS.map(({ href, label }, i) => (
+              <li key={href} className="mobile-menu-item" style={{ "--i": i } as CSSProperties}>
+                <Link
+                  href={href}
+                  aria-current={pathname === href ? "page" : undefined}
+                  onClick={() => setMenuOpen(false)}
+                  className="mobile-menu-link block text-[28px] font-black text-[#092040] px-6 py-2 rounded-full border-[2.5px] border-transparent aria-[current=page]:border-[#092040]"
+                >
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </nav>
       </div>
     </>
