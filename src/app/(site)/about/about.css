@@ -963,7 +963,7 @@
   justify-self: start;
 }
 
-/* 開いた質問だけに出る手描き風の下線。開くと左から右へ描かれ、閉じるとふっと消える */
+/* 開いた質問だけに出る手描き風の下線。開くと左から右へ描かれ、閉じると右から左へ巻き戻る */
 .faq-scribble {
   position: absolute;
   left: -2px;
@@ -985,8 +985,8 @@
   stroke-dashoffset: 1;
   opacity: 0;
   transition:
-    opacity var(--dur-fast) var(--ease-exit),
-    stroke-dashoffset 0s linear var(--dur-fast);
+    stroke-dashoffset var(--dur-slow) var(--ease-enter-reverse),
+    opacity 0s linear var(--dur-slow);
 }
 
 .faq-item.is-open .faq-scribble path {
@@ -995,12 +995,12 @@
   transition: stroke-dashoffset var(--dur-slow) var(--ease-enter) 80ms, opacity 0s;
 }
 
-/* ＋ が回転して × になる。ナビのピルと同じ跳ね返りイージング */
+/* ＋ が回転して × になる。ナビのピルと同じ跳ね返りイージングで、閉じるときはそれを巻き戻す */
 .faq-plus {
   position: relative;
   width: clamp(20px, 2vw, 24px);
   height: clamp(20px, 2vw, 24px);
-  transition: transform var(--dur-slow) var(--ease-spring);
+  transition: transform var(--dur-slow) var(--ease-spring-reverse);
 }
 
 .faq-plus::before,
@@ -1026,6 +1026,7 @@
 
 .faq-item.is-open .faq-plus {
   transform: rotate(135deg);
+  transition-timing-function: var(--ease-spring);
 }
 
 .faq-body {
