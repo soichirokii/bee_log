@@ -345,7 +345,8 @@ export default function TopPageClient({ posts, popularTags }: { posts: Post[]; p
 
   return (
     <>
-      <Navbar />
+      {/* トップは ISR で作り直されるため、現在地をパスで判定させず明示する（Navbar の currentPath を参照） */}
+      <Navbar currentPath="/" />
       <Suspense fallback={<div className="min-h-screen bg-[#FFFFF0]" />}>
         <TopPageInner posts={posts} keyword={keyword} setKeyword={setKeyword} popularTags={popularTags} />
       </Suspense>

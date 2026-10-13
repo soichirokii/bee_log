@@ -46,11 +46,16 @@ function inertOthers(keep: Element[]): () => void {
 type Props = {
   // static: スクロールに追従しない（About のようにページ側で全画面演出をするページ用）
   variant?: "fixed" | "static";
+  // 現在地の表示（aria-current）に使うパス。ISR で作り直されるページは、作り直しのときの pathname が
+  // 実際の URL と食い違うことがあり（本番のトップで HOME が光らなかった）、React はハイドレーションで
+  // 属性の食い違いを直さないため、ページ側で分かっている自分のパスを渡す。省略時は usePathname()
+  currentPath?: string;
 };
 
-export default function Navbar({ variant = "fixed" }: Props) {
+export default function Navbar({ variant = "fixed", currentPath }: Props) {
   const isFixed = variant === "fixed";
   const pathname = usePathname();
+  const activePath = currentPath ?? pathname;
   const router = useRouter();
   const scrolled = useScrolled(80, isFixed);
   const [ready, setReady] = useState(false);
@@ -272,7 +277,7 @@ export default function Navbar({ variant = "fixed" }: Props) {
                 <li key={href}>
                   <Link
                     href={href}
-                    aria-current={pathname === href ? "page" : undefined}
+                    aria-current={activePath === href ? "page" : undefined}
                     className={`nav-pill block text-base ${pillPad}`}
                   >
                     {label}
@@ -400,7 +405,7 @@ export default function Navbar({ variant = "fixed" }: Props) {
               <li key={href} className="mobile-menu-item" style={{ "--i": i } as CSSProperties}>
                 <Link
                   href={href}
-                  aria-current={pathname === href ? "page" : undefined}
+                  aria-current={activePath === href ? "page" : undefined}
                   onClick={() => setMenuOpen(false)}
                   className="mobile-menu-link block text-[28px] font-black text-[#092040] px-6 py-2 rounded-full border-[2.5px] border-transparent aria-[current=page]:border-[#092040]"
                 >
