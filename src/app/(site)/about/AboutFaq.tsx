@@ -6,9 +6,14 @@ import { ABOUT_FAQ, type FaqItem } from "./faq";
 
 // 開閉の動きだけを付ける（スクロール演出なし: data-reveal を付けない）。
 // <details> はそのまま使うので、閉じていても答えの文章は HTML に残り、JS が動かなくても開閉できる。
-const OPEN_DURATION = 450;
-const CLOSE_DURATION = 320;
-const EASE_SMOOTH = "cubic-bezier(0.22, 1, 0.36, 1)";
+// 閉じるときは開く動きをそのまま逆再生する。速さとカーブは globals.css のトークン（--dur-slow / --ease-enter）を読む。
+function readMotionTokens() {
+  const style = getComputedStyle(document.documentElement);
+  return {
+    duration: parseFloat(style.getPropertyValue("--dur-slow")) || 450,
+    easing: style.getPropertyValue("--ease-enter").trim() || "ease-out",
+  };
+}
 
 function AboutFaqItem({ item, index }: { item: FaqItem; index: number }) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
@@ -35,21 +40,25 @@ function AboutFaqItem({ item, index }: { item: FaqItem; index: number }) {
       return;
     }
 
-    // 閉じている <details> の中身は、Chrome だと高さ 0 ではなく本来の高さを返すので、
-    // 閉じた状態から開くときは 0 から始める。動いている途中なら今の高さから逆向きに動かす。
-    const from = details.open ? body.getBoundingClientRect().height : 0;
-    animationRef.current?.cancel();
     setOpenState(opening);
-    if (opening) details.open = true;
 
-    const animation = body.animate(
-      [{ height: `${from}px` }, { height: `${opening ? body.scrollHeight : 0}px` }],
-      { duration: opening ? OPEN_DURATION : CLOSE_DURATION, easing: EASE_SMOOTH }
-    );
+    // 動いている途中ならその地点から巻き戻す（連打しても位置が飛ばない）
+    if (animationRef.current) {
+      animationRef.current.reverse();
+      return;
+    }
+
+    if (opening) details.open = true;
+    const { duration, easing } = readMotionTokens();
+    const animation = body.animate([{ height: "0px" }, { height: `${body.scrollHeight}px` }], {
+      duration,
+      easing,
+      direction: opening ? "normal" : "reverse",
+    });
     animationRef.current = animation;
     animation.onfinish = () => {
       animationRef.current = null;
-      if (!opening) details.open = false;
+      if (!openRef.current) details.open = false;
     };
   };
 

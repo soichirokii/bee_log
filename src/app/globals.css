@@ -11,6 +11,9 @@
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);  /* 入る: 速く出て静かに止まる */
   --ease-exit: cubic-bezier(0.55, 0, 0.75, 0.2); /* 出る: 静かに動き出して速く消える */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* ホバーの浮き・×への変形 */
+  /* 上の 2 本を時間反転したもの。開いた動きをそのまま巻き戻して閉じるときに使う */
+  --ease-enter-reverse: cubic-bezier(0.64, 0, 0.78, 0);
+  --ease-spring-reverse: cubic-bezier(0.36, 0, 0.66, -0.56);
 }
 
 /* 0 にすると transitionend が発火しないため 1ms にとどめる */
