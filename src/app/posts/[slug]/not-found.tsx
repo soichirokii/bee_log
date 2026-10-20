@@ -56,7 +56,7 @@ export default async function PostNotFound() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {openPosts.map((p) => (
-              <ActivityCard key={p.id} post={p} deadlineStyle="count" />
+              <ActivityCard key={p.id} post={p} />
             ))}
           </div>
         </section>

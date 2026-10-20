@@ -401,7 +401,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
               <span className="text-xs text-[#092040]/60 font-bold">タグ</span>
               <button onClick={() => { setSelectedTag(""); setPage(1); }}
                 aria-label={`タグ「${selectedTag}」の絞り込みを解除`}
-                className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown focus-visible:outline-2 focus-visible:outline-[#FCBC2A]">
+                className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown">
                 {selectedTag} <span aria-hidden="true">×</span>
               </button>
             </div>
@@ -413,28 +413,28 @@ function SearchInner({ posts, keyword, setKeyword }: {
               {selectedCategories.map((cat) => (
                 <button key={cat} onClick={() => toggleItem(selectedCategories, setSelectedCategories, cat)}
                   aria-label={`${cat}フィルターを解除`}
-                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown focus-visible:outline-2 focus-visible:outline-[#FCBC2A]">
+                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown">
                   {cat} <span aria-hidden="true">×</span>
                 </button>
               ))}
               {selectedGrades.map((g) => (
                 <button key={g} onClick={() => toggleItem(selectedGrades, setSelectedGrades, g)}
                   aria-label={`${g}フィルターを解除`}
-                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown focus-visible:outline-2 focus-visible:outline-[#FCBC2A]">
+                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown">
                   {g} <span aria-hidden="true">×</span>
                 </button>
               ))}
               {selectedFormats.map((f) => (
                 <button key={f} onClick={() => setSelectedFormats([])}
                   aria-label={`${f}フィルターを解除`}
-                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown focus-visible:outline-2 focus-visible:outline-[#FCBC2A]">
+                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown">
                   {f} <span aria-hidden="true">×</span>
                 </button>
               ))}
               {freeOnly && (
                 <button onClick={() => setFreeOnly(false)}
                   aria-label="無料のみフィルターを解除"
-                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown focus-visible:outline-2 focus-visible:outline-[#FCBC2A]">
+                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown">
                   無料のみ <span aria-hidden="true">×</span>
                 </button>
               )}
@@ -489,7 +489,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
               style={{ opacity: cardsVisible ? 1 : 0, transition: "opacity 0.18s ease" }}>
               {paginated.map((post, i) => (
                 <FadeInCard key={post.id} delay={i * 40}>
-                  <ActivityCard post={post} deadlineStyle="count" />
+                  <ActivityCard post={post} />
                 </FadeInCard>
               ))}
             </ul>

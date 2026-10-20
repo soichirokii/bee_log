@@ -34,7 +34,7 @@ export default function SearchField({ value, onChange, onSubmit, id, className =
         placeholder="活動名、スキル、主催者などで検索..."
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="flex-1 min-w-0 border-none text-sm text-[#092040] placeholder-[#092040]/50 bg-transparent"
+        className="flex-1 min-w-0 border-none text-base md:text-sm text-[#092040] placeholder-[#092040]/50 bg-transparent"
       />
       <button
         type="submit"

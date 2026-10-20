@@ -6,7 +6,7 @@ const isDev = process.env.NODE_ENV !== "production";
 
 const ContentSecurityPolicy = [
   "default-src 'self'",
-  // インラインスクリプト（SW登録）と Vercel Analytics、Turnstile（お問い合わせフォーム）を許可
+  // インラインスクリプト（Next.js がハイドレーション用に出力する）と Vercel Analytics、Turnstile（お問い合わせフォーム）を許可
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com https://challenges.cloudflare.com`,
   // Google Fonts のスタイル許可（インライン style は Next.js が生成）
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
@@ -32,6 +32,7 @@ const ContentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   eslint: {
     ignoreDuringBuilds: true,
   },

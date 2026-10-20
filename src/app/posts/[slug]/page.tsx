@@ -6,6 +6,7 @@ import Image from "next/image";
 import FallbackImage from "@/components/FallbackImage";
 import Link from "next/link";
 import MobileApplyButton from "@/app/components/MobileApplyButton";
+import LineInlineCta from "@/app/components/LineInlineCta";
 import ApplyActions from "@/app/components/ApplyActions";
 import DeadlineBlock from "@/app/components/DeadlineBlock";
 import TagChip from "@/app/components/TagChip";
@@ -628,6 +629,8 @@ export default async function PostDetailPage({
                 <dd><time dateTime={post.updatedAt}>{formatJstDate(post.updatedAt)}</time></dd>
               </div>
             </dl>
+
+            <LineInlineCta />
           </div>
 
           {/* 右：締切と応募の sticky 枠（PC のみ） */}
@@ -652,7 +655,7 @@ export default async function PostDetailPage({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {relatedPosts.map((p) => (
-              <ActivityCard key={p.id} post={p} deadlineStyle="count" />
+              <ActivityCard key={p.id} post={p} />
             ))}
           </div>
         </section>

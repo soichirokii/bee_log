@@ -16,110 +16,212 @@ import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { isFree } from "@/lib/fee";
 import { coverImageSrc } from "@/lib/cloudinary-url";
 
-function MobileSlider({ posts }: { posts: Post[] }) {
-  const router = useRouter();
-  const [index, setIndex] = useState(0);
-  const [animating, setAnimating] = useState(false);
-  const featured = posts.slice(0, 5);
+// 自動送りの間隔と、スマホ版スライドのフェード時間（--dur-base と同じ 280ms）
+const AUTO_ADVANCE_MS = 4000;
+const SLIDE_FADE_MS = 280;
 
-  const goTo = (next: number) => {
-    if (animating) return;
-    setAnimating(true);
-    setTimeout(() => { setIndex(next); setAnimating(false); }, 300);
-  };
+// 写真の上に置くボタン（すりガラス）
+const GLASS_BUTTON_CLASS =
+  "flex items-center justify-center rounded-full bg-[#092040]/20 text-[#FFFFF0] border border-[#FFFFF0]/60 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,240,0.55),inset_0_-1px_0_rgba(255,255,240,0.15),0_4px_16px_rgba(9,32,64,0.18)] hover:bg-[#092040]/30 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none";
+
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return reduced;
+}
+
+// カルーセルの自動送り（WCAG 2.2.2 対応）。
+//   - 一時停止ボタンで止められる
+//   - マウスが乗っている間・キーボードのフォーカスが中にある間は止まる
+//   - 「視差効果を減らす」設定では最初から動かさない
+// index が変わるたびに待ち時間を数え直すので、手で送った直後にすぐ次へ進むことはない。
+function useAutoAdvance({ count, index, onAdvance }: { count: number; index: number; onAdvance: () => void }) {
+  const reducedMotion = usePrefersReducedMotion();
+  const [userPaused, setUserPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const advanceRef = useRef(onAdvance);
+  useEffect(() => {
+    advanceRef.current = onAdvance;
+  });
+
+  const canAutoplay = count > 1 && !reducedMotion;
+  const playing = canAutoplay && !userPaused && !hovered && !focused;
 
   useEffect(() => {
-    if (featured.length === 0) return;
-    const timer = setInterval(() => {
-      goTo((index + 1) % featured.length);
-    }, 4000);
-    return () => clearInterval(timer);
-  }, [index, featured.length]);
+    if (!playing) return;
+    const timer = setTimeout(() => advanceRef.current(), AUTO_ADVANCE_MS);
+    return () => clearTimeout(timer);
+  }, [playing, index]);
 
-  if (featured.length === 0) return null;
+  const regionProps = {
+    onPointerEnter: (e: React.PointerEvent) => { if (e.pointerType === "mouse") setHovered(true); },
+    onPointerLeave: (e: React.PointerEvent) => { if (e.pointerType === "mouse") setHovered(false); },
+    // マウスのクリックで付いたフォーカスでは止めない（離れたあとも止まり続けてしまうため）
+    onFocus: (e: React.FocusEvent) => { if (e.target.matches(":focus-visible")) setFocused(true); },
+    onBlur: (e: React.FocusEvent<HTMLElement>) => {
+      if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+    },
+  };
+
+  return {
+    reducedMotion,
+    canAutoplay,
+    playing,
+    userPaused,
+    togglePaused: () => setUserPaused((paused) => !paused),
+    regionProps,
+  };
+}
+
+function AutoplayToggle({ paused, onToggle, className }: { paused: boolean; onToggle: () => void; className: string }) {
+  return (
+    <button type="button" onClick={onToggle} aria-label={paused ? "自動再生を開始" : "自動再生を停止"} className={className}>
+      {paused ? (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>
+      ) : (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1" /><rect x="14" y="4.5" width="4" height="15" rx="1" /></svg>
+      )}
+    </button>
+  );
+}
+
+function ChevronIcon({ direction, size }: { direction: "prev" | "next"; size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points={direction === "prev" ? "15 6 9 12 15 18" : "9 6 15 12 9 18"} />
+    </svg>
+  );
+}
+
+function MobileSlider({ posts }: { posts: Post[] }) {
+  const [index, setIndex] = useState(0);
+  const [animating, setAnimating] = useState(false);
+  const fadeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const featured = posts.slice(0, 5);
+  const count = featured.length;
+
+  const auto = useAutoAdvance({ count, index, onAdvance: () => goTo((index + 1) % count) });
+
+  const goTo = (next: number) => {
+    if (animating || next === index) return;
+    if (auto.reducedMotion) {
+      setIndex(next);
+      return;
+    }
+    setAnimating(true);
+    fadeTimer.current = setTimeout(() => { setIndex(next); setAnimating(false); }, SLIDE_FADE_MS);
+  };
+
+  useEffect(() => () => {
+    if (fadeTimer.current) clearTimeout(fadeTimer.current);
+  }, []);
+
+  if (count === 0) return null;
   const current = featured[index];
 
   return (
-    <div className="relative">
-      <div className="overflow-hidden" onClick={() => router.push(`/posts/${current.slug}`)}>
-        <div className={`relative w-full aspect-video transition-opacity duration-300 ${animating ? "opacity-0" : "opacity-100"}`}>
-          {current.imageUrl ? <FallbackImage src={coverImageSrc(current.imageUrl, current.id)} alt={current.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" /> : <div className="w-full h-full bg-gradient-to-br from-[#FCBC2A] to-[#092040]" />}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-          <div className="absolute top-[2vw] left-[2vw] flex gap-[1.5vw]">
-            {current.isFeatured && <span className="bg-white text-[#092040] text-[2.5vw] font-bold px-[2.5vw] py-[1vw] rounded-full">おすすめ</span>}
-            {isFree(current.fee) && <span className="bg-[#4ADE80] text-white text-[2.5vw] font-bold px-[2.5vw] py-[1vw] rounded-full">無料</span>}
-          </div>
-          <div className="absolute bottom-[3vw] left-[3vw] right-[3vw]">
-            <p className="text-white text-[4vw] font-black leading-tight drop-shadow line-clamp-2">{current.title}</p>
-            {current.organizer && <p className="text-white/70 text-[3vw] mt-[1vw]">{current.organizer}</p>}
-          </div>
-          {featured.length > 1 && (
-            <>
-              <button onClick={(e) => { e.stopPropagation(); goTo((index - 1 + featured.length) % featured.length); }} aria-label="前のスライド" className="absolute left-[2vw] top-[calc(50%-18px)] h-9 w-9 flex items-center justify-center rounded-full bg-[#092040]/20 text-[#FFFFF0] border border-[#FFFFF0]/60 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,240,0.55),inset_0_-1px_0_rgba(255,255,240,0.15),0_4px_16px_rgba(9,32,64,0.18)] hover:bg-[#092040]/30 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none transition-[transform,background-color] duration-200">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 6 9 12 15 18" /></svg>
-              </button>
-              <button onClick={(e) => { e.stopPropagation(); goTo((index + 1) % featured.length); }} aria-label="次のスライド" className="absolute right-[2vw] top-[calc(50%-18px)] h-9 w-9 flex items-center justify-center rounded-full bg-[#092040]/20 text-[#FFFFF0] border border-[#FFFFF0]/60 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,240,0.55),inset_0_-1px_0_rgba(255,255,240,0.15),0_4px_16px_rgba(9,32,64,0.18)] hover:bg-[#092040]/30 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none transition-[transform,background-color] duration-200">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
-              </button>
-            </>
+    <div role="region" aria-roledescription="カルーセル" aria-label="おすすめの活動" {...auto.regionProps}>
+      <div className="relative w-full aspect-video overflow-hidden">
+        <div aria-live={auto.playing ? "off" : "polite"} className={`absolute inset-0 transition-opacity duration-base ${animating ? "opacity-0" : "opacity-100"}`}>
+          <Link href={`/posts/${current.slug}`} className="absolute inset-0 block focus-visible:outline-offset-[-4px]">
+            {current.imageUrl ? <FallbackImage src={coverImageSrc(current.imageUrl, current.id)} alt={current.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" /> : <div className="w-full h-full bg-gradient-to-br from-[#FCBC2A] to-[#092040]" />}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+            <div className="absolute top-[2vw] left-[2vw] flex gap-[1.5vw]">
+              {current.isFeatured && <span className="bg-white text-[#092040] text-[2.5vw] font-bold px-[2.5vw] py-[1vw] rounded-full">おすすめ</span>}
+              {isFree(current.fee) && <span className="bg-[#4ADE80] text-white text-[2.5vw] font-bold px-[2.5vw] py-[1vw] rounded-full">無料</span>}
+            </div>
+            <div className="absolute bottom-[3vw] left-[3vw] right-[3vw]">
+              <p className="text-white text-[4vw] font-black leading-tight drop-shadow line-clamp-2">{current.title}</p>
+              {current.organizer && <p className="text-white/70 text-[3vw] mt-[1vw]">{current.organizer}</p>}
+            </div>
+          </Link>
+        </div>
+        {count > 1 && (
+          <>
+            <button type="button" onClick={() => goTo((index - 1 + count) % count)} aria-label="前のスライド" className={`absolute left-[2vw] top-[calc(50%-18px)] h-9 w-9 transition-[transform,background-color] duration-base ${GLASS_BUTTON_CLASS}`}>
+              <ChevronIcon direction="prev" size={16} />
+            </button>
+            <button type="button" onClick={() => goTo((index + 1) % count)} aria-label="次のスライド" className={`absolute right-[2vw] top-[calc(50%-18px)] h-9 w-9 transition-[transform,background-color] duration-base ${GLASS_BUTTON_CLASS}`}>
+              <ChevronIcon direction="next" size={16} />
+            </button>
+          </>
+        )}
+      </div>
+      {count > 1 && (
+        <div className="flex justify-center items-center mt-[1.5vw]">
+          {/* 見た目の点は小さいまま、押せる範囲を 24px 角にする（WCAG 2.5.8） */}
+          {featured.map((post, i) => (
+            <button key={post.id} type="button" onClick={() => goTo(i)} aria-label={`${i + 1}枚目を表示`} aria-current={i === index ? "true" : undefined} className="h-6 min-w-6 flex items-center justify-center">
+              <span className={`block rounded-full transition-all duration-base ${i === index ? "bg-[#092040] w-[4vw] h-[2vw]" : "bg-[#092040]/30 w-[2vw] h-[2vw]"}`} />
+            </button>
+          ))}
+          {auto.canAutoplay && (
+            <AutoplayToggle paused={auto.userPaused} onToggle={auto.togglePaused} className="ml-1 h-6 w-6 flex items-center justify-center rounded-full text-[#092040]" />
           )}
         </div>
-      </div>
-      <div className="flex justify-center gap-[2vw] mt-[3vw]">
-        {featured.map((_, i) => (
-          <button key={i} onClick={() => goTo(i)} className={`rounded-full transition-all duration-300 ${i === index ? "bg-[#092040] w-[4vw] h-[2vw]" : "bg-[#092040]/30 w-[2vw] h-[2vw]"}`} />
-        ))}
-      </div>
+      )}
     </div>
   );
 }
 
 function HeroSlider({ posts }: { posts: Post[] }) {
   const [index, setIndex] = useState(0);
-  const router = useRouter();
   const featured = posts.filter((p) => p.isFeatured);
+  const count = featured.length;
+  const auto = useAutoAdvance({ count, index, onAdvance: () => setIndex((i) => (i + 1) % count) });
 
-  useEffect(() => {
-    if (featured.length === 0) return;
-    const timer = setInterval(() => {
-      setIndex((i) => (i + 1) % featured.length);
-    }, 4000);
-    return () => clearInterval(timer);
-  }, [featured.length]);
-
-  if (featured.length === 0) return <div className="w-full aspect-video bg-gray-100" />;
+  if (count === 0) return <div className="w-full aspect-video bg-gray-100" />;
   const current = featured[index];
   const categoryLabel = categoryToEnglishLabel(current.category);
 
   return (
-    <div className="group relative w-full aspect-video overflow-hidden cursor-pointer"
-      onClick={() => router.push(`/posts/${current.slug}`)}>
-      {current.imageUrl ? <FallbackImage src={coverImageSrc(current.imageUrl, current.id)} alt={current.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" /> : <div className="w-full h-full bg-gray-100" />}
-      {/* テキスト可読性のためのボトムグラデ（写真は極力そのまま、下だけ軽く暗く。紺のかぶせは廃止） */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
+    <div role="region" aria-roledescription="カルーセル" aria-label="おすすめの活動" className="group relative w-full aspect-video overflow-hidden" {...auto.regionProps}>
+      <div aria-live={auto.playing ? "off" : "polite"}>
+        <Link href={`/posts/${current.slug}`} className="absolute inset-0 block focus-visible:outline-offset-[-4px]">
+          {current.imageUrl ? <FallbackImage src={coverImageSrc(current.imageUrl, current.id)} alt={current.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" /> : <div className="w-full h-full bg-gray-100" />}
+          {/* テキスト可読性のためのボトムグラデ（写真は極力そのまま、下だけ軽く暗く。紺のかぶせは廃止） */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
 
-      {/* スライドインジケーター（左上）：honey=アクティブ / cream35%=非アクティブ */}
-      {featured.length > 1 && (
-        <div className="absolute top-4 left-4 z-20 flex gap-1.5">
-          {featured.map((_, i) => (
-            <button key={i} onClick={(e) => { e.stopPropagation(); setIndex(i); }}
+          {/* テキスト情報（左下）：カテゴリ英字 / タイトル / CTA */}
+          <div className="absolute left-4 bottom-4 right-16 flex flex-col items-start gap-2">
+            {categoryLabel && (
+              <span className="text-[#FCBC2A] text-xs font-bold uppercase tracking-[0.2em]">{categoryLabel}</span>
+            )}
+            <p className="text-[#FFFFF0] text-2xl font-medium leading-tight line-clamp-2">{current.title}</p>
+            <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#FCBC2A] text-[#092040] font-bold text-sm px-4 py-2">
+              詳細を見る
+              <span aria-hidden="true">→</span>
+            </span>
+          </div>
+        </Link>
+      </div>
+
+      {/* スライドインジケーター（左上）：honey=アクティブ / cream35%=非アクティブ。
+          見た目は 3px の線のまま、押せる範囲を縦 24px にする（WCAG 2.5.8） */}
+      {count > 1 && (
+        <div className="absolute top-3 left-4 z-20 flex gap-1.5">
+          {featured.map((post, i) => (
+            <button key={post.id} type="button" onClick={() => setIndex(i)}
               aria-label={`${i + 1}枚目を表示`}
-              className={`h-[3px] w-5 rounded-full transition-colors ${i === index ? "bg-[#FCBC2A]" : "bg-[#FFFFF0]/35"}`} />
+              aria-current={i === index ? "true" : undefined}
+              className="h-6 w-5 flex items-center">
+              <span className={`block h-[3px] w-full rounded-full transition-colors duration-fast ${i === index ? "bg-[#FCBC2A]" : "bg-[#FFFFF0]/35"}`} />
+            </button>
           ))}
         </div>
       )}
 
-      {/* テキスト情報（左下）：カテゴリ英字 / タイトル / CTA */}
-      <div className="absolute left-4 bottom-4 right-16 z-20 flex flex-col items-start gap-2">
-        {categoryLabel && (
-          <span className="text-[#FCBC2A] text-xs font-bold uppercase tracking-[0.2em]">{categoryLabel}</span>
-        )}
-        <p className="text-[#FFFFF0] text-2xl font-medium leading-tight line-clamp-2">{current.title}</p>
-        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#FCBC2A] text-[#092040] font-bold text-sm px-4 py-2">
-          詳細を見る
-          <span aria-hidden="true">→</span>
-        </span>
-      </div>
+      {auto.canAutoplay && (
+        <AutoplayToggle paused={auto.userPaused} onToggle={auto.togglePaused}
+          className={`absolute top-3 right-3 z-20 h-11 w-11 transition-[transform,background-color] duration-base ${GLASS_BUTTON_CLASS}`} />
+      )}
 
       {/* スクロール誘導：縦書きSCROLL＋縦ライン、honeyの線分が上から下へ流れ落ちる（右下・重なりなし） */}
       <div className="pointer-events-none absolute right-4 bottom-4 z-20 flex flex-col items-center gap-1.5">
@@ -130,17 +232,17 @@ function HeroSlider({ posts }: { posts: Post[] }) {
       </div>
 
       {/* 矢印（右/左・ホバー時表示）：すりガラス（背景ぼかし＋薄い紺）＋アイボリーの細枠と上端のハイライト */}
-      {featured.length > 1 && (
+      {count > 1 && (
         <>
-          <button onClick={(e) => { e.stopPropagation(); setIndex((i) => (i - 1 + featured.length) % featured.length); }}
+          <button type="button" onClick={() => setIndex((i) => (i - 1 + count) % count)}
             aria-label="前のスライド"
-            className="absolute left-3 top-[calc(50%-22px)] z-20 h-11 w-11 flex items-center justify-center rounded-full bg-[#092040]/20 text-[#FFFFF0] border border-[#FFFFF0]/60 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,240,0.55),inset_0_-1px_0_rgba(255,255,240,0.15),0_4px_16px_rgba(9,32,64,0.18)] hover:bg-[#092040]/30 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none opacity-0 transition-[opacity,transform,background-color] duration-200 group-hover:opacity-100 focus-visible:opacity-100">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 6 9 12 15 18" /></svg>
+            className={`absolute left-3 top-[calc(50%-22px)] z-20 h-11 w-11 opacity-0 transition-[opacity,transform,background-color] duration-base group-hover:opacity-100 focus-visible:opacity-100 ${GLASS_BUTTON_CLASS}`}>
+            <ChevronIcon direction="prev" size={18} />
           </button>
-          <button onClick={(e) => { e.stopPropagation(); setIndex((i) => (i + 1) % featured.length); }}
+          <button type="button" onClick={() => setIndex((i) => (i + 1) % count)}
             aria-label="次のスライド"
-            className="absolute right-3 top-[calc(50%-22px)] z-20 h-11 w-11 flex items-center justify-center rounded-full bg-[#092040]/20 text-[#FFFFF0] border border-[#FFFFF0]/60 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,240,0.55),inset_0_-1px_0_rgba(255,255,240,0.15),0_4px_16px_rgba(9,32,64,0.18)] hover:bg-[#092040]/30 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none opacity-0 transition-[opacity,transform,background-color] duration-200 group-hover:opacity-100 focus-visible:opacity-100">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
+            className={`absolute right-3 top-[calc(50%-22px)] z-20 h-11 w-11 opacity-0 transition-[opacity,transform,background-color] duration-base group-hover:opacity-100 focus-visible:opacity-100 ${GLASS_BUTTON_CLASS}`}>
+            <ChevronIcon direction="next" size={18} />
           </button>
         </>
       )}
@@ -180,21 +282,24 @@ function ScrollHint({ children }: { children: React.ReactNode }) {
     const handleScroll = () => { if (rafRef.current === null) stoppedRef.current = true; };
     el.addEventListener("scroll", handleScroll, { passive: true });
 
+    // 横にスクロールできることを一度だけ見せる。くり返すと5秒を超えて動き続け、
+    // 止める手段のない動き（WCAG 2.2.2）になるため。動きを減らす設定では見せない。
+    let pause: ReturnType<typeof setTimeout> | undefined;
     const animate = async () => {
       if (stoppedRef.current) return;
       await smoothScroll(0, 80, 800);
       if (stoppedRef.current) return;
-      await new Promise(r => setTimeout(r, 300));
+      await new Promise((r) => { pause = setTimeout(r, 300); });
       if (stoppedRef.current) return;
       await smoothScroll(80, 0, 800);
-      if (stoppedRef.current) return;
       rafRef.current = null;
-      setTimeout(animate, 1000);
     };
 
-    const first = setTimeout(() => { rafRef.current = null; animate(); }, 1000);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const first = reducedMotion ? undefined : setTimeout(() => { rafRef.current = null; animate(); }, 1000);
     return () => {
       clearTimeout(first);
+      clearTimeout(pause);
       stoppedRef.current = true;
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       el.removeEventListener("scroll", handleScroll);
