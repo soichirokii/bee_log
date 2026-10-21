@@ -313,6 +313,21 @@ function ScrollHint({ children }: { children: React.ReactNode }) {
   );
 }
 
+// トップの h1。英語のキャッチコピーを主役に、何のサイトかを日本語で添えて1つの見出しにする。
+// モバイルと PC で別々に置くと h1 が2つになるので、1つを両方で使う（スマホは英語を2行に折る）
+function HeroHeading() {
+  return (
+    <h1 className="text-[#092040] text-center px-[5vw] pt-[6vw] pb-[4vw] md:px-16 md:pt-12 md:pb-8">
+      <span className="block text-[8vw] md:text-5xl font-black leading-tight">
+        Unlock Your <br className="md:hidden" />Potential
+      </span>
+      {/* 見出しの文字列として読んだときに英語と日本語がつながらないよう、区切りの空白を入れる */}
+      {" "}
+      <span className="block text-[4vw] md:text-xl font-bold mt-[2vw] md:mt-3">10代のための探究メディア</span>
+    </h1>
+  );
+}
+
 function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
   posts: Post[];
   keyword: string;
@@ -333,14 +348,10 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
 
   return (
     <div className="min-h-screen bg-[#FFFFF0]">
+      <HeroHeading />
 
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
-        <div className="pt-[6vw] pb-[4vw]">
-          <p className="text-[#092040] text-[8vw] font-black leading-tight text-center w-full">
-            Unlock Your<br />Potential
-          </p>
-        </div>
         <SearchField
           id="search-box"
           className="mb-[5vw]"
@@ -366,8 +377,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
 
       {/* PC */}
       <div className="hidden md:block">
-        <div className="bg-[#FFFFF0] px-16 pt-12 pb-10 border-b border-gray-100">
-          <p className="text-[#092040] text-5xl font-black text-center mb-8">Unlock Your Potential</p>
+        <div className="bg-[#FFFFF0] px-16 pb-10 border-b border-gray-100">
           <div className="max-w-3xl mx-auto">
             <HeroSlider posts={posts} />
           </div>
