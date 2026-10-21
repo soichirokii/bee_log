@@ -1,0 +1,62 @@
+import type { Post } from "@/types/notion";
+import { CATEGORY_NAMES } from "@/constants/categories";
+import { BASE_URL } from "@/constants/site";
+import { formatJstDate } from "@/lib/date";
+
+// 検索結果に出す文言（title・description・見出し）と構造化データの組み立てを1か所にまとめる。
+// サーバー（metadata・JSON-LD）とクライアント（/search の見出し）の両方から使う。
+
+export const SITE_TITLE = "BEE log｜中高生・高校生の課外活動・コンテスト情報";
+
+/** 検索結果の説明文の目安（日本語で120字前後を超えると切れて表示される） */
+const META_DESCRIPTION_MAX = 120;
+
+/** 概要文を検索結果用の説明文にする。長ければ120字以内の最後の文で切り、文がなければ省略記号を付ける */
+export function toMetaDescription(text: string): string {
+  const oneLine = text.replace(/\s+/g, " ").trim();
+  if (oneLine.length <= META_DESCRIPTION_MAX) return oneLine;
+  const head = oneLine.slice(0, META_DESCRIPTION_MAX);
+  const lastStop = Math.max(head.lastIndexOf("。"), head.lastIndexOf("！"), head.lastIndexOf("？"));
+  return lastStop > 0 ? head.slice(0, lastStop + 1) : `${head.slice(0, META_DESCRIPTION_MAX - 1)}…`;
+}
+
+/** 記事の title。締切前は締切日を、締切後（毎年開催で残している記事）は次回情報であることを添える */
+export function postTitle(post: Post, isClosed: boolean): string {
+  if (isClosed) return `${post.title}｜受付終了・次回情報`;
+  return post.deadline ? `${post.title}｜${formatJstDate(post.deadline)}締切・応募方法` : post.title;
+}
+
+// ── /search のカテゴリ一覧 ──
+// カテゴリ個別ページは作らない方針なので、/search?category=〇〇 をそのカテゴリの一覧として検索結果に出す。
+// カテゴリ1つだけの絞り込みに限り、それ以外（キーワード・複数条件・ページ送り）は無数に組み合わせができるので出さない。
+
+export function isListingCategory(category: string): boolean {
+  return CATEGORY_NAMES.includes(category);
+}
+
+export function categoryListingHeading(category: string | null): string {
+  return category ? `${category}の募集一覧` : "課外活動を探す";
+}
+
+export function categoryListingDescription(category: string): string {
+  return `中高生・高校生が今応募できる${category}を、締切が近い順にまとめています。対象学年・オンラインかどうか・参加費もひと目でわかります。`;
+}
+
+export function categoryListingPath(category: string): string {
+  return `/search?category=${encodeURIComponent(category)}`;
+}
+
+/** 活動一覧の ItemList（トップ・/search）。並び順は画面と同じにする */
+export function activityItemListJsonLd(posts: Post[], name: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name,
+    itemListElement: posts.map((post, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      url: `${BASE_URL}/posts/${post.slug}`,
+      name: post.title,
+    })),
+  };
+}

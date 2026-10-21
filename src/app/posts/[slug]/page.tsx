@@ -25,6 +25,7 @@ import { parseSchedule, ScheduleStep } from "@/lib/schedule";
 import { toCloudinaryUrl, coverImageSrc, CARD_TRANSFORM, DETAIL_IMAGE_FULL_TRANSFORM } from "@/lib/cloudinary-url";
 import { isFree } from "@/lib/fee";
 import { safeJsonLd } from "@/lib/json-ld";
+import { postTitle, toMetaDescription } from "@/lib/seo";
 
 export const revalidate = 1800;
 
@@ -102,27 +103,28 @@ export async function generateMetadata(props: {
       post.imageUrl?.includes("res.cloudinary.com")
         ? toCloudinaryUrl(post.imageUrl, OGP_TRANSFORM)
         : `${BASE_URL}/ogp.png`;
-    // 締切後も残す記事は、次回を探して来た人にも合うよう「受付終了・次回情報」と付ける
-    const title = getDeadlineStatus(post.deadline).kind === "closed"
-      ? `${post.title}｜受付終了・次回情報`
-      : post.title;
+    // 検索結果には締切日や次回情報を添えた title と、概要を120字に収めた説明文を出す。
+    // SNS のカードは画像が主役なので、title は活動名のままにする
+    const title = postTitle(post, getDeadlineStatus(post.deadline).kind === "closed");
+    const description = toMetaDescription(post.summary);
+    const postUrl = `${BASE_URL}/posts/${post.slug}`;
     return {
       title,
-      description: post.summary,
+      description,
       alternates: {
-        canonical: `${BASE_URL}/posts/${post.slug}`,
+        canonical: postUrl,
       },
       openGraph: {
         type: "article",
-        url: `${BASE_URL}/posts/${slug}`,
+        url: postUrl,
         title: post.title,
-        description: post.summary,
+        description,
         images: [{ url: ogImage, width: 1200, height: 630, alt: post.title }],
       },
       twitter: {
         card: "summary_large_image",
         title: post.title,
-        description: post.summary,
+        description,
         images: [{ url: ogImage, width: 1200, height: 630, alt: post.title }],
       },
     };
@@ -410,9 +412,11 @@ export default async function PostDetailPage({
     image: imageUrl,
     datePublished: post.createdAt,
     dateModified: post.updatedAt,
-    author: { "@type": "Organization", name: post.organizer || "BEE log" },
-    publisher: { "@type": "Organization", name: "BEE log", url: BASE_URL },
+    // 記事を書いたのは BEE log。主催者は Event の organizer で表す
+    author: { "@type": "Organization", name: "BEE log", url: BASE_URL },
+    publisher: { "@type": "Organization", name: "BEE log", url: BASE_URL, logo: { "@type": "ImageObject", url: `${BASE_URL}/ogp.png` } },
     url: postUrl,
+    mainEntityOfPage: postUrl,
   };
 
   const eventLocation = getEventLocation(post.region, applyUrl, postUrl);
