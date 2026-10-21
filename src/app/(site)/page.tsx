@@ -27,7 +27,7 @@ export default async function Home() {
         dangerouslySetInnerHTML={{ __html: safeJsonLd(activityItemListJsonLd(posts, "募集中の課外活動")) }}
       />
       <p className="sr-only">
-        BEE logは、10代向けにコンテスト、インターン、留学、探求活動、イベントなどの挑戦機会を紹介するメディアです。
+        BEE logは、10代向けにコンテスト、インターン、留学、探究活動、イベントなどの挑戦機会を紹介するメディアです。
       </p>
 
       <Suspense fallback={<div className="min-h-screen bg-[#FFFFF0]" />}>
