@@ -1,4 +1,4 @@
-import { getPostWithContentBySlug, getPostBySlug, getAllPublishedSlugs, getPublishedPosts } from "@/lib/notion";
+import { getPostWithContentBySlug, getPostBySlug, getAllPublishedSlugs, getPublishedPosts, getLatestSuccessor } from "@/lib/notion";
 import { Post, PostWithContent, NotionBlock, RichText } from "@/types/notion";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -7,6 +7,7 @@ import FallbackImage from "@/components/FallbackImage";
 import Link from "next/link";
 import MobileApplyButton from "@/app/components/MobileApplyButton";
 import LineInlineCta from "@/app/components/LineInlineCta";
+import ClosedNotice from "@/app/components/ClosedNotice";
 import ApplyActions from "@/app/components/ApplyActions";
 import DeadlineBlock from "@/app/components/DeadlineBlock";
 import TagChip from "@/app/components/TagChip";
@@ -101,8 +102,12 @@ export async function generateMetadata(props: {
       post.imageUrl?.includes("res.cloudinary.com")
         ? toCloudinaryUrl(post.imageUrl, OGP_TRANSFORM)
         : `${BASE_URL}/ogp.png`;
+    // 締切後も残す記事は、次回を探して来た人にも合うよう「受付終了・次回情報」と付ける
+    const title = getDeadlineStatus(post.deadline).kind === "closed"
+      ? `${post.title}｜受付終了・次回情報`
+      : post.title;
     return {
-      title: post.title,
+      title,
       description: post.summary,
       alternates: {
         canonical: `${BASE_URL}/posts/${post.slug}`,
@@ -358,6 +363,9 @@ export default async function PostDetailPage({
   const post = await getPostWithContentBySlug(slug);
   if (!post) notFound();
   if (slug !== post.slug) permanentRedirect(`/posts/${post.slug}`);
+  // 次の年度の記事が公開されたら、旧年度のURLから 308 で転送して評価を引き継ぐ
+  const successor = await getLatestSuccessor(post);
+  if (successor) permanentRedirect(`/posts/${successor.slug}`);
 
   const allPosts = await getPublishedPosts();
   const relatedPosts = getRelatedPosts(allPosts, post);
@@ -545,6 +553,9 @@ export default async function PostDetailPage({
 
           {/* 左：本文 */}
           <div className="flex-1 min-w-0">
+            {/* 締切後も残している記事（毎年開催）は、前回の情報であることと次回への導線を先に出す */}
+            {isClosed && <ClosedNotice deadline={post.deadline} recruitSeason={post.recruitSeason} />}
+
             {/* モバイルのみ：締切ブロック（PC は右の sticky 枠に出す） */}
             <div className="md:hidden border-2 border-[#092040] rounded-2xl p-4 mb-6">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
@@ -630,7 +641,8 @@ export default async function PostDetailPage({
               </div>
             </dl>
 
-            <LineInlineCta />
+            {/* 締切後は上の案内に LINE ボタンがあるので重ねない */}
+            {!isClosed && <LineInlineCta />}
           </div>
 
           {/* 右：締切と応募の sticky 枠（PC のみ） */}

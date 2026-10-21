@@ -4,7 +4,11 @@ import { BASE_URL } from "@/constants/site";
 export default async function sitemap() {
   const posts = await getAllPublishedPosts();
 
-  const postUrls = posts.map((post) => ({
+  // 次の年度の記事が公開済みの記事は、そちらへ転送されるので載せない
+  const publishedIds = new Set(posts.map((post) => post.id));
+  const postUrls = posts
+    .filter((post) => !(post.nextPostId && publishedIds.has(post.nextPostId)))
+    .map((post) => ({
     url: `${BASE_URL}/posts/${post.slug}`,
     lastModified: new Date(post.updatedAt),
     changeFrequency: "weekly" as const,
