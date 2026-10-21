@@ -6,7 +6,7 @@ import { formatJstDate } from "@/lib/date";
 // 検索結果に出す文言（title・description・見出し）と構造化データの組み立てを1か所にまとめる。
 // サーバー（metadata・JSON-LD）とクライアント（/search の見出し）の両方から使う。
 
-export const SITE_TITLE = "BEE log｜中高生・高校生の課外活動・コンテスト情報";
+export const SITE_TITLE = "BEE log | 10代のための探究メディア";
 
 /** 検索結果の説明文の目安（日本語で120字前後を超えると切れて表示される） */
 const META_DESCRIPTION_MAX = 120;
@@ -39,7 +39,7 @@ export function categoryListingHeading(category: string | null): string {
 }
 
 export function categoryListingDescription(category: string): string {
-  return `中高生・高校生が今応募できる${category}を、締切が近い順にまとめています。対象学年・オンラインかどうか・参加費もひと目でわかります。`;
+  return `10代が今応募できる${category}を、締切が近い順にまとめています。対象学年・オンラインかどうか・参加費もひと目でわかります。`;
 }
 
 export function categoryListingPath(category: string): string {

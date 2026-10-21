@@ -32,14 +32,14 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
     const posts = await getPublishedPosts().catch((): Post[] => []);
     const isEmpty = !posts.some((p) => p.category === category);
     return {
-      title: `中高生・高校生向け${categoryListingHeading(category)}`,
+      title: `10代向け${categoryListingHeading(category)}`,
       description: categoryListingDescription(category),
       alternates: { canonical: categoryListingPath(category) },
       ...(isEmpty ? { robots: { index: false, follow: true } } : {}),
     };
   }
   return {
-    title: "中高生・高校生の課外活動を探す",
+    title: "10代の課外活動を探す",
     description:
       "コンテスト、インターン、留学、イベントなど、10代向けの課外活動をカテゴリ・締切・対象学年から探せます。今応募できる活動だけを載せています。",
     alternates: { canonical: "/search" },
