@@ -356,6 +356,35 @@ function getRelatedPosts(allPosts: Post[], current: PostWithContent, count = 3):
   return [...scored, ...fallback].slice(0, count);
 }
 
+// 締切が近い活動（カテゴリを問わず、締切前のものを締切順に）。関連する活動と重ならないようにし、
+// 記事から記事への入口を増やす。締切日のない活動は「近い」とは言えないので入れない
+function getDeadlineSoonPosts(allPosts: Post[], excludeIds: Set<string>, count = 3): Post[] {
+  return allPosts
+    .filter((p) => !excludeIds.has(p.id) && p.deadline && getDeadlineStatus(p.deadline).kind !== "closed")
+    .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
+    .slice(0, count);
+}
+
+// 記事下の活動カード欄（関連する活動・締切が近い活動で共通）
+function PostCardSection({ title, href, posts }: { title: string; href: string; posts: Post[] }) {
+  if (posts.length === 0) return null;
+  return (
+    <section className="px-[5vw] md:px-16 py-8">
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="font-black text-xl text-[#092040]">{title}</h2>
+        <div className="hidden md:block">
+          <ViewMoreButton href={href} />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {posts.map((p) => (
+          <ActivityCard key={p.id} post={p} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default async function PostDetailPage({
   params,
 }: {
@@ -371,6 +400,7 @@ export default async function PostDetailPage({
 
   const allPosts = await getPublishedPosts();
   const relatedPosts = getRelatedPosts(allPosts, post);
+  const deadlineSoonPosts = getDeadlineSoonPosts(allPosts, new Set([post.id, ...relatedPosts.map((p) => p.id)]));
 
   // 締切当日（daysLeft = 0）までは応募可能、翌日以降（負の値）で締切済み。JST基準。
   const deadlineStatus = getDeadlineStatus(post.deadline);
@@ -660,22 +690,9 @@ export default async function PostDetailPage({
         </div>
       </div>
 
-      {/* 関連する活動（探すページと同じカード） */}
-      {relatedPosts.length > 0 && (
-        <section className="px-[5vw] md:px-16 py-8">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="font-black text-xl text-[#092040]">関連する活動</h2>
-            <div className="hidden md:block">
-              <ViewMoreButton href={post.category ? categoryHref : "/search"} />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {relatedPosts.map((p) => (
-              <ActivityCard key={p.id} post={p} />
-            ))}
-          </div>
-        </section>
-      )}
+      {/* 関連する活動・締切が近い活動（探すページと同じカード） */}
+      <PostCardSection title="関連する活動" href={post.category ? categoryHref : "/search"} posts={relatedPosts} />
+      <PostCardSection title="締切が近い活動" href="/search" posts={deadlineSoonPosts} />
 
       {showMobileApplyBar && (
         <>
