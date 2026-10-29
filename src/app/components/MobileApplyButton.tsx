@@ -10,10 +10,11 @@ type Props = {
   applyUrl: string;
   deadlineStatus: DeadlineStatus;
   activityId: string;
+  activityTitle: string;
   slug: string;
 };
 
-export default function MobileApplyButton({ applyUrl, deadlineStatus, activityId, slug }: Props) {
+export default function MobileApplyButton({ applyUrl, deadlineStatus, activityId, activityTitle, slug }: Props) {
   const [hidden, setHidden] = useState(false);
   // 応募URLがない・締切済み（締切翌日以降）のときは固定バー自体を出さない
   const canApply = Boolean(applyUrl) && deadlineStatus.kind !== "closed";
@@ -46,7 +47,7 @@ export default function MobileApplyButton({ applyUrl, deadlineStatus, activityId
           </div>
         )}
         <div className="flex-1 min-w-0">
-          <ApplyButton applyUrl={applyUrl} activityId={activityId} slug={slug} placement="mobile"
+          <ApplyButton applyUrl={applyUrl} activityId={activityId} activityTitle={activityTitle} slug={slug} placement="mobile"
             label="応募ページへ →" className={APPLY_BUTTON_CLASS} />
         </div>
       </div>

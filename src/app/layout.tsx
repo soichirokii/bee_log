@@ -7,7 +7,9 @@ import TrackSessionStart from "./components/TrackSessionStart";
 import MobileSearchFab from "./components/MobileSearchFab";
 import { INSTAGRAM_URL, LINE_URL, X_URL } from "@/lib/site-links";
 import { Analytics } from "@vercel/analytics/react";
+import { GoogleAnalytics } from "@next/third-parties/google";
 import { BASE_URL } from "@/constants/site";
+import { GA_ID } from "@/constants/analytics";
 import { safeJsonLd } from "@/lib/json-ld";
 
 const websiteJsonLd = {
@@ -147,6 +149,7 @@ export default function RootLayout({
         <LinePopup />
         <Analytics />
       </body>
+      {GA_ID && <GoogleAnalytics gaId={GA_ID} />}
     </html>
   );
 }
