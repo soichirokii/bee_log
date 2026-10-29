@@ -1,5 +1,5 @@
-// プライバシーポリシーと利用規約の文面（docs/contact-form-plan.md §8 のまま。一字も変えない）。
-// 改定したら PRIVACY_POLICY_VERSION（src/lib/contact.ts）も更新する。
+// プライバシーポリシーと利用規約の文面（docs/contact-form-plan.md §8 と同じ。一字も変えない）。
+// 改定したら §8 と PRIVACY_POLICY_VERSION（src/lib/contact.ts）も同時に更新する。
 
 export type LegalBlock = { type: "p"; text: string } | { type: "ul"; items: string[] };
 
@@ -26,8 +26,9 @@ export const PRIVACY_POLICY: LegalDocument = {
         {
           type: "ul",
           items: [
-            "アクセス情報：閲覧した活動のページ、クリックした活動、検索キーワードや絞り込みの条件などの利用状況。ブラウザ内（ローカルストレージ）に保存するランダムな匿名のIDにひも付けて記録します。当サイトのデータベースには、IPアドレスやブラウザ情報（ユーザーエージェント）を保存しません。",
+            "アクセス情報：閲覧した活動のページ、クリックした活動や応募ボタン、検索キーワードや絞り込みの条件、シェアの利用などの利用状況。あわせて、最初に開いたページ、どのサイトから来たか（参照元のドメイン名）、SNS や広告のリンクに付いた流入元の情報（UTM パラメータ）を記録します。これらは、ブラウザ内（ローカルストレージ）に保存するランダムな匿名のIDにひも付けて記録します。当サイトのデータベースには、IPアドレスやブラウザ情報（ユーザーエージェント）を保存しません。",
             "アクセス解析の情報：Vercel Web Analytics により、閲覧されたページ、参照元、国、端末やブラウザの種類などを、Cookieを使わずに集計しています。",
+            "Google アナリティクスによる情報：当サイトは、Google LLC が提供する Google アナリティクスを使って利用状況を分析しています。Google アナリティクスは Cookie を使い、閲覧したページ、応募ボタンのクリック、参照元、端末やブラウザの種類、IPアドレスから推定したおおよその地域などの情報を Google に送ります。当サイトが、これらの情報から利用者個人を特定することはありません。",
             "お問い合わせフォームで入力された情報：問い合わせの種類、お名前、メールアドレス、所属（任意）、活動のURL（掲載依頼の場合）、本文、プライバシーポリシーに同意した日時",
             "不正な送信を防ぐための情報：お問い合わせの送信時に、IPアドレスを元に戻せない形に変換した値を一時的に記録します。IPアドレスそのものは保存しません。"
           ]
@@ -59,7 +60,8 @@ export const PRIVACY_POLICY: LegalDocument = {
           items: [
             "アクセス情報：記録から1年たったら削除します。日ごとの閲覧数など、匿名のIDとひも付かない集計の数値は、その後も保存します。",
             "お問い合わせの内容：対応が終わってから1年たったら削除します。",
-            "不正防止のために変換したIPアドレスの値：24時間以内に削除します。"
+            "不正防止のために変換したIPアドレスの値：24時間以内に削除します。",
+            "Google アナリティクスの情報：Google のサーバーで14か月保存され、その後削除されます。"
           ]
         }
       ]
@@ -75,12 +77,17 @@ export const PRIVACY_POLICY: LegalDocument = {
           type: "ul",
           items: [
             "Vercel（サイトの配信、アクセス解析）",
+            "Google アナリティクス（アクセス解析）",
             "Supabase（利用状況とお問い合わせ内容の保存）",
             "Cloudflare Turnstile（お問い合わせフォームのいたずら送信対策）",
             "Cloudinary（活動の画像の配信）",
             "LINE（お知らせの配信、運営者へのお問い合わせ通知。通知には問い合わせの種類とお名前だけを送り、本文やメールアドレスは送りません。LINE公式アカウントの友だち登録に関する情報（LINEのユーザーIDなど）は、当サイトでは取得・保存していません）",
             "Notion（掲載情報の管理）"
           ]
+        },
+        {
+          type: "p",
+          text: "Google アナリティクスによる情報の収集を止めたい場合は、ブラウザの設定で Cookie を無効にするか、Google が提供するオプトアウトアドオン（https://tools.google.com/dlpage/gaoptout?hl=ja）を利用してください。Google での情報の扱いは「Google のサービスを使用するサイトやアプリから収集した情報の Google による使用」（https://policies.google.com/technologies/partner-sites?hl=ja）で確認できます。"
         }
       ]
     },
@@ -94,7 +101,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         {
           type: "ul",
           items: [
-            "Vercel、Cloudflare、Cloudinary：アメリカなどのサーバーで処理されることがあります。"
+            "Vercel、Cloudflare、Cloudinary、Google：アメリカなどのサーバーで処理されることがあります。"
           ]
         },
         {
@@ -117,7 +124,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       blocks: [
         {
           type: "p",
-          text: "当サイトは中高生の利用も想定しています。お問い合わせフォームで個人情報を送る場合は、必要に応じて保護者の方と相談してください。"
+          text: "当サイトは10代の方の利用も想定しています。お問い合わせフォームで個人情報を送る場合は、必要に応じて保護者の方と相談してください。"
         }
       ]
     },
@@ -149,7 +156,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       ]
     }
   ],
-  enacted: "制定日：2026年9月28日"
+  enacted: "制定日：2026年9月28日／改定日：2026年10月29日"
 };
 
 export const TERMS_OF_USE: LegalDocument = {
