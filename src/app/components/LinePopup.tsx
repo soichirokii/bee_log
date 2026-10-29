@@ -2,11 +2,14 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { LINE_URL } from "@/lib/site-links";
 
 const STORAGE_KEY = "line_popup_dismissed";
 
 export default function LinePopup() {
+  // 管理画面は読者向けではないので出さない（グラフや表に重なる）
+  const isAdminPage = usePathname().startsWith("/admin");
   // mounted: DOM に置くか / shown: 見せるか。分けておくと出入りの両方でフェードできる
   const [mounted, setMounted] = useState(false);
   const [shown, setShown] = useState(false);
@@ -41,7 +44,7 @@ export default function LinePopup() {
     } catch {}
   };
 
-  if (!mounted) return null;
+  if (!mounted || isAdminPage) return null;
 
   return (
     <div
