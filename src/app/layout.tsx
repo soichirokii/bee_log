@@ -3,6 +3,7 @@ import { Noto_Sans_JP, Inter } from "next/font/google";
 import "./globals.css";
 import PageTransition from "./components/PageTransition";
 import LinePopup from "./components/LinePopup";
+import TrackSessionStart from "./components/TrackSessionStart";
 import MobileSearchFab from "./components/MobileSearchFab";
 import { INSTAGRAM_URL, LINE_URL, X_URL } from "@/lib/site-links";
 import { Analytics } from "@vercel/analytics/react";
@@ -140,6 +141,7 @@ export default function RootLayout({
           }
         `}} />
         <PageTransition />
+        <TrackSessionStart />
         {children}
         <MobileSearchFab />
         <LinePopup />

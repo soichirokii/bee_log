@@ -13,7 +13,7 @@ import SearchField from "../components/SearchField";
 import { LINE_URL } from "@/lib/site-links";
 import { CATEGORY_NAMES, CATEGORY_TAG_CLASS, GRADES, FORMATS } from "@/constants/categories";
 import { isFree } from "@/lib/fee";
-import { track } from "@/lib/track";
+import { track, trackSearch } from "@/lib/track";
 
 /* ① カウントアップフック */
 function useCountUp(target: number, duration = 400) {
@@ -72,6 +72,12 @@ function ResultsCount({ count }: { count: number }) {
 
 
 const PAGE_SIZE = 12;
+// 入力がこれだけ止まったら、その語で検索したとみなして記録する
+const SEARCH_IDLE_MS = 1500;
+
+type FilterState = { categories: string[]; grades: string[]; formats: string[]; freeOnly: boolean; tag: string };
+// 前回記録した絞り込みと同じかを比べるための文字列（URL からの復元やキーワード入力では記録しない）
+const filterKey = (state: FilterState) => JSON.stringify(state);
 
 function SearchInner({ posts, keyword, setKeyword }: {
   posts: Post[];
@@ -97,8 +103,14 @@ function SearchInner({ posts, keyword, setKeyword }: {
   /* ⑦ ページ切替トランジション */
   const [cardsVisible, setCardsVisible] = useState(true);
   const skipUrlToStateRef = useRef(false);
-  const skipFilterTrackingRef = useRef(true);
-  const previousKeywordRef = useRef(keyword);
+  const lastFilterKeyRef = useRef(filterKey({
+    categories: selectedCategories, grades: selectedGrades, formats: selectedFormats, freeOnly, tag: selectedTag,
+  }));
+  // URL（直接開いた・トップから検索した・戻る）から復元した検索語。結果の件数が出てから1回記録する
+  const pendingRestoredSearchRef = useRef<string | null>(null);
+  const composingRef = useRef(false);
+  const searchTimerRef = useRef<number | undefined>(undefined);
+  const latestSearchRef = useRef({ keyword, resultCount: 0 });
   const goToPage = useCallback((p: number) => {
     setCardsVisible(false);
     setTimeout(() => { setPage(p); setCardsVisible(true); }, 180);
@@ -133,7 +145,10 @@ function SearchInner({ posts, keyword, setKeyword }: {
     const restoredFormats = searchParams.get("format") ? [searchParams.get("format")!] : [];
     const restoredFreeOnly = searchParams.get("free") === "1";
     const restoredTag = searchParams.get("tag") ?? "";
-    skipFilterTrackingRef.current = true;
+    lastFilterKeyRef.current = filterKey({
+      categories: restoredCategories, grades: restoredGrades, formats: restoredFormats, freeOnly: restoredFreeOnly, tag: restoredTag,
+    });
+    pendingRestoredSearchRef.current = restoredKeyword.trim() || null;
     setKeyword(restoredKeyword);
     setSelectedCategories(restoredCategories);
     setSelectedGrades(restoredGrades);
@@ -152,36 +167,14 @@ function SearchInner({ posts, keyword, setKeyword }: {
     router.replace(`/search?${params.toString()}`, { scroll: false });
   }, [selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag, page]);
 
-  // URL復元時は送らず、ユーザー操作で更新された後のフィルター状態だけを記録する。
-  // keywordだけは打鍵ごとの送信を避けるためデバウンスする。
+  // 絞り込み条件をユーザーが変えたときだけ記録する（キーワードは search で別に記録）
   useEffect(() => {
-    if (skipFilterTrackingRef.current) {
-      skipFilterTrackingRef.current = false;
-      previousKeywordRef.current = keyword;
-      return;
-    }
-
-    const metadata = {
-      keyword: keyword.trim(),
-      categories: selectedCategories,
-      grades: selectedGrades,
-      formats: selectedFormats,
-      freeOnly,
-      tag: selectedTag,
-    };
-    const keywordChanged = previousKeywordRef.current !== keyword;
-    previousKeywordRef.current = keyword;
-
-    if (!keywordChanged) {
-      void track("filter_apply", { metadata });
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      void track("filter_apply", { metadata });
-    }, 500);
-    return () => window.clearTimeout(timeoutId);
-  }, [keyword, selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag]);
+    const state = { categories: selectedCategories, grades: selectedGrades, formats: selectedFormats, freeOnly, tag: selectedTag };
+    const key = filterKey(state);
+    if (key === lastFilterKeyRef.current) return;
+    lastFilterKeyRef.current = key;
+    void track("filter_apply", { metadata: { ...state, source: "search_ui" } });
+  }, [selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag]);
 
   /* ⑨ Pull-to-refresh イベント */
   useEffect(() => {
@@ -229,6 +222,8 @@ function SearchInner({ posts, keyword, setKeyword }: {
   };
 
   const handleSearch = useCallback(() => {
+    window.clearTimeout(searchTimerRef.current);
+    trackSearch(latestSearchRef.current.keyword, latestSearchRef.current.resultCount);
     router.push(`/search?${buildBaseParams().toString()}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyword, selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag, router]);
@@ -257,6 +252,43 @@ function SearchInner({ posts, keyword, setKeyword }: {
     });
     return result;
   }, [posts, keyword, selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag]);
+
+  // 検索語の記録：Enter・検索ボタン（handleSearch）、入力が止まったとき、URL から開いたとき。
+  // 日本語入力の変換中は記録しない（変換が確定してから止まったら記録）
+  useEffect(() => {
+    latestSearchRef.current = { keyword, resultCount: filtered.length };
+  }, [keyword, filtered.length]);
+
+  const scheduleSearchTracking = useCallback(() => {
+    window.clearTimeout(searchTimerRef.current);
+    if (composingRef.current) return;
+    searchTimerRef.current = window.setTimeout(() => {
+      if (composingRef.current) return;
+      trackSearch(latestSearchRef.current.keyword, latestSearchRef.current.resultCount);
+    }, SEARCH_IDLE_MS);
+  }, []);
+
+  useEffect(() => {
+    if (pendingRestoredSearchRef.current !== null && keyword.trim() === pendingRestoredSearchRef.current) {
+      pendingRestoredSearchRef.current = null;
+      window.clearTimeout(searchTimerRef.current);
+      trackSearch(keyword, filtered.length);
+      return;
+    }
+    if (!keyword.trim()) {
+      window.clearTimeout(searchTimerRef.current);
+      return;
+    }
+    scheduleSearchTracking();
+  }, [keyword, filtered.length, scheduleSearchTracking]);
+
+  useEffect(() => () => window.clearTimeout(searchTimerRef.current), []);
+
+  const handleComposingChange = useCallback((composing: boolean) => {
+    composingRef.current = composing;
+    if (composing) window.clearTimeout(searchTimerRef.current);
+    else scheduleSearchTracking();
+  }, [scheduleSearchTracking]);
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -383,6 +415,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
             className="hidden md:flex mb-4"
             value={keyword}
             onChange={(v) => { setKeyword(v); setPage(1); }}
+            onComposingChange={handleComposingChange}
             onSubmit={handleSearch}
           />
 
@@ -392,6 +425,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
             className="md:hidden mb-[3vw]"
             value={keyword}
             onChange={(v) => { setKeyword(v); setPage(1); }}
+            onComposingChange={handleComposingChange}
             onSubmit={handleSearch}
           />
 

@@ -46,7 +46,7 @@ export default function MobileApplyButton({ applyUrl, deadlineStatus, activityId
           </div>
         )}
         <div className="flex-1 min-w-0">
-          <ApplyButton applyUrl={applyUrl} activityId={activityId} slug={slug}
+          <ApplyButton applyUrl={applyUrl} activityId={activityId} slug={slug} placement="mobile"
             label="応募ページへ →" className={APPLY_BUTTON_CLASS} />
         </div>
       </div>
