@@ -155,14 +155,15 @@ function rowItemWidth(count: number): string {
   return count >= ROW_PEEK_MIN ? "calc(30% - 11px)" : "calc(33.333% - 11px)";
 }
 
-// VIEW MORE と同じステッカー風（Yellow＋白フチ＋Navy輪郭＋ハードシャドウ）。アイボリー地でも埋もれない
+// トップのスライダーと同じすりガラス矢印（背景ぼかし＋薄い紺＋アイボリー細枠）。写真の上で映えるよう、カード画像の上に重ねる
 const rowArrowClass =
-  "absolute top-[calc(50%-30px)] z-10 h-11 w-11 flex items-center justify-center rounded-full bg-[#FCBC2A] text-[#092040] border-[3px] border-white shadow-[0_0_0_2px_#092040,3px_4px_0_rgba(9,32,64,0.9)] hover:-translate-y-0.5 active:scale-95 transition-transform duration-200 ease-out motion-reduce:transition-none motion-reduce:transform-none";
+  "absolute z-10 h-11 w-11 flex items-center justify-center rounded-full bg-[#092040]/20 text-[#FFFFF0] border border-[#FFFFF0]/60 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,240,0.55),inset_0_-1px_0_rgba(255,255,240,0.15),0_4px_16px_rgba(9,32,64,0.18)] hover:bg-[#092040]/30 active:scale-95 transition-[opacity,transform,background-color] duration-200 motion-reduce:transition-none motion-reduce:transform-none";
 
 function ScrollRow({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLUListElement>(null);
   const [canLeft, setCanLeft] = useState(false);
   const [canRight, setCanRight] = useState(false);
+  const [arrowTop, setArrowTop] = useState<number | null>(null);
 
   useEffect(() => {
     const el = ref.current;
@@ -170,6 +171,9 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
     const update = () => {
       setCanLeft(el.scrollLeft > 1);
       setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+      const first = el.firstElementChild as HTMLElement | null;
+      // カード画像は aspect-video（16:9）なので、その縦中央に矢印（44px）を合わせる
+      if (first) setArrowTop(first.offsetTop + (first.offsetWidth * 9) / 32 - 22);
     };
     update();
     el.addEventListener("scroll", update, { passive: true });
@@ -196,13 +200,13 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
         {children}
       </ul>
       {canLeft && (
-        <button type="button" onClick={() => scrollByCard(-1)} aria-label="前の活動を表示" className={`${rowArrowClass} -left-5`}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 6 9 12 15 18" /></svg>
+        <button type="button" onClick={() => scrollByCard(-1)} aria-label="前の活動を表示" className={`${rowArrowClass} left-3`} style={arrowTop === null ? undefined : { top: arrowTop }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 6 9 12 15 18" /></svg>
         </button>
       )}
       {canRight && (
-        <button type="button" onClick={() => scrollByCard(1)} aria-label="次の活動を表示" className={`${rowArrowClass} -right-5`}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
+        <button type="button" onClick={() => scrollByCard(1)} aria-label="次の活動を表示" className={`${rowArrowClass} right-3`} style={arrowTop === null ? undefined : { top: arrowTop }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
         </button>
       )}
     </div>
