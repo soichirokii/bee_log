@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, Suspense, useEffect, useRef } from "react";
+import { useState, useMemo, Suspense, useEffect } from "react";
 import { Post } from "@/types/notion";
 import Link from "next/link";
 import FallbackImage from "@/components/FallbackImage";
@@ -148,61 +148,9 @@ function HeroSlider({ posts }: { posts: Post[] }) {
   );
 }
 
-function ScrollHint({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLUListElement>(null);
-  const stoppedRef = useRef(false);
-  const rafRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    const smoothScroll = (from: number, to: number, duration: number): Promise<void> => {
-      return new Promise((resolve) => {
-        const start = performance.now();
-        const step = (now: number) => {
-          if (stoppedRef.current) { resolve(); return; }
-          const elapsed = now - start;
-          const progress = Math.min(elapsed / duration, 1);
-          const ease = progress < 0.5 ? 2 * progress * progress : -1 + (4 - 2 * progress) * progress;
-          el.scrollLeft = from + (to - from) * ease;
-          if (progress < 1) {
-            rafRef.current = requestAnimationFrame(step);
-          } else {
-            rafRef.current = null;
-            resolve();
-          }
-        };
-        rafRef.current = requestAnimationFrame(step);
-      });
-    };
-
-    const handleScroll = () => { if (rafRef.current === null) stoppedRef.current = true; };
-    el.addEventListener("scroll", handleScroll, { passive: true });
-
-    const animate = async () => {
-      if (stoppedRef.current) return;
-      await smoothScroll(0, 80, 800);
-      if (stoppedRef.current) return;
-      await new Promise(r => setTimeout(r, 300));
-      if (stoppedRef.current) return;
-      await smoothScroll(80, 0, 800);
-      if (stoppedRef.current) return;
-      rafRef.current = null;
-      setTimeout(animate, 1000);
-    };
-
-    const first = setTimeout(() => { rafRef.current = null; animate(); }, 1000);
-    return () => {
-      clearTimeout(first);
-      stoppedRef.current = true;
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      el.removeEventListener("scroll", handleScroll);
-    };
-  }, []);
-
+function ScrollRow({ children }: { children: React.ReactNode }) {
   return (
-    <ul ref={ref} className="flex gap-4 overflow-x-auto pt-1 pb-4 px-1 -mx-1 scrollbar-hide">
+    <ul className="flex gap-4 overflow-x-auto pt-1 pb-4 px-1 -mx-1 scrollbar-hide">
       {children}
     </ul>
   );
@@ -292,13 +240,13 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
                 <h2 className="text-[#092040] text-2xl font-black">おすすめ</h2>
                 <ViewMoreButton href="/search" />
               </div>
-              <ScrollHint>
+              <ScrollRow>
                 {featuredPosts.map((post, index) => (
                   <li key={post.id} className="shrink-0" style={{ width: "calc(33.333% - 11px)" }}>
                     <ActivityCard post={post} imagePriority={index < priorityFeaturedCount} />
                   </li>
                 ))}
-              </ScrollHint>
+              </ScrollRow>
             </section>
           )}
           {categorySections.map(({ cat, filtered }, categoryIndex) => (
@@ -310,7 +258,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
                 </h2>
                 <ViewMoreButton href={`/search?category=${encodeURIComponent(cat.name)}`} />
               </div>
-              <ScrollHint>
+              <ScrollRow>
                 {filtered.map((post, postIndex) => (
                   <li key={post.id} className="shrink-0" style={{ width: "calc(33.333% - 11px)" }}>
                     <ActivityCard
@@ -319,7 +267,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
                     />
                   </li>
                 ))}
-              </ScrollHint>
+              </ScrollRow>
             </section>
           ))}
         </div>
