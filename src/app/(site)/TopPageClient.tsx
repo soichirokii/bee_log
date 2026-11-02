@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, Suspense, useEffect } from "react";
+import { useState, useMemo, Suspense, useEffect, useRef } from "react";
 import { Post } from "@/types/notion";
 import Link from "next/link";
 import FallbackImage from "@/components/FallbackImage";
@@ -148,11 +148,64 @@ function HeroSlider({ posts }: { posts: Post[] }) {
   );
 }
 
+// 4枚以上で横にはみ出す列：4枚目を少し覗かせ、スクロールできる方向にだけ矢印を出す（自動では動かさない）
+const ROW_PEEK_MIN = 4;
+
+function rowItemWidth(count: number): string {
+  return count >= ROW_PEEK_MIN ? "calc(30% - 11px)" : "calc(33.333% - 11px)";
+}
+
+// VIEW MORE と同じステッカー風（Yellow＋白フチ＋Navy輪郭＋ハードシャドウ）。アイボリー地でも埋もれない
+const rowArrowClass =
+  "absolute top-[calc(50%-30px)] z-10 h-11 w-11 flex items-center justify-center rounded-full bg-[#FCBC2A] text-[#092040] border-[3px] border-white shadow-[0_0_0_2px_#092040,3px_4px_0_rgba(9,32,64,0.9)] hover:-translate-y-0.5 active:scale-95 transition-transform duration-200 ease-out motion-reduce:transition-none motion-reduce:transform-none";
+
 function ScrollRow({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const [canLeft, setCanLeft] = useState(false);
+  const [canRight, setCanRight] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      setCanLeft(el.scrollLeft > 1);
+      setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, []);
+
+  const scrollByCard = (dir: 1 | -1) => {
+    const el = ref.current;
+    if (!el) return;
+    const first = el.firstElementChild as HTMLElement | null;
+    const step = first ? first.offsetWidth + 16 : el.clientWidth * 0.3;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * step, behavior: reduce ? "auto" : "smooth" });
+  };
+
   return (
-    <ul className="flex gap-4 overflow-x-auto pt-1 pb-4 px-1 -mx-1 scrollbar-hide">
-      {children}
-    </ul>
+    <div className="relative">
+      <ul ref={ref} className="flex gap-4 overflow-x-auto pt-1 pb-4 px-1 -mx-1 scrollbar-hide">
+        {children}
+      </ul>
+      {canLeft && (
+        <button type="button" onClick={() => scrollByCard(-1)} aria-label="前の活動を表示" className={`${rowArrowClass} -left-5`}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 6 9 12 15 18" /></svg>
+        </button>
+      )}
+      {canRight && (
+        <button type="button" onClick={() => scrollByCard(1)} aria-label="次の活動を表示" className={`${rowArrowClass} -right-5`}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -242,7 +295,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
               </div>
               <ScrollRow>
                 {featuredPosts.map((post, index) => (
-                  <li key={post.id} className="shrink-0" style={{ width: "calc(33.333% - 11px)" }}>
+                  <li key={post.id} className="shrink-0" style={{ width: rowItemWidth(featuredPosts.length) }}>
                     <ActivityCard post={post} imagePriority={index < priorityFeaturedCount} />
                   </li>
                 ))}
@@ -260,7 +313,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
               </div>
               <ScrollRow>
                 {filtered.map((post, postIndex) => (
-                  <li key={post.id} className="shrink-0" style={{ width: "calc(33.333% - 11px)" }}>
+                  <li key={post.id} className="shrink-0" style={{ width: rowItemWidth(filtered.length) }}>
                     <ActivityCard
                       post={post}
                       imagePriority={categoryIndex === 0 && postIndex < priorityFirstCategoryCount}
