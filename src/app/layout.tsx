@@ -60,7 +60,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
   manifest: "/manifest.json",
   title: {
-    default: "BEE log | 10代のための探究メディア",
+    default: "BEE log｜中学生・高校生向けの課外活動・コンテスト・イベント情報を探せる探究メディア",
     template: "%s | BEE log",
   },
   description:
@@ -85,7 +85,6 @@ export const metadata: Metadata = {
     type: "website",
     url: BASE_URL,
     siteName: "BEE log",
-    title: "BEE log | 10代のための探究メディア",
     description:
       "10代のための探究・課外活動メディア。コンテスト、インターン、留学、イベントなど、興味を広げる挑戦の機会が見つかる。",
     images: [
@@ -100,7 +99,6 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "BEE log | 10代のための探究メディア",
     description:
       "10代のための探究・課外活動メディア。コンテスト、インターン、留学、イベントなどの挑戦の機会を届けます。",
     images: ["/ogp.png"],
