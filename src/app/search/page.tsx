@@ -7,7 +7,7 @@ import { Suspense } from "react";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "活動を探す",
+  title: { absolute: "課外活動を探す｜中学生・高校生向けのコンテスト・イベントを検索｜BEE log" },
   description:
     "コンテスト、インターン、留学、イベントなど、10代向けの課外活動をカテゴリや締切から検索できます。",
   alternates: {
