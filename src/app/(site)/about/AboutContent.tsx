@@ -14,7 +14,7 @@ function BrandRibbon({ className = "" }: { className?: string }) {
     <div className={`brand-ribbon ${className}`}>
       <Image className="brand-ribbon-logo" src="/Logo.svg" alt="BEE log" width={129} height={55} />
       <span className="brand-ribbon-divider" aria-hidden="true" />
-      <span className="brand-ribbon-text">10代のための探求メディア</span>
+      <span className="brand-ribbon-text">10代のための探究メディア</span>
     </div>
   );
 }
@@ -34,7 +34,7 @@ export default function AboutContent() {
         <section className="panel hero-panel">
           <div className="hero-inner" data-reveal>
             <Image className="hero-logo" src="/Logo.svg" alt="BEE log" width={588} height={251} priority />
-            <p className="hero-subtitle">10代のための探求メディア</p>
+            <p className="hero-subtitle">10代のための探究メディア</p>
           </div>
         </section>
 
@@ -112,7 +112,7 @@ export default function AboutContent() {
             <h2 className="info-heading" data-reveal>
               <Image className="info-logo" src="/Logo.svg" alt="BEE log" width={292} height={125} />
               <span className="info-heading-text">
-                は、10代の「探求」
+                は、10代の「探究」
                 <br />
                 を応援するメディアです。
               </span>
