@@ -1,7 +1,7 @@
 {
   "name": "BEE log",
   "short_name": "BEE log",
-  "description": "10代のための探求メディア",
+  "description": "10代のための探究メディア",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFFFF0",
