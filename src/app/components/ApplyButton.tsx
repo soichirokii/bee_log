@@ -1,13 +1,31 @@
 "use client";
 
-import { trackBeacon } from "@/lib/track";
+import { sendGAEvent } from "@next/third-parties/google";
+import { GA_ID } from "@/constants/analytics";
+import { trackBeacon, type ApplyPlacement } from "@/lib/track";
 
-type Props = { applyUrl: string; activityId: string; slug: string; id?: string; className: string; label?: string };
+type Props = {
+  applyUrl: string;
+  activityId: string;
+  activityTitle: string;
+  slug: string;
+  placement: ApplyPlacement;
+  id?: string;
+  className: string;
+  label?: string;
+};
 
-export default function ApplyButton({ applyUrl, activityId, slug, id, className, label = "応募する →" }: Props) {
+export default function ApplyButton({ applyUrl, activityId, activityTitle, slug, placement, id, className, label = "応募する →" }: Props) {
+  const record = () => {
+    trackBeacon("apply_click", { activity_id: activityId, slug, metadata: { placement } });
+    // GA を読み込んでいない環境で呼ぶと警告が出るので、測定IDがあるときだけ送る
+    if (GA_ID) sendGAEvent("event", "apply_click", { activity: activityTitle, slug, position: placement });
+  };
   return (
     <a id={id} href={applyUrl} target="_blank" rel="noopener noreferrer" className={className}
-      onClick={() => trackBeacon("apply_click", { activity_id: activityId, slug })}>
+      onClick={record}
+      // 中クリックで新しいタブに開いたときは click が来ないので auxclick で拾う（右クリックは除く）
+      onAuxClick={(e) => { if (e.button === 1) record(); }}>
       {label}
     </a>
   );
