@@ -223,7 +223,7 @@ body.menu-open .navbar-fixed {
   right: var(--scrollbar-comp, 0px);
 }
 
-/* PC ナビのピル。ホバーで入るときだけ跳ねさせ、出るときは静かに戻す */
+/* PC ナビのピル。hover は黄色になるだけ。押したときは 0.96 倍（ほかのボタンとそろえる） */
 .nav-pill {
   font-weight: 700;
   color: #092040;
@@ -231,7 +231,7 @@ body.menu-open .navbar-fixed {
   white-space: nowrap;
   transition:
     background-color var(--dur-fast) var(--ease-enter),
-    transform var(--dur-base) var(--ease-enter),
+    transform var(--dur-fast) var(--ease-enter),
     padding var(--dur-slow) var(--ease-enter);
 }
 .nav-pill[aria-current="page"],
@@ -241,12 +241,10 @@ body.menu-open .navbar-fixed {
 @media (hover: hover) {
   .nav-pill:hover {
     background-color: #FCBC2A;
-    transform: translateY(-2px) scale(1.05);
-    transition-timing-function: var(--ease-enter), var(--ease-spring), var(--ease-enter);
   }
 }
 .nav-pill:active {
-  transform: translateY(1px) scale(0.96);
+  transform: scale(0.96);
 }
 
 /* モバイル全画面メニュー。--menu-x / --menu-y / --menu-r は Navbar.tsx が実寸で入れる */
@@ -293,7 +291,6 @@ body.menu-open .navbar-fixed {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-pill:hover,
   .nav-pill:active,
   .mobile-menu-link:active {
     transform: none;
