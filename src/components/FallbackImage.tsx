@@ -52,7 +52,7 @@ export default function FallbackImage({
         src={imgSrc}
         alt={alt}
         priority={priority}
-        className={`${className ?? ""} transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none ${isLoaded ? "opacity-100" : "opacity-0"}`}
+        className={`${className ?? ""} transition-opacity duration-slow ease-enter motion-reduce:transition-none ${isLoaded ? "opacity-100" : "opacity-0"}`}
         onLoad={(event) => {
           onLoad?.(event);
           setIsLoaded(true);

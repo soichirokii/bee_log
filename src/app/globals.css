@@ -135,6 +135,7 @@
   clip-path: circle(150% at 100% 0%);
 }
 
+/* 動きを減らす設定では円を広げず、すぐに切り替える（0 にすると transitionend が来ないので 1ms） */
 @media (prefers-reduced-motion: reduce) {
   .card-reveal {
     transition-duration: 1ms;

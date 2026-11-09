@@ -39,7 +39,7 @@ export default function MobileApplyButton({ applyUrl, deadlineStatus, activityId
   if (!canApply) return null;
 
   return (
-    <div className={`md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FFFFF0]/90 backdrop-blur-sm border-t border-[#092040] px-5 py-3 transition-all duration-300 ${hidden ? "opacity-0 pointer-events-none translate-y-4" : "opacity-100 translate-y-0"}`}>
+    <div className={`md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FFFFF0]/90 backdrop-blur-sm border-t border-[#092040] px-5 py-3 transition-[opacity,transform] duration-base ${hidden ? "opacity-0 pointer-events-none translate-y-4" : "opacity-100 translate-y-0"}`}>
       <div className="flex gap-3 items-center">
         {deadlineStatus.kind !== "none" && (
           <div className="shrink-0">

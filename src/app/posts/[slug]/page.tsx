@@ -224,7 +224,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
       return (
         <details className="group mb-4 border-b border-[#092040] pb-2">
           <summary className="flex items-start gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden font-bold text-[#092040] leading-relaxed py-1">
-            <span aria-hidden="true" className="shrink-0 text-xs leading-[1.625rem] transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none">▶</span>
+            <span aria-hidden="true" className="shrink-0 text-xs leading-[1.625rem] transition-transform duration-base group-open:rotate-90 motion-reduce:transition-none">▶</span>
             <span className="min-w-0 flex-1"><RichTextRenderer items={block.richText} /></span>
           </summary>
           {block.children && (
