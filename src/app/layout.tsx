@@ -124,22 +124,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationJsonLd) }}
         />
-        <script dangerouslySetInnerHTML={{ __html: `
-          (function() {
-            var root = document.documentElement;
-            document.addEventListener('keydown', function(event) {
-              if (event.key === 'Tab') root.dataset.keyboardNav = 'true';
-            });
-            document.addEventListener('pointerdown', function() {
-              delete root.dataset.keyboardNav;
-            });
-          })();
-          if ('serviceWorker' in navigator) {
-            window.addEventListener('load', function() {
-              navigator.serviceWorker.register('/sw.js');
-            });
-          }
-        `}} />
+        <script src="/sw-register.js" defer />
         <PageTransition />
         <TrackSessionStart />
         {children}

@@ -7,7 +7,20 @@ function unauthorized() {
   });
 }
 
-export function middleware(request: NextRequest) {
+// 長さや一致した文字数で処理時間が変わらないよう、両辺を SHA-256 にしてから全バイトを比べる。
+// middleware は Edge で動き node:crypto の timingSafeEqual が使えないので Web Crypto で行う。
+async function digest(value: string): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+}
+
+async function safeEqual(a: string, b: string): Promise<boolean> {
+  const [da, db] = await Promise.all([digest(a), digest(b)]);
+  let diff = 0;
+  for (let i = 0; i < da.length; i++) diff |= da[i] ^ db[i];
+  return diff === 0;
+}
+
+export async function middleware(request: NextRequest) {
   const expectedUser = process.env.ADMIN_USER;
   const expectedPassword = process.env.ADMIN_PASSWORD;
 
@@ -24,7 +37,11 @@ export function middleware(request: NextRequest) {
 
     const user = decoded.slice(0, separator);
     const password = decoded.slice(separator + 1);
-    if (user !== expectedUser || password !== expectedPassword) return unauthorized();
+    const [userOk, passwordOk] = await Promise.all([
+      safeEqual(user, expectedUser),
+      safeEqual(password, expectedPassword),
+    ]);
+    if (!userOk || !passwordOk) return unauthorized();
   } catch {
     return unauthorized();
   }

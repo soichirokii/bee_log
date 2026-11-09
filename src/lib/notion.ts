@@ -316,19 +316,30 @@ const computePopularTags = unstable_cache(
   { revalidate: 21600 }
 );
 
+// tag_stats は /api/track 経由で誰でも数を増やせるので、公開中の記事に実在するタグだけを表示する。
+// 実在しないタグで上位が埋まっても表示が空にならないよう、多めに取ってから絞る。
+const TRACKED_TAG_CANDIDATES = 50;
+
 const getTrackedPopularTags = unstable_cache(
   async (limit: number): Promise<string[]> => {
     const supabase = getSupabase();
     if (!supabase) return [];
-    const { data, error } = await supabase
-      .from("tag_stats")
-      .select("tag")
-      .order("view_count", { ascending: false })
-      .limit(limit);
+    const [{ data, error }, posts] = await Promise.all([
+      supabase
+        .from("tag_stats")
+        .select("tag")
+        .order("view_count", { ascending: false })
+        .limit(TRACKED_TAG_CANDIDATES),
+      getAllPublishedPosts(),
+    ]);
     if (error) throw error;
-    return (data ?? []).map(({ tag }) => tag).filter(Boolean);
+    const knownTags = new Set(posts.flatMap((post) => post.tags ?? []));
+    return (data ?? [])
+      .map(({ tag }) => tag)
+      .filter((tag): tag is string => typeof tag === "string" && knownTags.has(tag))
+      .slice(0, limit);
   },
-  ["tracked-popular-tags"],
+  ["tracked-popular-tags-v2"],
   { revalidate: 21600 }
 );
 

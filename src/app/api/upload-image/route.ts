@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "crypto";
+import { isIP } from "net";
 import { NextRequest, NextResponse } from "next/server";
 import { uploadBufferToCloudinary } from "@/lib/cloudinary";
 
@@ -8,6 +9,7 @@ import { uploadBufferToCloudinary } from "@/lib/cloudinary";
 const MAX_URL_LENGTH = 2048;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 15_000;
+const MAX_REDIRECTS = 3;
 const ALLOWED_TYPES = new Set([
   "image/jpeg",
   "image/png",
@@ -54,13 +56,37 @@ function verifyImportToken(req: NextRequest): boolean {
   return timingSafeEqual(sha256(header.slice(7)), sha256(token));
 }
 
+// 内部ネットワーク宛て（localhost・IP 直書きのプライベート/予約アドレス）は取りに行かない。
+// 名前解決の結果までは見ないが、公開画像の取り込みで IP 直書きを使う理由はないので IP は一律拒否する。
+function isPublicHttpsUrl(url: URL): boolean {
+  if (url.protocol !== "https:") return false;
+  const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal")) return false;
+  return isIP(host) === 0;
+}
+
 function parseImageUrl(value: unknown): string | null {
   if (typeof value !== "string" || value.length > MAX_URL_LENGTH) return null;
   try {
-    return new URL(value).protocol === "https:" ? value : null;
+    return isPublicHttpsUrl(new URL(value)) ? value : null;
   } catch {
     return null;
   }
+}
+
+// リダイレクトは自動で追わず、行き先を1回ずつ確かめてから進む。
+async function fetchFollowingSafeRedirects(imageUrl: string): Promise<Response> {
+  const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+  let url = new URL(imageUrl);
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const res = await fetch(url, { signal, cache: "no-store", redirect: "manual" });
+    const location = res.headers.get("location");
+    if (res.status < 300 || res.status >= 400 || !location) return res;
+    await res.body?.cancel().catch(() => {});
+    url = new URL(location, url);
+    if (!isPublicHttpsUrl(url)) throw new ImageRejected("fetch_failed");
+  }
+  throw new ImageRejected("fetch_failed");
 }
 
 // 画像を取得し、種類とサイズを確かめたバッファだけを返す。
@@ -68,15 +94,12 @@ function parseImageUrl(value: unknown): string | null {
 async function fetchImage(imageUrl: string): Promise<Buffer> {
   let res: Response;
   try {
-    res = await fetch(imageUrl, {
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      cache: "no-store",
-    });
-  } catch {
+    res = await fetchFollowingSafeRedirects(imageUrl);
+  } catch (error) {
+    if (error instanceof ImageRejected) throw error;
     throw new ImageRejected("fetch_failed");
   }
-  // リダイレクトで https 以外に飛ばされた場合も拒否する
-  if (!res.ok || !res.body || new URL(res.url).protocol !== "https:") {
+  if (!res.ok || !res.body) {
     throw new ImageRejected("fetch_failed");
   }
 

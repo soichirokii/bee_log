@@ -10,23 +10,15 @@ import { isFree } from "@/lib/fee";
 import { coverImageSrc } from "@/lib/cloudinary-url";
 import { track } from "@/lib/track";
 
-// 締切表示の出し分け:
-//   "none"  … 表示しない（トップページ）
-//   "count" … 「あと〇日 / 本日締切 / 締切済み」（検索結果）
-//   "date"  … 「締切: 2026/7/14」（関連活動）
-type DeadlineStyle = "none" | "count" | "date";
-
 // 全ページ共通の活動カード。
 // 【影が切れないための構造】
 //   - 外側ラッパー(Link)には overflow-hidden を付けない。box-shadow と浮き上がりtransformはここに効かせる。
 //   - overflow-hidden は画像を包む内側のdivのみ。角丸も上2つ(12px 12px 0 0)だけそこで付ける。
 export default function ActivityCard({
   post,
-  deadlineStyle = "none",
   imagePriority = false,
 }: {
   post: Post;
-  deadlineStyle?: DeadlineStyle;
   imagePriority?: boolean;
 }) {
   const status = getDeadlineStatus(post.deadline);
@@ -68,7 +60,7 @@ export default function ActivityCard({
         )}
 
         {/* 右上起点の円形リビール＋VIEW MORE。clip-pathは .card-reveal / .activity-card:hover で定義 */}
-        <div className="card-reveal z-10">
+        <div className="card-reveal z-10" aria-hidden="true">
           <span className="text-[#FFFFF0] text-[13px] font-semibold tracking-[0.2em]">VIEW MORE</span>
         </div>
 
@@ -92,14 +84,9 @@ export default function ActivityCard({
           {post.organizer && <span className="text-gray-500">{post.organizer}</span>}
         </div>
         <h3 className="text-[#092040] text-xl font-bold line-clamp-2">{post.title}</h3>
-        {deadlineStyle === "count" && countLabel !== null && (
+        {countLabel !== null && (
           <p className={`text-xs mt-1.5 font-bold ${urgent ? "text-[#EF4444]" : "text-gray-500"}`}>
             {countLabel}
-          </p>
-        )}
-        {deadlineStyle === "date" && post.deadline && (
-          <p className={`text-xs mt-2 ${urgent ? "text-[#EF4444] font-bold" : "text-gray-500"}`}>
-            締切: {new Date(post.deadline).toLocaleDateString("ja-JP")}
           </p>
         )}
       </div>

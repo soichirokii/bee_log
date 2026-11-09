@@ -1,5 +1,4 @@
 import { after, NextRequest, NextResponse } from "next/server";
-import { BASE_URL } from "@/constants/site";
 import {
   contactKindLabel,
   PRIVACY_POLICY_VERSION,
@@ -8,6 +7,7 @@ import {
   type ContactErrors,
 } from "@/lib/contact";
 import { getClientIp, hashClientIp } from "@/lib/contact-server";
+import { isAllowedOrigin } from "@/lib/origin";
 import { pushLineText } from "@/lib/line";
 import { getSupabase } from "@/lib/supabase";
 import { verifyTurnstile } from "@/lib/turnstile";
@@ -20,14 +20,6 @@ import { verifyTurnstile } from "@/lib/turnstile";
 //
 // Supabase・LINE のエラー詳細はレスポンスに含めない。
 
-const DEV_ORIGIN = "http://localhost:3000";
-
-function allowedOrigins(): Set<string> {
-  const origins = new Set([new URL(BASE_URL).origin]);
-  if (process.env.NODE_ENV !== "production") origins.add(DEV_ORIGIN);
-  return origins;
-}
-
 function fail(status: number, errors?: ContactErrors) {
   return NextResponse.json(errors ? { ok: false, errors } : { ok: false }, { status });
 }
@@ -35,7 +27,7 @@ function fail(status: number, errors?: ContactErrors) {
 export async function POST(request: NextRequest) {
   // 1. Origin
   const origin = request.headers.get("origin");
-  if (!origin || !allowedOrigins().has(origin)) return fail(403);
+  if (!origin || !isAllowedOrigin(origin)) return fail(403);
 
   // 2. JSON
   let payload: Record<string, unknown>;

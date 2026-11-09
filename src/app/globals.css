@@ -33,13 +33,14 @@
 }
 
 /* マウス操作時はフォーカスリングを非表示、キーボード操作時のみ表示 */
-:focus { outline: none; }
-:focus-visible {
-  outline: none;
-}
-html[data-keyboard-nav="true"] :focus-visible {
-  outline: 2px solid #FCBC2A;
+/* マウスのクリックではブラウザが :focus-visible を付けないので、JS なしでもキーボード操作のときだけ出る。
+   紺の線（アイボリー地で 16:1）の外側に黄色を重ね、紺地の上でも見えるようにする（WCAG 1.4.11）。
+   :where() で詳細度を 0 にし、個別の outline-offset などで上書きできるようにする */
+:focus:not(:focus-visible) { outline: none; }
+:where(:focus-visible) {
+  outline: 2px solid #092040;
   outline-offset: 2px;
+  box-shadow: 0 0 0 6px #FCBC2A;
 }
 
 .scrollbar-hide::-webkit-scrollbar {
