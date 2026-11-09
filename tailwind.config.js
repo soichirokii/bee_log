@@ -9,13 +9,15 @@ module.exports = {
   },
   theme: {
     extend: {
+      // DEFAULT: 時間・カーブを書いていない transition-colors なども、トークン（reduce で 1ms になる）に乗せる
       transitionDuration: {
+        DEFAULT: "var(--dur-fast)",
         fast: "var(--dur-fast)",
         base: "var(--dur-base)",
         slow: "var(--dur-slow)",
-        reveal: "var(--dur-reveal)",
       },
       transitionTimingFunction: {
+        DEFAULT: "var(--ease-enter)",
         enter: "var(--ease-enter)",
         exit: "var(--ease-exit)",
         spring: "var(--ease-spring)",

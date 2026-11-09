@@ -15,6 +15,7 @@ import { buildSearchUrl } from "@/lib/search-url";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { isFree } from "@/lib/fee";
 import { coverImageSrc } from "@/lib/cloudinary-url";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 // 自動送りの間隔と、スマホ版スライドのフェード時間（--dur-base と同じ 280ms）
 const AUTO_ADVANCE_MS = 4000;
@@ -23,18 +24,6 @@ const SLIDE_FADE_MS = 280;
 // 写真の上に置くボタン（すりガラス）
 const GLASS_BUTTON_CLASS =
   "flex items-center justify-center rounded-full bg-[#092040]/20 text-[#FFFFF0] border border-[#FFFFF0]/60 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,240,0.55),inset_0_-1px_0_rgba(255,255,240,0.15),0_4px_16px_rgba(9,32,64,0.18)] hover:bg-[#092040]/30 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none";
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return reduced;
-}
 
 // カルーセルの自動送り（WCAG 2.2.2 対応）。
 //   - 一時停止ボタンで止められる

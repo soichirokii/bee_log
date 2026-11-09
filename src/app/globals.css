@@ -75,15 +75,6 @@
   to { transform: translateY(0); }
 }
 
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
-}
-
-.animate-blink {
-  animation: blink 1.2s ease-in-out infinite;
-}
-
 /* 活動カード：右上を起点にした円形リビール＋VIEW MORE。
    clip-pathの初期値・hover値は「必ず」CSSクラスで定義する。
    初期値をインラインstyleにするとhover側クラスを上書きできず動かなくなるため。 */
