@@ -19,3 +19,9 @@ export function usePrefersReducedMotion(): boolean {
 export function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
+
+// globals.css の時間トークン（--dur-fast など）を ms で読む。JS のタイマーを CSS の動きとそろえるとき用
+export function readDurationToken(name: "--dur-fast" | "--dur-base" | "--dur-slow" | "--dur-reveal"): number {
+  if (typeof window === "undefined") return 0;
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+}

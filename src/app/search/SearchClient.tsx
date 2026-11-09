@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo, Suspense, useEffect, useRef, useCallback } from "react";
+import { useState, useMemo, Suspense, useEffect, useRef, useCallback, type CSSProperties } from "react";
+import { prefersReducedMotion, readDurationToken, usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import CloseButton from "@/app/components/CloseButton";
 import { LINE_BUTTON_CLASS, NAVY_ACTION_BUTTON_CLASS } from "@/constants/buttons";
 import LineIcon from "../components/LineIcon";
@@ -21,7 +22,7 @@ import { track, trackSearch } from "@/lib/track";
 
 /* ⑥ スクロールfadeInラッパー */
 // カード一覧（ul）の直下に置く li。グリッドアイテムを兼ねる。
-function FadeInCard({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
+function FadeInCard({ children, index = 0 }: { children: React.ReactNode; index?: number }) {
   const ref = useRef<HTMLLIElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -35,11 +36,8 @@ function FadeInCard({ children, delay = 0 }: { children: React.ReactNode; delay?
     return () => obs.disconnect();
   }, []);
   return (
-    <li ref={ref} style={{
-      opacity: visible ? 1 : 0,
-      transform: visible ? "translateY(0)" : "translateY(12px)",
-      transition: `opacity 0.4s ease ${delay}ms, transform 0.4s ease ${delay}ms`,
-    }}>
+    // 動きは globals.css の .fade-in-card（--i で少しずつ遅らせる）
+    <li ref={ref} className="fade-in-card" data-visible={visible ? "" : undefined} style={{ "--i": index } as CSSProperties}>
       {children}
     </li>
   );
@@ -98,12 +96,18 @@ function SearchInner({ posts, keyword, setKeyword }: {
   const latestSearchRef = useRef({ keyword, resultCount: 0 });
   const goToPage = useCallback((p: number) => {
     setCardsVisible(false);
-    setTimeout(() => { setPage(p); setCardsVisible(true); }, 180);
+    // 一覧を一度消してから次のページを出す。消える時間は --dur-fast。動きを減らす設定では待たない
+    if (prefersReducedMotion()) {
+      setPage(p);
+      return;
+    }
+    setTimeout(() => { setPage(p); setCardsVisible(true); }, readDurationToken("--dur-fast"));
   }, []);
   /* ⑨ Pull-to-refresh */
   const pullStartY = useRef(0);
   const pullDistRef = useRef(0);
   const [pullDist, setPullDist] = useState(0);
+  const reducedMotion = usePrefersReducedMotion();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // 現在のフィルター状態から検索クエリ（q〜free）を組み立てる。URL同期・検索実行で共通利用。
@@ -141,7 +145,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
     setFreeOnly(restoredFreeOnly);
     setSelectedTag(restoredTag);
     setPage(Number(searchParams.get("page")) || 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [searchParams]);
 
   // 状態 → URL（フィルター変更時にURLを更新。keyword入力中はURLを書き換えない＝depsに含めない）
@@ -322,7 +326,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
         <span className="text-sm font-bold text-[#092040]">無料のみ</span>
         <button onClick={() => { setFreeOnly(!freeOnly); setPage(1); }} role="switch" aria-checked={freeOnly} aria-label="無料のみ"
           className={`w-12 h-6 rounded-full transition-colors relative ${freeOnly ? "bg-[#092040]" : "bg-[#092040]/30"}`}>
-          <span className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all ${freeOnly ? "left-7" : "left-1"}`} />
+          <span className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-[left] ${freeOnly ? "left-7" : "left-1"}`} />
         </button>
       </div>
     </div>
@@ -336,14 +340,14 @@ function SearchInner({ posts, keyword, setKeyword }: {
         <div className="md:hidden fixed top-0 left-0 right-0 z-50 flex justify-center items-end pointer-events-none"
           style={{ height: `${pullDist}px` }}>
           <span className="text-2xl mb-1" style={{
-            transform: `rotate(${Math.min(pullDist / 70, 1) * 360}deg) scale(${Math.min(pullDist / 70, 1)})`,
-            transition: "transform 0.05s",
+            // 指の動きにそのまま合わせる（動きを減らす設定では回さない）
+            transform: `${reducedMotion ? "" : `rotate(${Math.min(pullDist / 70, 1) * 360}deg) `}scale(${Math.min(pullDist / 70, 1)})`,
           }}>🐝</span>
         </div>
       )}
       {isRefreshing && (
         <div className="md:hidden fixed top-0 left-0 right-0 z-50 flex justify-center items-center h-12 pointer-events-none">
-          <span className="text-2xl animate-bounce">🐝</span>
+          <span className="text-2xl animate-bounce motion-reduce:animate-none">🐝</span>
         </div>
       )}
 
@@ -375,7 +379,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
         <div className="fixed inset-0 z-40 md:hidden" onClick={() => setFilterOpen(false)}>
           <div className="absolute inset-0 bg-black/30" />
           <div
-            className="absolute bottom-0 left-0 right-0 bg-[#FFFFF0] border-t-2 border-[#092040] rounded-t-[24px] max-h-[80vh] overflow-y-auto animate-[bottomSheetIn_400ms_cubic-bezier(0.22,1,0.36,1)_forwards] motion-reduce:animate-none"
+            className="absolute bottom-0 left-0 right-0 bg-[#FFFFF0] border-t-2 border-[#092040] rounded-t-[24px] max-h-[80vh] overflow-y-auto animate-bottom-sheet-in"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-center pt-3 pb-1">
@@ -513,10 +517,9 @@ function SearchInner({ posts, keyword, setKeyword }: {
               </div>
             </div>
           ) : (
-            <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-6"
-              style={{ opacity: cardsVisible ? 1 : 0, transition: "opacity 0.18s ease" }}>
+            <ul className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-6 transition-opacity ${cardsVisible ? "opacity-100" : "opacity-0"}`}>
               {paginated.map((post, i) => (
-                <FadeInCard key={post.id} delay={i * 40}>
+                <FadeInCard key={post.id} index={i}>
                   <ActivityCard post={post} />
                 </FadeInCard>
               ))}

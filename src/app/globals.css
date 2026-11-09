@@ -67,12 +67,49 @@
 }
 
 .animate-fadeInDown {
-  animation: fadeInDown 0.2s ease forwards;
+  animation: fadeInDown var(--dur-fast) var(--ease-enter) forwards;
 }
 
 @keyframes bottomSheetIn {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
+}
+
+.animate-bottom-sheet-in {
+  animation: bottomSheetIn var(--dur-slow) var(--ease-enter) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeInDown,
+  .animate-bottom-sheet-in {
+    animation: none;
+  }
+}
+
+/* 探すページの結果カード。画面に入ると下から順に現れる（--i 番目ほど少し遅れる。メニューのリンクと同じ書き方）。
+   JS が動かないときと、動きを減らす設定では最初から見せる */
+.fade-in-card {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity var(--dur-slow) var(--ease-enter) calc(var(--i, 0) * 40ms),
+    transform var(--dur-slow) var(--ease-enter) calc(var(--i, 0) * 40ms);
+}
+.fade-in-card[data-visible] {
+  opacity: 1;
+  transform: none;
+}
+@media (scripting: none) {
+  .fade-in-card {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-in-card {
+    transform: none;
+    transition-delay: 0s;
+  }
 }
 
 /* 活動カード：右上を起点にした円形リビール＋VIEW MORE。
