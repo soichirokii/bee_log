@@ -199,29 +199,15 @@
   }
 }
 
-/* ── 文字リンクの帯 ─────────────────────────────────────
-   hover で文字の下側に蜜色のまっすぐな帯が左から右へ引かれ、外すと左へ戻る。
-   .text-link はリンク自身に、.text-link-label はアイコン付きリンクの文字の span に付ける（親の a / button の hover で引く）。
-   複数行にまたがるリンクは、行ごとに帯を引く（box-decoration-break: clone） */
-.text-link,
-.text-link-label {
-  background-image: linear-gradient(#FCBC2A, #FCBC2A);
-  background-repeat: no-repeat;
-  background-position: left bottom;
-  background-size: 0% 0.35em;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-  transition: background-size var(--dur-base) var(--ease-enter);
+/* ── 文字リンク ─────────────────────────────────────────
+   hover で文字が少し薄くなる（不透明度 70%）。アイコン付きのリンクやボタンも、全体ごと薄くする */
+.text-link {
+  transition: opacity var(--dur-fast) var(--ease-enter);
 }
 @media (hover: hover) {
-  .text-link:hover,
-  :is(a, button):hover > .text-link-label {
-    background-size: 100% 0.35em;
+  .text-link:hover {
+    opacity: 0.7;
   }
-}
-.text-link:focus-visible,
-:is(a, button):focus-visible > .text-link-label {
-  background-size: 100% 0.35em;
 }
 
 /* Heroのスクロール誘導：honeyの短い線分がライン内を上から下へ流れ落ちる */

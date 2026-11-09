@@ -8,6 +8,8 @@ type Props = {
   tone?: "navy" | "cream";
   // 見た目の丸の大きさ。指で押せる範囲はどちらも 44px
   size?: "sm" | "md";
+  // false: 丸を描かず×だけにする（hover は少し薄くなる）。LINE ポップアップの紺の帯の上で使う
+  circle?: boolean;
   className?: string;
 };
 
@@ -21,8 +23,14 @@ const SIZE_CLASS = {
   md: "w-8 h-8",
 } as const;
 
+// 丸なしのときの色（hover で 70% に薄くなる。文字リンクと同じ）
+const BARE_TONE_CLASS = {
+  navy: "text-[#092040] group-hover:opacity-70",
+  cream: "text-[#FFFFF0] group-hover:opacity-70",
+} as const;
+
 // 閉じる×の共通部品。hooks を使わないのでどこからでも使える
-export default function CloseButton({ onClick, label, tone = "navy", size = "md", className = "" }: Props) {
+export default function CloseButton({ onClick, label, tone = "navy", size = "md", circle = true, className = "" }: Props) {
   return (
     <button
       type="button"
@@ -32,9 +40,9 @@ export default function CloseButton({ onClick, label, tone = "navy", size = "md"
     >
       <span
         aria-hidden="true"
-        className={`flex items-center justify-center rounded-full border-[1.5px] transition-[color,background-color,transform] motion-safe:group-active:scale-[0.96] ${SIZE_CLASS[size]} ${TONE_CLASS[tone]}`}
+        className={`flex items-center justify-center rounded-full transition-[color,background-color,opacity,transform] motion-safe:group-active:scale-[0.96] ${SIZE_CLASS[size]} ${circle ? `border-[1.5px] ${TONE_CLASS[tone]}` : BARE_TONE_CLASS[tone]}`}
       >
-        <svg viewBox="0 0 24 24" className={size === "sm" ? "w-2.5 h-2.5" : "w-3 h-3"} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" focusable="false">
+        <svg viewBox="0 0 24 24" className={!circle ? "w-3.5 h-3.5" : size === "sm" ? "w-2.5 h-2.5" : "w-3 h-3"} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" focusable="false">
           <line x1="5" y1="5" x2="19" y2="19" />
           <line x1="19" y1="5" x2="5" y2="19" />
         </svg>
