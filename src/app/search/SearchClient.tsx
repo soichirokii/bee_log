@@ -75,6 +75,11 @@ function ResultsCount({ count }: { count: number }) {
 }
 
 
+// 選択中の絞り込み条件のチップ。押すと外れる。hover でクリームの地に紺の線と紺の文字になる。
+// 枠は普段から付けておき（紺の地と同じ色なので見えない）、hover で大きさが変わらないようにする（py・px は枠の分だけ詰める）
+const ACTIVE_FILTER_CHIP_CLASS =
+  "flex items-center gap-1 bg-[#092040] text-[#FFFFF0] border-2 border-[#092040] text-xs font-bold px-2.5 py-1 rounded-full transition-colors hover:bg-[#FFFFF0] hover:text-[#092040] animate-fadeInDown";
+
 const PAGE_SIZE = 12;
 // 入力がこれだけ止まったら、その語で検索したとみなして記録する
 const SEARCH_IDLE_MS = 1500;
@@ -446,7 +451,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
               <span className="text-xs text-[#092040]/60 font-bold">タグ</span>
               <button onClick={() => { setSelectedTag(""); setPage(1); }}
                 aria-label={`タグ「${selectedTag}」の絞り込みを解除`}
-                className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown">
+                className={ACTIVE_FILTER_CHIP_CLASS}>
                 {selectedTag} <span aria-hidden="true">×</span>
               </button>
             </div>
@@ -458,28 +463,28 @@ function SearchInner({ posts, keyword, setKeyword }: {
               {selectedCategories.map((cat) => (
                 <button key={cat} onClick={() => toggleItem(selectedCategories, setSelectedCategories, cat)}
                   aria-label={`${cat}フィルターを解除`}
-                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown">
+                  className={ACTIVE_FILTER_CHIP_CLASS}>
                   {cat} <span aria-hidden="true">×</span>
                 </button>
               ))}
               {selectedGrades.map((g) => (
                 <button key={g} onClick={() => toggleItem(selectedGrades, setSelectedGrades, g)}
                   aria-label={`${g}フィルターを解除`}
-                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown">
+                  className={ACTIVE_FILTER_CHIP_CLASS}>
                   {g} <span aria-hidden="true">×</span>
                 </button>
               ))}
               {selectedFormats.map((f) => (
                 <button key={f} onClick={() => setSelectedFormats([])}
                   aria-label={`${f}フィルターを解除`}
-                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown">
+                  className={ACTIVE_FILTER_CHIP_CLASS}>
                   {f} <span aria-hidden="true">×</span>
                 </button>
               ))}
               {freeOnly && (
                 <button onClick={() => setFreeOnly(false)}
                   aria-label="無料のみフィルターを解除"
-                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown">
+                  className={ACTIVE_FILTER_CHIP_CLASS}>
                   無料のみ <span aria-hidden="true">×</span>
                 </button>
               )}
