@@ -250,66 +250,68 @@ function HeroSlider({ posts }: { posts: Post[] }) {
   );
 }
 
-function ScrollHint({ children }: { children: React.ReactNode }) {
+// 4枚以上で横にはみ出す列：4枚目を少し覗かせ、スクロールできる方向にだけ矢印を出す（自動では動かさない）
+const ROW_PEEK_MIN = 4;
+
+function rowItemWidth(count: number): string {
+  return count >= ROW_PEEK_MIN ? "calc(30% - 11px)" : "calc(33.333% - 11px)";
+}
+
+// トップのスライダーと同じすりガラス矢印（背景ぼかし＋薄い紺＋アイボリー細枠）。写真の上で映えるよう、カード画像の上に重ねる
+const rowArrowClass =
+  "absolute z-10 h-11 w-11 flex items-center justify-center rounded-full bg-[#092040]/20 text-[#FFFFF0] border border-[#FFFFF0]/60 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,240,0.55),inset_0_-1px_0_rgba(255,255,240,0.15),0_4px_16px_rgba(9,32,64,0.18)] hover:bg-[#092040]/30 active:scale-95 transition-[opacity,transform,background-color] duration-200 motion-reduce:transition-none motion-reduce:transform-none";
+
+function ScrollRow({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLUListElement>(null);
-  const stoppedRef = useRef(false);
-  const rafRef = useRef<number | null>(null);
+  const [canLeft, setCanLeft] = useState(false);
+  const [canRight, setCanRight] = useState(false);
+  const [arrowTop, setArrowTop] = useState<number | null>(null);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-
-    const smoothScroll = (from: number, to: number, duration: number): Promise<void> => {
-      return new Promise((resolve) => {
-        const start = performance.now();
-        const step = (now: number) => {
-          if (stoppedRef.current) { resolve(); return; }
-          const elapsed = now - start;
-          const progress = Math.min(elapsed / duration, 1);
-          const ease = progress < 0.5 ? 2 * progress * progress : -1 + (4 - 2 * progress) * progress;
-          el.scrollLeft = from + (to - from) * ease;
-          if (progress < 1) {
-            rafRef.current = requestAnimationFrame(step);
-          } else {
-            rafRef.current = null;
-            resolve();
-          }
-        };
-        rafRef.current = requestAnimationFrame(step);
-      });
+    const update = () => {
+      setCanLeft(el.scrollLeft > 1);
+      setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+      const first = el.firstElementChild as HTMLElement | null;
+      // カード画像は aspect-video（16:9）なので、その縦中央に矢印（44px）を合わせる
+      if (first) setArrowTop(first.offsetTop + (first.offsetWidth * 9) / 32 - 22);
     };
-
-    const handleScroll = () => { if (rafRef.current === null) stoppedRef.current = true; };
-    el.addEventListener("scroll", handleScroll, { passive: true });
-
-    // 横にスクロールできることを一度だけ見せる。くり返すと5秒を超えて動き続け、
-    // 止める手段のない動き（WCAG 2.2.2）になるため。動きを減らす設定では見せない。
-    let pause: ReturnType<typeof setTimeout> | undefined;
-    const animate = async () => {
-      if (stoppedRef.current) return;
-      await smoothScroll(0, 80, 800);
-      if (stoppedRef.current) return;
-      await new Promise((r) => { pause = setTimeout(r, 300); });
-      if (stoppedRef.current) return;
-      await smoothScroll(80, 0, 800);
-      rafRef.current = null;
-    };
-
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const first = reducedMotion ? undefined : setTimeout(() => { rafRef.current = null; animate(); }, 1000);
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
     return () => {
-      clearTimeout(first);
-      clearTimeout(pause);
-      stoppedRef.current = true;
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      el.removeEventListener("scroll", handleScroll);
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
     };
   }, []);
 
+  const scrollByCard = (dir: 1 | -1) => {
+    const el = ref.current;
+    if (!el) return;
+    const first = el.firstElementChild as HTMLElement | null;
+    const step = first ? first.offsetWidth + 16 : el.clientWidth * 0.3;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * step, behavior: reduce ? "auto" : "smooth" });
+  };
+
   return (
-    <ul ref={ref} className="flex gap-4 overflow-x-auto pt-1 pb-4 px-1 -mx-1 scrollbar-hide">
-      {children}
-    </ul>
+    <div className="relative">
+      <ul ref={ref} className="flex gap-4 overflow-x-auto pt-1 pb-4 px-1 -mx-1 scrollbar-hide">
+        {children}
+      </ul>
+      {canLeft && (
+        <button type="button" onClick={() => scrollByCard(-1)} aria-label="前の活動を表示" className={`${rowArrowClass} left-3`} style={arrowTop === null ? undefined : { top: arrowTop }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 6 9 12 15 18" /></svg>
+        </button>
+      )}
+      {canRight && (
+        <button type="button" onClick={() => scrollByCard(1)} aria-label="次の活動を表示" className={`${rowArrowClass} right-3`} style={arrowTop === null ? undefined : { top: arrowTop }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -397,13 +399,13 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
                 <h2 className="text-[#092040] text-2xl font-black">おすすめ</h2>
                 <ViewMoreButton href="/search" />
               </div>
-              <ScrollHint>
+              <ScrollRow>
                 {featuredPosts.map((post, index) => (
-                  <li key={post.id} className="shrink-0" style={{ width: "calc(33.333% - 11px)" }}>
+                  <li key={post.id} className="shrink-0" style={{ width: rowItemWidth(featuredPosts.length) }}>
                     <ActivityCard post={post} imagePriority={index < priorityFeaturedCount} />
                   </li>
                 ))}
-              </ScrollHint>
+              </ScrollRow>
             </section>
           )}
           {categorySections.map(({ cat, filtered }, categoryIndex) => (
@@ -415,16 +417,16 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
                 </h2>
                 <ViewMoreButton href={`/search?category=${encodeURIComponent(cat.name)}`} />
               </div>
-              <ScrollHint>
+              <ScrollRow>
                 {filtered.map((post, postIndex) => (
-                  <li key={post.id} className="shrink-0" style={{ width: "calc(33.333% - 11px)" }}>
+                  <li key={post.id} className="shrink-0" style={{ width: rowItemWidth(filtered.length) }}>
                     <ActivityCard
                       post={post}
                       imagePriority={categoryIndex === 0 && postIndex < priorityFirstCategoryCount}
                     />
                   </li>
                 ))}
-              </ScrollHint>
+              </ScrollRow>
             </section>
           ))}
         </div>

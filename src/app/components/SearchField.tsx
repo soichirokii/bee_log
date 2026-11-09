@@ -6,6 +6,8 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
+  // 日本語入力の変換が始まった・確定したとき（検索語の記録を変換中に走らせないため）
+  onComposingChange?: (composing: boolean) => void;
   id?: string;
   className?: string;
 };
@@ -13,7 +15,7 @@ type Props = {
 // トップ・検索ページ共通の検索窓。
 // form の送信に任せることで、日本語入力の変換確定の Enter では検索が走らない。
 // action と name は、JS の読み込み前に送信されても /search?q= に進むためのもの
-export default function SearchField({ value, onChange, onSubmit, id, className = "" }: Props) {
+export default function SearchField({ value, onChange, onSubmit, onComposingChange, id, className = "" }: Props) {
   return (
     <form
       id={id}
@@ -34,6 +36,8 @@ export default function SearchField({ value, onChange, onSubmit, id, className =
         placeholder="活動名、スキル、主催者などで検索..."
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onCompositionStart={() => onComposingChange?.(true)}
+        onCompositionEnd={() => onComposingChange?.(false)}
         className="flex-1 min-w-0 border-none text-base md:text-sm text-[#092040] placeholder-[#092040]/50 bg-transparent"
       />
       <button
