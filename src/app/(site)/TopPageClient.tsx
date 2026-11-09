@@ -9,32 +9,19 @@ import Footer from "@/app/components/Footer";
 import Navbar from "@/app/components/Navbar";
 import ActivityCard from "@/app/components/ActivityCard";
 import ViewMoreButton from "@/app/components/ViewMoreButton";
+import ArrowCapsule from "@/app/components/ArrowCapsule";
+import GlassButton from "@/app/components/GlassButton";
 import TagChip from "@/app/components/TagChip";
 import SearchField from "@/app/components/SearchField";
 import { buildSearchUrl } from "@/lib/search-url";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { isFree } from "@/lib/fee";
 import { coverImageSrc } from "@/lib/cloudinary-url";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 // 自動送りの間隔と、スマホ版スライドのフェード時間（--dur-base と同じ 280ms）
 const AUTO_ADVANCE_MS = 4000;
 const SLIDE_FADE_MS = 280;
-
-// 写真の上に置くボタン（すりガラス）
-const GLASS_BUTTON_CLASS =
-  "flex items-center justify-center rounded-full bg-[#092040]/20 text-[#FFFFF0] border border-[#FFFFF0]/60 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,240,0.55),inset_0_-1px_0_rgba(255,255,240,0.15),0_4px_16px_rgba(9,32,64,0.18)] hover:bg-[#092040]/30 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none";
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return reduced;
-}
 
 // カルーセルの自動送り（WCAG 2.2.2 対応）。
 //   - 一時停止ボタンで止められる
@@ -82,13 +69,13 @@ function useAutoAdvance({ count, index, onAdvance }: { count: number; index: num
 
 function AutoplayToggle({ paused, onToggle, className }: { paused: boolean; onToggle: () => void; className: string }) {
   return (
-    <button type="button" onClick={onToggle} aria-label={paused ? "自動再生を開始" : "自動再生を停止"} className={className}>
+    <GlassButton onClick={onToggle} label={paused ? "自動再生を開始" : "自動再生を停止"} className={className}>
       {paused ? (
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>
       ) : (
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1" /><rect x="14" y="4.5" width="4" height="15" rx="1" /></svg>
       )}
-    </button>
+    </GlassButton>
   );
 }
 
@@ -145,12 +132,12 @@ function MobileSlider({ posts }: { posts: Post[] }) {
         </div>
         {count > 1 && (
           <>
-            <button type="button" onClick={() => goTo((index - 1 + count) % count)} aria-label="前のスライド" className={`absolute left-[2vw] top-[calc(50%-18px)] h-9 w-9 transition-[transform,background-color] duration-base ${GLASS_BUTTON_CLASS}`}>
+            <GlassButton onClick={() => goTo((index - 1 + count) % count)} label="前のスライド" className="absolute left-[2vw] top-[calc(50%-18px)] h-9 w-9">
               <ChevronIcon direction="prev" size={16} />
-            </button>
-            <button type="button" onClick={() => goTo((index + 1) % count)} aria-label="次のスライド" className={`absolute right-[2vw] top-[calc(50%-18px)] h-9 w-9 transition-[transform,background-color] duration-base ${GLASS_BUTTON_CLASS}`}>
+            </GlassButton>
+            <GlassButton onClick={() => goTo((index + 1) % count)} label="次のスライド" className="absolute right-[2vw] top-[calc(50%-18px)] h-9 w-9">
               <ChevronIcon direction="next" size={16} />
-            </button>
+            </GlassButton>
           </>
         )}
       </div>
@@ -220,7 +207,7 @@ function HeroSlider({ posts }: { posts: Post[] }) {
 
       {auto.canAutoplay && (
         <AutoplayToggle paused={auto.userPaused} onToggle={auto.togglePaused}
-          className={`absolute top-3 right-3 z-20 h-11 w-11 transition-[transform,background-color] duration-base ${GLASS_BUTTON_CLASS}`} />
+          className="absolute top-3 right-3 z-20 h-11 w-11" />
       )}
 
       {/* スクロール誘導：縦書きSCROLL＋縦ライン、honeyの線分が上から下へ流れ落ちる（右下・重なりなし） */}
@@ -234,16 +221,16 @@ function HeroSlider({ posts }: { posts: Post[] }) {
       {/* 矢印（右/左・ホバー時表示）：すりガラス（背景ぼかし＋薄い紺）＋アイボリーの細枠と上端のハイライト */}
       {count > 1 && (
         <>
-          <button type="button" onClick={() => setIndex((i) => (i - 1 + count) % count)}
-            aria-label="前のスライド"
-            className={`absolute left-3 top-[calc(50%-22px)] z-20 h-11 w-11 opacity-0 transition-[opacity,transform,background-color] duration-base group-hover:opacity-100 focus-visible:opacity-100 ${GLASS_BUTTON_CLASS}`}>
+          <GlassButton onClick={() => setIndex((i) => (i - 1 + count) % count)}
+            label="前のスライド"
+            className="absolute left-3 top-[calc(50%-22px)] z-20 h-11 w-11 opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
             <ChevronIcon direction="prev" size={18} />
-          </button>
-          <button type="button" onClick={() => setIndex((i) => (i + 1) % count)}
-            aria-label="次のスライド"
-            className={`absolute right-3 top-[calc(50%-22px)] z-20 h-11 w-11 opacity-0 transition-[opacity,transform,background-color] duration-base group-hover:opacity-100 focus-visible:opacity-100 ${GLASS_BUTTON_CLASS}`}>
+          </GlassButton>
+          <GlassButton onClick={() => setIndex((i) => (i + 1) % count)}
+            label="次のスライド"
+            className="absolute right-3 top-[calc(50%-22px)] z-20 h-11 w-11 opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
             <ChevronIcon direction="next" size={18} />
-          </button>
+          </GlassButton>
         </>
       )}
     </div>
@@ -256,10 +243,6 @@ const ROW_PEEK_MIN = 4;
 function rowItemWidth(count: number): string {
   return count >= ROW_PEEK_MIN ? "calc(30% - 11px)" : "calc(33.333% - 11px)";
 }
-
-// トップのスライダーと同じすりガラス矢印（背景ぼかし＋薄い紺＋アイボリー細枠）。写真の上で映えるよう、カード画像の上に重ねる
-const rowArrowClass =
-  "absolute z-10 h-11 w-11 flex items-center justify-center rounded-full bg-[#092040]/20 text-[#FFFFF0] border border-[#FFFFF0]/60 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,240,0.55),inset_0_-1px_0_rgba(255,255,240,0.15),0_4px_16px_rgba(9,32,64,0.18)] hover:bg-[#092040]/30 active:scale-95 transition-[opacity,transform,background-color] duration-200 motion-reduce:transition-none motion-reduce:transform-none";
 
 function ScrollRow({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLUListElement>(null);
@@ -302,14 +285,14 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
         {children}
       </ul>
       {canLeft && (
-        <button type="button" onClick={() => scrollByCard(-1)} aria-label="前の活動を表示" className={`${rowArrowClass} left-3`} style={arrowTop === null ? undefined : { top: arrowTop }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 6 9 12 15 18" /></svg>
-        </button>
+        <GlassButton onClick={() => scrollByCard(-1)} label="前の活動を表示" className="absolute z-10 h-11 w-11 left-3" style={arrowTop === null ? undefined : { top: arrowTop }}>
+          <ChevronIcon direction="prev" size={18} />
+        </GlassButton>
       )}
       {canRight && (
-        <button type="button" onClick={() => scrollByCard(1)} aria-label="次の活動を表示" className={`${rowArrowClass} right-3`} style={arrowTop === null ? undefined : { top: arrowTop }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
-        </button>
+        <GlassButton onClick={() => scrollByCard(1)} label="次の活動を表示" className="absolute z-10 h-11 w-11 right-3" style={arrowTop === null ? undefined : { top: arrowTop }}>
+          <ChevronIcon direction="next" size={18} />
+        </GlassButton>
       )}
     </div>
   );
@@ -364,7 +347,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
         <div className="mb-[6vw]">
           <div className="flex items-center justify-between mb-[3vw]">
             <h2 className="text-[#092040] text-[5vw] font-black">おすすめの活動</h2>
-            <ViewMoreButton href="/search" mobile />
+            <ViewMoreButton href="/search" />
           </div>
           <MobileSlider posts={featuredPosts} />
           <ul className="flex flex-col gap-[4vw] mt-[4vw]">
@@ -423,7 +406,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
               <div className="flex items-center justify-between mb-4">
                 {/* h2 は flex にして Link をフレックスアイテムのまま保ち、行ボックス由来の高さ変化を防ぐ */}
                 <h2 className="flex">
-                  <Link href={`/search?category=${encodeURIComponent(cat.name)}`} className="text-[#092040] text-2xl font-black hover:opacity-70 transition-opacity">{cat.name}</Link>
+                  <Link href={`/search?category=${encodeURIComponent(cat.name)}`} className="text-[#092040] text-2xl font-black text-link">{cat.name}</Link>
                 </h2>
                 <ViewMoreButton href={`/search?category=${encodeURIComponent(cat.name)}`} />
               </div>
@@ -443,12 +426,13 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
       </div>
 
       <section className="flex justify-center py-12 md:py-16 px-[5vw] md:px-0">
+        {/* もっと見る系より一回り大きく（文字 lg / 20px、カプセル 60×36）。動くのは横向きのカプセルだけ */}
         <Link
           href="/search"
-          className="group inline-flex items-center gap-2 bg-[#FCBC2A] text-[#092040] font-bold text-base md:text-lg px-8 py-3.5 rounded-full shadow-[0_4px_0_#092040] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:scale-[1.04] hover:shadow-[0_6px_0_#092040] active:translate-y-px active:scale-[0.97] active:shadow-[0_2px_0_#092040] motion-reduce:transition-none"
+          className="inline-flex items-center gap-4 rounded-full text-lg md:text-xl font-bold text-[#092040]"
         >
           すべての活動を見る
-          <span className="inline-block transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:translate-x-1 motion-reduce:transition-none">→</span>
+          <ArrowCapsule direction="right" size="lg" />
         </Link>
       </section>
 

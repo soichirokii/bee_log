@@ -1,4 +1,6 @@
 import Link from "next/link";
+import ArrowCapsule from "@/app/components/ArrowCapsule";
+import { NAVY_BUTTON_CLASS, OUTLINE_BUTTON_CLASS } from "@/constants/buttons";
 import Image from "next/image";
 
 export default function NotFound() {
@@ -16,13 +18,14 @@ export default function NotFound() {
       <div className="flex flex-col sm:flex-row gap-3">
         <Link
           href="/"
-          className="bg-[#092040] text-white font-bold px-6 py-3 rounded-2xl hover:opacity-90 transition-opacity text-center"
+          className={NAVY_BUTTON_CLASS}
         >
           HOMEに戻る
+          <ArrowCapsule tone="honey" />
         </Link>
         <Link
           href="/search"
-          className="border-2 border-[#092040] text-[#092040] font-bold px-6 py-3 rounded-2xl hover:bg-[#092040] hover:text-white transition-colors text-center"
+          className={OUTLINE_BUTTON_CLASS}
         >
           活動を探す
         </Link>

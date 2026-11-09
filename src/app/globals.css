@@ -67,7 +67,7 @@
 }
 
 .animate-fadeInDown {
-  animation: fadeInDown 0.2s ease forwards;
+  animation: fadeInDown var(--dur-fast) var(--ease-enter) forwards;
 }
 
 @keyframes bottomSheetIn {
@@ -75,13 +75,41 @@
   to { transform: translateY(0); }
 }
 
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+.animate-bottom-sheet-in {
+  animation: bottomSheetIn var(--dur-slow) var(--ease-enter) forwards;
 }
 
-.animate-blink {
-  animation: blink 1.2s ease-in-out infinite;
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeInDown,
+  .animate-bottom-sheet-in {
+    animation: none;
+  }
+}
+
+/* 探すページの結果カード。画面に入ると下から順に現れる（--i 番目ほど少し遅れる。メニューのリンクと同じ書き方）。
+   JS が動かないときと、動きを減らす設定では最初から見せる */
+.fade-in-card {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity var(--dur-slow) var(--ease-enter) calc(var(--i, 0) * 40ms),
+    transform var(--dur-slow) var(--ease-enter) calc(var(--i, 0) * 40ms);
+}
+.fade-in-card[data-visible] {
+  opacity: 1;
+  transform: none;
+}
+@media (scripting: none) {
+  .fade-in-card {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-in-card {
+    transform: none;
+    transition-delay: 0s;
+  }
 }
 
 /* 活動カード：右上を起点にした円形リビール＋VIEW MORE。
@@ -107,9 +135,78 @@
   clip-path: circle(150% at 100% 0%);
 }
 
+/* 動きを減らす設定では円を広げず、すぐに切り替える（0 にすると transitionend が来ないので 1ms） */
 @media (prefers-reduced-motion: reduce) {
   .card-reveal {
     transition-duration: 1ms;
+  }
+}
+
+/* ── 矢印カプセル（ArrowCapsule.tsx）────────────────────────
+   入れ替わりの動きは ArrowCapsuleMotion.tsx が付ける。ここは形・色・押したときの縮みだけ。
+   overflow: hidden で矢印を切り抜くので、フォーカス枠はカプセルではなく親の a / button に出る */
+.arrow-capsule {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 52px;
+  height: 32px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background-color: #092040;
+  color: #FCBC2A;
+  transition: transform var(--dur-fast) var(--ease-enter);
+}
+.arrow-capsule[data-size="lg"] {
+  width: 60px;
+  height: 36px;
+}
+.arrow-capsule[data-tone="honey"] {
+  background-color: #FCBC2A;
+  color: #092040;
+}
+.arrow-capsule__arrow {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* 反対側で待っている矢印。カプセルの外に置いておき、入れ替わりのときだけ中へ入ってくる */
+.arrow-capsule__arrow[data-role="next"] {
+  transform: translate(-200%, 200%);
+}
+.arrow-capsule[data-direction="right"] .arrow-capsule__arrow[data-role="next"] {
+  transform: translate(-200%, 0);
+}
+.arrow-capsule__icon {
+  width: 16px;
+  height: 16px;
+}
+.arrow-capsule[data-size="lg"] .arrow-capsule__icon {
+  width: 18px;
+  height: 18px;
+}
+:is(a, button):active .arrow-capsule {
+  transform: scale(0.96);
+}
+:is(a, button):disabled .arrow-capsule {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(a, button):active .arrow-capsule {
+    transform: none;
+  }
+}
+
+/* ── 文字リンク ─────────────────────────────────────────
+   hover で文字が少し薄くなる（不透明度 70%）。アイコン付きのリンクやボタンも、全体ごと薄くする */
+.text-link {
+  transition: opacity var(--dur-fast) var(--ease-enter);
+}
+@media (hover: hover) {
+  .text-link:hover {
+    opacity: 0.7;
   }
 }
 
@@ -150,7 +247,7 @@ body.menu-open .navbar-fixed {
   right: var(--scrollbar-comp, 0px);
 }
 
-/* PC ナビのピル。ホバーで入るときだけ跳ねさせ、出るときは静かに戻す */
+/* PC ナビのピル。hover は黄色になるだけ。押したときは 0.96 倍（ほかのボタンとそろえる） */
 .nav-pill {
   font-weight: 700;
   color: #092040;
@@ -158,7 +255,7 @@ body.menu-open .navbar-fixed {
   white-space: nowrap;
   transition:
     background-color var(--dur-fast) var(--ease-enter),
-    transform var(--dur-base) var(--ease-enter),
+    transform var(--dur-fast) var(--ease-enter),
     padding var(--dur-slow) var(--ease-enter);
 }
 .nav-pill[aria-current="page"],
@@ -168,12 +265,10 @@ body.menu-open .navbar-fixed {
 @media (hover: hover) {
   .nav-pill:hover {
     background-color: #FCBC2A;
-    transform: translateY(-2px) scale(1.05);
-    transition-timing-function: var(--ease-enter), var(--ease-spring), var(--ease-enter);
   }
 }
 .nav-pill:active {
-  transform: translateY(1px) scale(0.96);
+  transform: scale(0.96);
 }
 
 /* モバイル全画面メニュー。--menu-x / --menu-y / --menu-r は Navbar.tsx が実寸で入れる */
@@ -220,7 +315,6 @@ body.menu-open .navbar-fixed {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-pill:hover,
   .nav-pill:active,
   .mobile-menu-link:active {
     transform: none;

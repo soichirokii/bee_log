@@ -22,7 +22,7 @@ export default function ApplyActions({ id, applyUrl, isClosed, activityId, activ
       ) : applyUrl ? (
         <div className="w-full">
           <ApplyButton id={id} applyUrl={applyUrl} activityId={activityId} activityTitle={activityTitle} slug={slug} placement={placement}
-            label="応募ページへ →" className={APPLY_BUTTON_CLASS} />
+            className={APPLY_BUTTON_CLASS} />
           <p className="text-xs text-gray-500 text-center mt-2">主催者のサイトに移動します</p>
         </div>
       ) : null}

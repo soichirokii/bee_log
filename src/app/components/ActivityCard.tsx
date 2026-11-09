@@ -65,13 +65,13 @@ export default function ActivityCard({
         </div>
 
         {/* 左上バッジ */}
-        <div className="absolute top-2 left-2 z-20 flex gap-1 flex-wrap max-w-[70%] transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-0 group-focus-visible:opacity-0">
+        <div className="absolute top-2 left-2 z-20 flex gap-1 flex-wrap max-w-[70%] transition-opacity duration-150 motion-reduce:transition-none [@media(hover:hover)]:group-hover:opacity-0 group-focus-visible:opacity-0">
           {post.isFeatured && <span className="bg-white text-[#092040] text-xs font-bold px-2 py-1 rounded-full border border-gray-200">おすすめ</span>}
           {seasonTag && <span className="bg-[#F59E0B] text-[#092040] text-xs font-bold px-2 py-1 rounded-full">{seasonTag}</span>}
         </div>
 
         {/* 右上バッジ */}
-        <div className="absolute top-2 right-2 z-20 flex flex-col gap-1 items-end transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-0 group-focus-visible:opacity-0">
+        <div className="absolute top-2 right-2 z-20 flex flex-col gap-1 items-end transition-opacity duration-150 motion-reduce:transition-none [@media(hover:hover)]:group-hover:opacity-0 group-focus-visible:opacity-0">
           {free && <span className="bg-[#4ADE80] text-[#092040] text-xs font-bold px-2 py-1 rounded-full">無料</span>}
           {urgent && <span className={DEADLINE_BADGE_URGENT_CLASS}>締切間近</span>}
         </div>

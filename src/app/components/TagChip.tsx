@@ -9,6 +9,6 @@ export default function TagChip({ tag }: { tag: string }) {
   return (
     <Link href={`/search?tag=${encodeURIComponent(tag)}`}
       onClick={() => track("filter_apply", { metadata: { tag, source: "tag_link" } })}
-      className="bg-[#FCBC2A]/30 text-[#092040] font-bold text-sm px-4 py-2 hover:bg-[#FCBC2A] transition-colors">{tag}</Link>
+      className="rounded-full bg-[#FCBC2A]/30 text-[#092040] font-bold text-sm px-4 py-2 hover:bg-[#FCBC2A] transition-colors">{tag}</Link>
   );
 }

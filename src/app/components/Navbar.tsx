@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import CloseButton from "@/app/components/CloseButton";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -323,14 +324,7 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
                 }}
                 className="w-[190px] shrink-0 text-sm text-[#092040] placeholder-[#092040]/50 bg-transparent border-0 border-b-2 border-[#092040] py-1"
               />
-              <button
-                type="button"
-                aria-label="検索を閉じる"
-                onClick={closeQuickSearch}
-                className="shrink-0 w-11 h-11 flex items-center justify-center text-[#092040]/60 hover:text-[#092040] transition-colors duration-fast text-lg leading-none"
-              >
-                ×
-              </button>
+              <CloseButton onClick={closeQuickSearch} label="検索を閉じる" />
             </form>
             <button
               ref={quickToggleRef}
@@ -339,7 +333,7 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
               aria-expanded={quickSearchOpen}
               aria-controls={QUICK_SEARCH_ID}
               onClick={() => (quickSearchOpen ? closeQuickSearch() : setQuickSearchOpen(true))}
-              className="w-11 h-11 flex items-center justify-center rounded-full bg-[#FCBC2A] border-2 border-[#092040] shadow-[0_3px_0_#092040] shrink-0 transition-transform duration-base ease-spring hover:scale-105 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none"
+              className="w-11 h-11 flex items-center justify-center rounded-full bg-[#FCBC2A] border-2 border-[#092040] shadow-[0_3px_0_#092040] shrink-0 transition-transform active:scale-[0.96] motion-reduce:transform-none"
             >
               <SearchIcon />
             </button>

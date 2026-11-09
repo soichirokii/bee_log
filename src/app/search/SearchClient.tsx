@@ -1,6 +1,10 @@
 "use client";
 
-import { useState, useMemo, Suspense, useEffect, useRef, useCallback } from "react";
+import { useState, useMemo, Suspense, useEffect, useRef, useCallback, type CSSProperties } from "react";
+import { prefersReducedMotion, readDurationToken, usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
+import CloseButton from "@/app/components/CloseButton";
+import { LINE_BUTTON_CLASS, NAVY_ACTION_BUTTON_CLASS } from "@/constants/buttons";
+import LineIcon from "../components/LineIcon";
 import { useSearchParams } from "next/navigation";
 import { Post } from "@/types/notion";
 import { useRouter } from "next/navigation";
@@ -16,32 +20,9 @@ import { isFree } from "@/lib/fee";
 import { categoryListingHeading, isListingCategory } from "@/lib/seo";
 import { track, trackSearch } from "@/lib/track";
 
-/* ① カウントアップフック */
-function useCountUp(target: number, duration = 400) {
-  const [display, setDisplay] = useState(target);
-  const rafRef = useRef<number | null>(null);
-  const prevRef = useRef(target);
-  useEffect(() => {
-    const from = prevRef.current;
-    prevRef.current = target;
-    if (from === target) return;
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    const t0 = performance.now();
-    const tick = (now: number) => {
-      const p = Math.min((now - t0) / duration, 1);
-      const e = 1 - Math.pow(1 - p, 3);
-      setDisplay(Math.round(from + (target - from) * e));
-      if (p < 1) rafRef.current = requestAnimationFrame(tick);
-    };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
-  }, [target, duration]);
-  return display;
-}
-
 /* ⑥ スクロールfadeInラッパー */
 // カード一覧（ul）の直下に置く li。グリッドアイテムを兼ねる。
-function FadeInCard({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
+function FadeInCard({ children, index = 0 }: { children: React.ReactNode; index?: number }) {
   const ref = useRef<HTMLLIElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -55,22 +36,23 @@ function FadeInCard({ children, delay = 0 }: { children: React.ReactNode; delay?
     return () => obs.disconnect();
   }, []);
   return (
-    <li ref={ref} style={{
-      opacity: visible ? 1 : 0,
-      transform: visible ? "translateY(0)" : "translateY(12px)",
-      transition: `opacity 0.4s ease ${delay}ms, transform 0.4s ease ${delay}ms`,
-    }}>
+    // 動きは globals.css の .fade-in-card（--i で少しずつ遅らせる）
+    <li ref={ref} className="fade-in-card" data-visible={visible ? "" : undefined} style={{ "--i": index } as CSSProperties}>
       {children}
     </li>
   );
 }
 
-/* ① 件数カウントアップ表示 */
+// 件数の表示（数字は動かさず、そのまま出す）
 function ResultsCount({ count }: { count: number }) {
-  const display = useCountUp(count);
-  return <p className="text-[#092040] font-bold mb-4 text-base">{display} 件の活動が見つかりました</p>;
+  return <p className="text-[#092040] font-bold mb-4 text-base">{count} 件の活動が見つかりました</p>;
 }
 
+
+// 選択中の絞り込み条件のチップ。押すと外れる。hover でクリームの地に紺の線と紺の文字になる。
+// 枠は普段から付けておき（紺の地と同じ色なので見えない）、hover で大きさが変わらないようにする（py・px は枠の分だけ詰める）
+const ACTIVE_FILTER_CHIP_CLASS =
+  "flex items-center gap-1 bg-[#092040] text-[#FFFFF0] border-2 border-[#092040] text-xs font-bold px-2.5 py-1 rounded-full transition-colors hover:bg-[#FFFFF0] hover:text-[#092040] animate-fadeInDown";
 
 const PAGE_SIZE = 12;
 // 入力がこれだけ止まったら、その語で検索したとみなして記録する
@@ -114,12 +96,18 @@ function SearchInner({ posts, keyword, setKeyword }: {
   const latestSearchRef = useRef({ keyword, resultCount: 0 });
   const goToPage = useCallback((p: number) => {
     setCardsVisible(false);
-    setTimeout(() => { setPage(p); setCardsVisible(true); }, 180);
+    // 一覧を一度消してから次のページを出す。消える時間は --dur-fast。動きを減らす設定では待たない
+    if (prefersReducedMotion()) {
+      setPage(p);
+      return;
+    }
+    setTimeout(() => { setPage(p); setCardsVisible(true); }, readDurationToken("--dur-fast"));
   }, []);
   /* ⑨ Pull-to-refresh */
   const pullStartY = useRef(0);
   const pullDistRef = useRef(0);
   const [pullDist, setPullDist] = useState(0);
+  const reducedMotion = usePrefersReducedMotion();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // 現在のフィルター状態から検索クエリ（q〜free）を組み立てる。URL同期・検索実行で共通利用。
@@ -157,7 +145,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
     setFreeOnly(restoredFreeOnly);
     setSelectedTag(restoredTag);
     setPage(Number(searchParams.get("page")) || 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [searchParams]);
 
   // 状態 → URL（フィルター変更時にURLを更新。keyword入力中はURLを書き換えない＝depsに含めない）
@@ -338,7 +326,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
         <span className="text-sm font-bold text-[#092040]">無料のみ</span>
         <button onClick={() => { setFreeOnly(!freeOnly); setPage(1); }} role="switch" aria-checked={freeOnly} aria-label="無料のみ"
           className={`w-12 h-6 rounded-full transition-colors relative ${freeOnly ? "bg-[#092040]" : "bg-[#092040]/30"}`}>
-          <span className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all ${freeOnly ? "left-7" : "left-1"}`} />
+          <span className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-[left] ${freeOnly ? "left-7" : "left-1"}`} />
         </button>
       </div>
     </div>
@@ -352,14 +340,14 @@ function SearchInner({ posts, keyword, setKeyword }: {
         <div className="md:hidden fixed top-0 left-0 right-0 z-50 flex justify-center items-end pointer-events-none"
           style={{ height: `${pullDist}px` }}>
           <span className="text-2xl mb-1" style={{
-            transform: `rotate(${Math.min(pullDist / 70, 1) * 360}deg) scale(${Math.min(pullDist / 70, 1)})`,
-            transition: "transform 0.05s",
+            // 指の動きにそのまま合わせる（動きを減らす設定では回さない）
+            transform: `${reducedMotion ? "" : `rotate(${Math.min(pullDist / 70, 1) * 360}deg) `}scale(${Math.min(pullDist / 70, 1)})`,
           }}>🐝</span>
         </div>
       )}
       {isRefreshing && (
         <div className="md:hidden fixed top-0 left-0 right-0 z-50 flex justify-center items-center h-12 pointer-events-none">
-          <span className="text-2xl animate-bounce">🐝</span>
+          <span className="text-2xl animate-bounce motion-reduce:animate-none">🐝</span>
         </div>
       )}
 
@@ -368,7 +356,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
         type="button"
         aria-label={filterOpen ? "絞り込みを閉じる" : "絞り込み"}
         onClick={() => setFilterOpen((v) => !v)}
-        className={`${FAB_BASE_CLASS} mobile-fab bottom-[calc(env(safe-area-inset-bottom,0px)+7.5rem)]`}
+        className={`${FAB_BASE_CLASS} mobile-fab fixed right-4 z-50 md:hidden bottom-[calc(env(safe-area-inset-bottom,0px)+7.5rem)]`}
       >
         {filterOpen ? (
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#092040" strokeWidth="2.5" strokeLinecap="round">
@@ -391,7 +379,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
         <div className="fixed inset-0 z-40 md:hidden" onClick={() => setFilterOpen(false)}>
           <div className="absolute inset-0 bg-black/30" />
           <div
-            className="absolute bottom-0 left-0 right-0 bg-[#FFFFF0] border-t-2 border-[#092040] rounded-t-[24px] max-h-[80vh] overflow-y-auto animate-[bottomSheetIn_400ms_cubic-bezier(0.22,1,0.36,1)_forwards] motion-reduce:animate-none"
+            className="absolute bottom-0 left-0 right-0 bg-[#FFFFF0] border-t-2 border-[#092040] rounded-t-[24px] max-h-[80vh] overflow-y-auto animate-bottom-sheet-in"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-center pt-3 pb-1">
@@ -400,10 +388,10 @@ function SearchInner({ posts, keyword, setKeyword }: {
             <div className="px-4 pb-4">
               <div className="flex items-center justify-between mb-4">
                 <span className="font-black text-[#092040] text-lg">絞り込み</span>
-                <button onClick={() => setFilterOpen(false)} aria-label="フィルターを閉じる" className="w-11 h-11 flex items-center justify-center rounded-full bg-gray-100 text-[#092040] text-xl font-bold hover:bg-gray-200 transition-colors">×</button>
+                <CloseButton onClick={() => setFilterOpen(false)} label="フィルターを閉じる" />
               </div>
               <FilterPanel />
-              <button onClick={() => setFilterOpen(false)} className="w-full mt-4 bg-[#092040] text-white font-bold py-4 rounded-2xl">{filtered.length}件を表示</button>
+              <button onClick={() => setFilterOpen(false)} className={`${NAVY_ACTION_BUTTON_CLASS} w-full mt-4`}>{filtered.length}件を表示</button>
             </div>
           </div>
         </div>
@@ -443,7 +431,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
               <span className="text-xs text-[#092040]/60 font-bold">タグ</span>
               <button onClick={() => { setSelectedTag(""); setPage(1); }}
                 aria-label={`タグ「${selectedTag}」の絞り込みを解除`}
-                className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown">
+                className={ACTIVE_FILTER_CHIP_CLASS}>
                 {selectedTag} <span aria-hidden="true">×</span>
               </button>
             </div>
@@ -455,37 +443,37 @@ function SearchInner({ posts, keyword, setKeyword }: {
               {selectedCategories.map((cat) => (
                 <button key={cat} onClick={() => toggleItem(selectedCategories, setSelectedCategories, cat)}
                   aria-label={`${cat}フィルターを解除`}
-                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown">
+                  className={ACTIVE_FILTER_CHIP_CLASS}>
                   {cat} <span aria-hidden="true">×</span>
                 </button>
               ))}
               {selectedGrades.map((g) => (
                 <button key={g} onClick={() => toggleItem(selectedGrades, setSelectedGrades, g)}
                   aria-label={`${g}フィルターを解除`}
-                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown">
+                  className={ACTIVE_FILTER_CHIP_CLASS}>
                   {g} <span aria-hidden="true">×</span>
                 </button>
               ))}
               {selectedFormats.map((f) => (
                 <button key={f} onClick={() => setSelectedFormats([])}
                   aria-label={`${f}フィルターを解除`}
-                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown">
+                  className={ACTIVE_FILTER_CHIP_CLASS}>
                   {f} <span aria-hidden="true">×</span>
                 </button>
               ))}
               {freeOnly && (
                 <button onClick={() => setFreeOnly(false)}
                   aria-label="無料のみフィルターを解除"
-                  className="flex items-center gap-1 bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-[#EF4444] transition-colors animate-fadeInDown">
+                  className={ACTIVE_FILTER_CHIP_CLASS}>
                   無料のみ <span aria-hidden="true">×</span>
                 </button>
               )}
               <button onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setPage(1); }}
-                className="text-xs text-[#092040]/50 font-bold hover:text-[#EF4444] transition-colors underline ml-1">すべてクリア</button>
+                className="text-xs text-[#092040]/50 font-bold underline ml-1 text-link">すべてクリア</button>
             </div>
           )}
 
-          {/* ① カウントアップ件数表示 */}
+          {/* 件数表示 */}
           <ResultsCount count={filtered.length} />
 
           {/* ⑦ ページ切替トランジション + ⑥ カードfadeIn */}
@@ -497,7 +485,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
                 <div className="flex flex-col sm:flex-row gap-3">
                   <button
                     onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setKeyword(""); setPage(1); }}
-                    className="bg-[#092040] text-white rounded-xl px-6 py-2 font-bold text-sm hover:opacity-80 transition-opacity"
+                    className={NAVY_ACTION_BUTTON_CLASS}
                   >
                     絞り込みをリセット
                   </button>
@@ -505,9 +493,11 @@ function SearchInner({ posts, keyword, setKeyword }: {
                     href={LINE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="border-2 border-[#092040] text-[#092040] rounded-xl px-6 py-2 font-bold text-sm hover:bg-[#092040] hover:text-white transition-colors"
+                    className={`${LINE_BUTTON_CLASS} sm:w-auto sm:px-7`}
                   >
-                    LINEで締切・新着通知を受け取る
+                    <LineIcon />
+                    {/* 狭い画面では「受け取る」の前でだけ折り返す（break-keep と組み合わせ） */}
+                    <span>LINEで締切・新着通知を<wbr />受け取る</span>
                   </a>
                 </div>
                 <div className="mt-2 w-full">
@@ -527,10 +517,9 @@ function SearchInner({ posts, keyword, setKeyword }: {
               </div>
             </div>
           ) : (
-            <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-6"
-              style={{ opacity: cardsVisible ? 1 : 0, transition: "opacity 0.18s ease" }}>
+            <ul className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-6 transition-opacity ${cardsVisible ? "opacity-100" : "opacity-0"}`}>
               {paginated.map((post, i) => (
-                <FadeInCard key={post.id} delay={i * 40}>
+                <FadeInCard key={post.id} index={i}>
                   <ActivityCard post={post} />
                 </FadeInCard>
               ))}

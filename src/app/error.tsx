@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { NAVY_ACTION_BUTTON_CLASS, OUTLINE_BUTTON_CLASS } from "@/constants/buttons";
 import Image from "next/image";
 import { useEffect } from "react";
 
@@ -29,13 +30,13 @@ export default function Error({
       <div className="flex gap-3">
         <button
           onClick={reset}
-          className="bg-[#092040] text-white font-bold px-6 py-3 rounded-2xl hover:opacity-90 transition-opacity"
+          className={NAVY_ACTION_BUTTON_CLASS}
         >
           再試行する
         </button>
         <Link
           href="/"
-          className="border-2 border-[#092040] text-[#092040] font-bold px-6 py-3 rounded-2xl hover:bg-[#FCBC2A] transition-colors"
+          className={OUTLINE_BUTTON_CLASS}
         >
           HOMEに戻る
         </Link>

@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import CloseButton from "@/app/components/CloseButton";
 import { usePathname, useRouter } from "next/navigation";
 import { buildSearchUrl } from "@/lib/search-url";
 import SearchIcon from "./SearchIcon";
 
+// 丸い FAB の見た目（検索 FAB・探すページの絞り込み FAB で共通）。位置は使う側で付ける。
+// hover では何もせず、押したときだけ 0.96 倍（影は変えない）
 export const FAB_BASE_CLASS =
-  "fixed right-4 z-50 w-14 h-14 rounded-full bg-[#FCBC2A] border-2 border-[#092040] shadow-[0_4px_0_#092040] flex items-center justify-center transition-[transform,box-shadow] duration-base ease-spring active:translate-y-px active:scale-[0.93] active:shadow-[0_2px_0_#092040] motion-reduce:transition-none motion-reduce:transform-none md:hidden";
+  "w-14 h-14 rounded-full bg-[#FCBC2A] border-2 border-[#092040] shadow-[0_4px_0_#092040] flex items-center justify-center shrink-0 transition-transform active:scale-[0.96] motion-reduce:transform-none";
 
 export default function MobileSearchFab() {
   const pathname = usePathname();
@@ -114,14 +117,7 @@ export default function MobileSearchFab() {
             className="flex-1 min-w-0 text-base text-[#092040] placeholder-[#092040]/50 bg-transparent"
           />
         </form>
-        <button
-          type="button"
-          aria-label="検索を閉じる"
-          onClick={closeQuickSearch}
-          className="shrink-0 w-11 h-11 flex items-center justify-center text-[#092040]/60 hover:text-[#092040] transition-colors duration-fast text-lg leading-none"
-        >
-          ×
-        </button>
+        <CloseButton onClick={closeQuickSearch} label="検索を閉じる" />
       </div>
       <button
         ref={fabRef}
@@ -132,7 +128,7 @@ export default function MobileSearchFab() {
           if (!open) { setOpen(true); return; }
           if (keyword.trim()) { submit(); } else { closeQuickSearch(); }
         }}
-        className="w-14 h-14 rounded-full bg-[#FCBC2A] border-2 border-[#092040] shadow-[0_4px_0_#092040] flex items-center justify-center shrink-0 transition-[transform,box-shadow] duration-base ease-spring active:translate-y-px active:scale-[0.93] active:shadow-[0_2px_0_#092040] motion-reduce:transition-none motion-reduce:transform-none"
+        className={FAB_BASE_CLASS}
       >
         <SearchIcon size={22} />
       </button>

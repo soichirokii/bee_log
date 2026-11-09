@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import ArrowCapsule from "@/app/components/ArrowCapsule";
+import { PRIMARY_BUTTON_CLASS } from "@/constants/buttons";
 import Link from "next/link";
 import Script from "next/script";
 import { CATEGORY_TAG_CLASS } from "@/constants/categories";
@@ -308,7 +310,7 @@ export default function ContactForm() {
               className="w-5 h-5 accent-[#092040] shrink-0"
             />
             <span>
-              <Link href="/privacy" className="font-bold underline underline-offset-2 hover:opacity-70 transition-opacity">
+              <Link href="/privacy" className="font-bold underline underline-offset-2 text-link">
                 プライバシーポリシー
               </Link>
               に同意する
@@ -330,9 +332,11 @@ export default function ContactForm() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 bg-[#FCBC2A] text-[#092040] font-bold text-base md:text-lg px-8 py-3.5 rounded-full border-2 border-[#092040] shadow-[0_4px_0_#092040] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:translate-y-px active:scale-[0.97] active:shadow-[0_2px_0_#092040] disabled:opacity-60 disabled:cursor-not-allowed motion-reduce:transition-none motion-reduce:transform-none"
+            className={`${PRIMARY_BUTTON_CLASS} disabled:opacity-60 disabled:cursor-not-allowed`}
           >
             {submitting ? "送信中" : "送信する"}
+            {/* 送信中（disabled）は ArrowCapsuleMotion が入れ替えない */}
+            <ArrowCapsule />
           </button>
         </div>
       </form>
