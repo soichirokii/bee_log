@@ -1,4 +1,5 @@
 import { LINE_URL } from "@/lib/site-links";
+import { LINE_BUTTON_CLASS } from "@/constants/buttons";
 import LineIcon from "./LineIcon";
 
 // スマホの記事ページ用の LINE 案内。ポップアップの代わりに本文の流れの中に置く。
@@ -13,7 +14,7 @@ export default function LineInlineCta() {
         href={LINE_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center justify-center gap-2 w-full rounded-full bg-[#06C755] text-white font-bold text-sm py-3 transition-opacity duration-fast [@media(hover:hover)]:hover:opacity-90"
+        className={LINE_BUTTON_CLASS}
       >
         <LineIcon />
         友だち追加する

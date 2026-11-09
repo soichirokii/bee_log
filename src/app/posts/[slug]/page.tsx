@@ -1,4 +1,4 @@
-import { getPostWithContentBySlug, getPostBySlug, getAllPublishedSlugs, getPublishedPosts } from "@/lib/notion";
+import { getPostWithContentBySlug, getPostBySlug, getAllPublishedSlugs, getPublishedPosts, getLatestSuccessor } from "@/lib/notion";
 import { Post, PostWithContent, NotionBlock, RichText } from "@/types/notion";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -7,6 +7,7 @@ import FallbackImage from "@/components/FallbackImage";
 import Link from "next/link";
 import MobileApplyButton from "@/app/components/MobileApplyButton";
 import LineInlineCta from "@/app/components/LineInlineCta";
+import ClosedNotice from "@/app/components/ClosedNotice";
 import ApplyActions from "@/app/components/ApplyActions";
 import DeadlineBlock from "@/app/components/DeadlineBlock";
 import TagChip from "@/app/components/TagChip";
@@ -22,14 +23,14 @@ import { BASE_URL } from "@/constants/site";
 import { formatJstDate, formatJstDateWithWeekday } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { parseSchedule, ScheduleStep } from "@/lib/schedule";
-import { toCloudinaryUrl, coverImageSrc, CARD_TRANSFORM, DETAIL_IMAGE_FULL_TRANSFORM, WHITE_BG } from "@/lib/cloudinary-url";
+import { toCloudinaryUrl, coverImageSrc, CARD_TRANSFORM, DETAIL_IMAGE_FULL_TRANSFORM } from "@/lib/cloudinary-url";
 import { isFree } from "@/lib/fee";
 import { safeJsonLd } from "@/lib/json-ld";
 
 export const revalidate = 1800;
 
 // OGP用（1200x630・f_jpgでTwitterのWebP非対応環境に対応）の変換。本文/JSON-LDは共通のCARD_TRANSFORM
-const OGP_TRANSFORM = `${WHITE_BG},c_fill,g_auto,w_1200,h_630,f_jpg,q_auto`;
+const OGP_TRANSFORM = "c_fill,g_auto,w_1200,h_630,f_jpg,q_auto";
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
 const ONLINE_REGION_PATTERN = /オンライン|online|virtual/i;
@@ -102,8 +103,12 @@ export async function generateMetadata(props: {
       post.imageUrl?.includes("res.cloudinary.com")
         ? toCloudinaryUrl(post.imageUrl, OGP_TRANSFORM)
         : `${BASE_URL}/ogp.png`;
+    // 締切後も残す記事は、次回を探して来た人にも合うよう「受付終了・次回情報」と付ける
+    const title = getDeadlineStatus(post.deadline).kind === "closed"
+      ? `${post.title}｜受付終了・次回情報`
+      : post.title;
     return {
-      title: post.title,
+      title,
       description: post.summary,
       alternates: {
         canonical: `${BASE_URL}/posts/${post.slug}`,
@@ -359,6 +364,9 @@ export default async function PostDetailPage({
   const post = await getPostWithContentBySlug(slug);
   if (!post) notFound();
   if (slug !== post.slug) permanentRedirect(`/posts/${post.slug}`);
+  // 次の年度の記事が公開されたら、旧年度のURLから 308 で転送して評価を引き継ぐ
+  const successor = await getLatestSuccessor(post);
+  if (successor) permanentRedirect(`/posts/${successor.slug}`);
 
   const allPosts = await getPublishedPosts();
   const relatedPosts = getRelatedPosts(allPosts, post);
@@ -547,6 +555,9 @@ export default async function PostDetailPage({
 
           {/* 左：本文 */}
           <div className="flex-1 min-w-0">
+            {/* 締切後も残している記事（毎年開催）は、前回の情報であることと次回への導線を先に出す */}
+            {isClosed && <ClosedNotice deadline={post.deadline} recruitSeason={post.recruitSeason} />}
+
             {/* モバイルのみ：締切ブロック（PC は右の sticky 枠に出す） */}
             <div className="md:hidden border-2 border-[#092040] rounded-2xl p-4 mb-6">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
@@ -632,7 +643,8 @@ export default async function PostDetailPage({
               </div>
             </dl>
 
-            <LineInlineCta />
+            {/* 締切後は上の案内に LINE ボタンがあるので重ねない */}
+            {!isClosed && <LineInlineCta />}
           </div>
 
           {/* 右：締切と応募の sticky 枠（PC のみ） */}

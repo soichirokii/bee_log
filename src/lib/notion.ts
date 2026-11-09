@@ -50,6 +50,7 @@ type RawPropertyValue = {
   checkbox?: boolean;
   url?: string | null;
   files?: RawFile[];
+  relation?: { id: string }[];
 };
 
 type RawPage = {
@@ -139,6 +140,9 @@ function pageToPost(page: RawPage): Post {
     applyUrl: props["応募URL"]?.url ?? "",
     isFeatured: props["注目"]?.checkbox ?? false,
     isPublished: props["公開"]?.checkbox ?? false,
+    isAnnual: props["毎年開催"]?.checkbox ?? false,
+    nextPostId: props["次回の記事"]?.relation?.[0]?.id ?? null,
+    recruitSeason: joinPlainText(props["例年の募集時期"]?.rich_text),
     imageUrl,
     createdAt: page.created_time,
     updatedAt: page.last_edited_time ?? page.created_time,
@@ -234,45 +238,19 @@ async function fetchOpenPublishedPosts(revalidate: number): Promise<Post[]> {
 // cache(): 同一リクエスト内（generateMetadata とページ本体など）の重複呼び出しを1回にまとめる
 export const getPublishedPosts = cache((): Promise<Post[]> => fetchOpenPublishedPosts(REVALIDATE));
 
-// 公開中の全記事（締切経過分も含む）。記事ページ・sitemap用。
-export const getAllPublishedPosts = cache(async (): Promise<Post[]> => {
-  const res = await fetch(
-    `https://api.notion.com/v1/databases/${DATABASE_ID}/query`,
-    {
-      method: "POST",
-      headers: notionHeaders,
-      body: JSON.stringify({
-        sorts: [{ property: "応募締切", direction: "descending" }],
-        filter: { property: "公開", checkbox: { equals: true } },
-      }),
-      next: { revalidate: REVALIDATE },
-    }
-  );
-
-  if (!res.ok) throw new Error(`Notion API error: ${res.status}`);
-  const data = await res.json() as NotionQueryResult;
-  return data.results.map(pageToPost);
-});
-
-// 公開中で、応募締切が今日（JST）以前の活動。締切済みかどうかの最終判定は呼び出し側で deadline.ts を使う。
-// 自動非公開（api/unpublish-expired）用なのでキャッシュしない。100件を超えてもすべて取る
-export async function getPublishedPostsWithDeadlineUpToToday(): Promise<Post[]> {
+// DB クエリを最後のページまでたどる（1回100件まで）。キャッシュの指定は呼び出し側から渡す
+async function queryAllPosts(
+  query: Record<string, unknown>,
+  cacheInit: { next: { revalidate: number } } | { cache: "no-store" },
+): Promise<Post[]> {
   const posts: Post[] = [];
   let cursor: string | null = null;
   do {
     const res = await fetch(`https://api.notion.com/v1/databases/${DATABASE_ID}/query`, {
       method: "POST",
       headers: notionHeaders,
-      body: JSON.stringify({
-        ...(cursor ? { start_cursor: cursor } : {}),
-        filter: {
-          and: [
-            { property: "公開", checkbox: { equals: true } },
-            { property: "応募締切", date: { on_or_before: todayJst() } },
-          ],
-        },
-      }),
-      cache: "no-store",
+      body: JSON.stringify({ ...query, ...(cursor ? { start_cursor: cursor } : {}) }),
+      ...cacheInit,
     });
     if (!res.ok) throw new Error(`Notion API error: ${res.status}`);
     const data = await res.json() as NotionQueryResult;
@@ -280,6 +258,53 @@ export async function getPublishedPostsWithDeadlineUpToToday(): Promise<Post[]> 
     cursor = data.has_more ? data.next_cursor : null;
   } while (cursor);
   return posts;
+}
+
+// 公開中の全記事（締切経過分も含む）。記事ページ・sitemap用。
+// 毎年開催の記事は締切後も残るので、100件を超えてもすべて取る
+export const getAllPublishedPosts = cache((): Promise<Post[]> =>
+  queryAllPosts(
+    {
+      sorts: [{ property: "応募締切", direction: "descending" }],
+      filter: { property: "公開", checkbox: { equals: true } },
+    },
+    { next: { revalidate: REVALIDATE } },
+  ),
+);
+
+// 公開中で、応募締切が今日（JST）以前の活動。締切済みかどうかの最終判定は呼び出し側で deadline.ts を使う。
+// 自動非公開（api/unpublish-expired）用なのでキャッシュしない
+export function getPublishedPostsWithDeadlineUpToToday(): Promise<Post[]> {
+  return queryAllPosts(
+    {
+      filter: {
+        and: [
+          { property: "公開", checkbox: { equals: true } },
+          { property: "応募締切", date: { on_or_before: todayJst() } },
+        ],
+      },
+    },
+    { cache: "no-store" },
+  );
+}
+
+// 「次回の記事」をたどって、公開中のいちばん新しい年度の記事を返す。転送先がなければ null。
+// 2025 → 2026 → 2027 のように続いても、旧URLから最新へ1回の転送で届くようにする
+const MAX_NEXT_POST_HOPS = 10;
+
+export async function getLatestSuccessor(post: Post): Promise<Post | null> {
+  const visited = new Set([post.id]);
+  let latest: Post | null = null;
+  let nextId = post.nextPostId;
+  while (nextId && !visited.has(nextId) && visited.size <= MAX_NEXT_POST_HOPS) {
+    visited.add(nextId);
+    const next = await getPostById(nextId);
+    // 次回の記事がまだ下書き（非公開）なら、そこで止めて今の記事を出し続ける
+    if (!next?.isPublished) break;
+    latest = next;
+    nextId = next.nextPostId;
+  }
+  return latest;
 }
 
 // 活動の「公開」チェックを外す（Notion 上で非公開に戻す）
