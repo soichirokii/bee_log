@@ -106,7 +106,7 @@ export default function ArrowCapsuleMotion() {
       const state = getState(host);
       state.active = active;
       // 動きを減らす設定・無効のボタンでは入れ替えない（状態だけ合わせておく）
-      if (reduce.matches || (active && isDisabled(host))) {
+      if (reduce.matches || isDisabled(host)) {
         if (!state.running) state.shown = active;
         return;
       }
