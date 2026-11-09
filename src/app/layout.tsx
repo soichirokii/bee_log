@@ -5,6 +5,7 @@ import PageTransition from "./components/PageTransition";
 import LinePopup from "./components/LinePopup";
 import TrackSessionStart from "./components/TrackSessionStart";
 import MobileSearchFab from "./components/MobileSearchFab";
+import ArrowCapsuleMotion from "./components/ArrowCapsuleMotion";
 import { INSTAGRAM_URL, LINE_URL, X_URL } from "@/lib/site-links";
 import { Analytics } from "@vercel/analytics/react";
 import { GoogleAnalytics } from "@next/third-parties/google";
@@ -131,6 +132,7 @@ export default function RootLayout({
         {children}
         <MobileSearchFab />
         <LinePopup />
+        <ArrowCapsuleMotion />
         <Analytics />
       </body>
       {GA_ID && <GoogleAnalytics gaId={GA_ID} />}

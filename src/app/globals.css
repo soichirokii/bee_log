@@ -104,6 +104,63 @@
   }
 }
 
+/* ── 矢印カプセル（ArrowCapsule.tsx）────────────────────────
+   入れ替わりの動きは ArrowCapsuleMotion.tsx が付ける。ここは形・色・押したときの縮みだけ。
+   overflow: hidden で矢印を切り抜くので、フォーカス枠はカプセルではなく親の a / button に出る */
+.arrow-capsule {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 52px;
+  height: 32px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background-color: #092040;
+  color: #FCBC2A;
+  transition: transform var(--dur-fast) var(--ease-enter);
+}
+.arrow-capsule[data-size="lg"] {
+  width: 60px;
+  height: 36px;
+}
+.arrow-capsule[data-tone="honey"] {
+  background-color: #FCBC2A;
+  color: #092040;
+}
+.arrow-capsule__arrow {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* 反対側で待っている矢印。カプセルの外に置いておき、入れ替わりのときだけ中へ入ってくる */
+.arrow-capsule__arrow[data-role="next"] {
+  transform: translate(-200%, 200%);
+}
+.arrow-capsule[data-direction="right"] .arrow-capsule__arrow[data-role="next"] {
+  transform: translate(-200%, 0);
+}
+.arrow-capsule__icon {
+  width: 16px;
+  height: 16px;
+}
+.arrow-capsule[data-size="lg"] .arrow-capsule__icon {
+  width: 18px;
+  height: 18px;
+}
+:is(a, button):active .arrow-capsule {
+  transform: scale(0.96);
+}
+:is(a, button):disabled .arrow-capsule {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(a, button):active .arrow-capsule {
+    transform: none;
+  }
+}
+
 /* Heroのスクロール誘導：honeyの短い線分がライン内を上から下へ流れ落ちる */
 @keyframes scrollLine {
   0% { top: -36px; }

@@ -353,7 +353,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
         <div className="mb-[6vw]">
           <div className="flex items-center justify-between mb-[3vw]">
             <h2 className="text-[#092040] text-[5vw] font-black">おすすめの活動</h2>
-            <ViewMoreButton href="/search" mobile />
+            <ViewMoreButton href="/search" />
           </div>
           <MobileSlider posts={featuredPosts} />
           <ul className="flex flex-col gap-[4vw] mt-[4vw]">
