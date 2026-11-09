@@ -1,4 +1,6 @@
 import Link from "next/link";
+import ArrowCapsule from "@/app/components/ArrowCapsule";
+import { NAVY_BUTTON_CLASS } from "@/constants/buttons";
 import Navbar from "@/app/components/Navbar";
 import Footer from "@/app/components/Footer";
 import ActivityCard from "@/app/components/ActivityCard";
@@ -39,9 +41,9 @@ export default async function PostNotFound() {
           <p className="text-gray-600 leading-relaxed mb-6">
             募集が終わって掲載を終了したか、URL が変わった可能性があります。募集中の活動から探してみてください。
           </p>
-          <Link href="/search"
-            className="inline-block bg-[#092040] text-white font-bold px-6 py-3 rounded-2xl hover:opacity-90 transition-opacity">
+          <Link href="/search" className={NAVY_BUTTON_CLASS}>
             活動を探す
+            <ArrowCapsule tone="honey" />
           </Link>
         </div>
       </main>

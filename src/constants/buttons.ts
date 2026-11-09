@@ -13,6 +13,13 @@ export const BUTTON_LABEL_FULL_CLASS = "flex-1 text-center";
 // 黄色の主ボタン（文字＋右端に矢印カプセル）
 export const PRIMARY_BUTTON_CLASS = `inline-flex ${BUTTON_SHAPE} ${WITH_ARROW} bg-[#FCBC2A] text-[#092040]`;
 
+// 紺のボタン。主ボタンと同じ形で、地が紺・文字がクリーム。矢印カプセルは tone="honey"（蜜色の地に紺の矢印）を使う
+export const NAVY_BUTTON_CLASS = `inline-flex ${BUTTON_SHAPE} ${WITH_ARROW} bg-[#092040] text-[#FFFFF0]`;
+// 紺のボタンで、移動しない操作（再試行する・絞り込みをリセット・N件を表示）用。矢印カプセルは付けない
+export const NAVY_ACTION_BUTTON_CLASS = `inline-flex ${BUTTON_SHAPE} ${WITHOUT_ARROW} bg-[#092040] text-[#FFFFF0]`;
+// 枠線のボタン。紺の線だけで、hover で紺に塗られる（hover の反応はこれ1つなので矢印カプセルは付けない）
+export const OUTLINE_BUTTON_CLASS = `inline-flex ${BUTTON_SHAPE} ${WITHOUT_ARROW} border-2 border-[#092040] text-[#092040] transition-colors hover:bg-[#092040] hover:text-[#FFFFF0]`;
+
 // 応募ボタン（詳細ページとモバイル固定バーで共通）。主ボタンの幅いっぱい版
 export const APPLY_BUTTON_CLASS = `${BUTTON_SHAPE} ${FULL_WIDTH_WITH_ARROW} bg-[#FCBC2A] text-[#092040]`;
 

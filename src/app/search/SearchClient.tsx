@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, Suspense, useEffect, useRef, useCallback } from "react";
+import { NAVY_ACTION_BUTTON_CLASS } from "@/constants/buttons";
 import { useSearchParams } from "next/navigation";
 import { Post } from "@/types/notion";
 import { useRouter } from "next/navigation";
@@ -403,7 +404,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
                 <button onClick={() => setFilterOpen(false)} aria-label="フィルターを閉じる" className="w-11 h-11 flex items-center justify-center rounded-full bg-gray-100 text-[#092040] text-xl font-bold hover:bg-gray-200 transition-colors">×</button>
               </div>
               <FilterPanel />
-              <button onClick={() => setFilterOpen(false)} className="w-full mt-4 bg-[#092040] text-white font-bold py-4 rounded-2xl">{filtered.length}件を表示</button>
+              <button onClick={() => setFilterOpen(false)} className={`${NAVY_ACTION_BUTTON_CLASS} w-full mt-4`}>{filtered.length}件を表示</button>
             </div>
           </div>
         </div>
@@ -497,7 +498,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
                 <div className="flex flex-col sm:flex-row gap-3">
                   <button
                     onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setKeyword(""); setPage(1); }}
-                    className="bg-[#092040] text-white rounded-xl px-6 py-2 font-bold text-sm hover:opacity-80 transition-opacity"
+                    className={NAVY_ACTION_BUTTON_CLASS}
                   >
                     絞り込みをリセット
                   </button>
