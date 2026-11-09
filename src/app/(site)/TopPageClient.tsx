@@ -9,6 +9,7 @@ import Footer from "@/app/components/Footer";
 import Navbar from "@/app/components/Navbar";
 import ActivityCard from "@/app/components/ActivityCard";
 import ViewMoreButton from "@/app/components/ViewMoreButton";
+import ArrowCapsule from "@/app/components/ArrowCapsule";
 import TagChip from "@/app/components/TagChip";
 import SearchField from "@/app/components/SearchField";
 import { buildSearchUrl } from "@/lib/search-url";
@@ -432,12 +433,13 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
       </div>
 
       <section className="flex justify-center py-12 md:py-16 px-[5vw] md:px-0">
+        {/* もっと見る系より一回り大きく（文字 lg / 20px、カプセル 60×36）。動くのは横向きのカプセルだけ */}
         <Link
           href="/search"
-          className="group inline-flex items-center gap-2 bg-[#FCBC2A] text-[#092040] font-bold text-base md:text-lg px-8 py-3.5 rounded-full shadow-[0_4px_0_#092040] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:scale-[1.04] hover:shadow-[0_6px_0_#092040] active:translate-y-px active:scale-[0.97] active:shadow-[0_2px_0_#092040] motion-reduce:transition-none"
+          className="inline-flex items-center gap-4 rounded-full text-lg md:text-xl font-bold text-[#092040]"
         >
           すべての活動を見る
-          <span className="inline-block transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:translate-x-1 motion-reduce:transition-none">→</span>
+          <ArrowCapsule direction="right" size="lg" />
         </Link>
       </section>
 
