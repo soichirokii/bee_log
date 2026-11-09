@@ -9,6 +9,7 @@
     "migrate-images": "npx ts-node --project tsconfig.json scripts/migrate-images.ts"
   },
   "dependencies": {
+    "@next/third-parties": "^15.5.28",
     "@supabase/supabase-js": "^2.112.3",
     "@vercel/analytics": "^1.6.1",
     "cloudinary": "^2.10.0",

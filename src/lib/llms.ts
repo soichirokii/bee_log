@@ -6,7 +6,7 @@ import { BASE_URL } from "@/constants/site";
 
 const SITE_NAME = "BEE log";
 const SITE_SUMMARY =
-  "BEE logは、10代のための探求・課外活動メディアです。コンテスト、インターン、留学、イベントなどの挑戦の機会を見つけ、自分の興味や可能性を広げるきっかけを届けます。";
+  "BEE logは、10代のための探究・課外活動メディアです。コンテスト、インターン、留学、イベントなどの挑戦の機会を見つけ、自分の興味や可能性を広げるきっかけを届けます。";
 
 const MAIN_PAGES = [
   { name: "トップ", path: "", description: "おすすめの活動とカテゴリ別の新着活動" },
