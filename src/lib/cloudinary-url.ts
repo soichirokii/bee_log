@@ -1,7 +1,9 @@
+// 透過のある画像（PNGのロゴなど）は、背景を白で埋めて表示する。各変換の先頭に付ける
+export const WHITE_BG = "b_white";
 // カード・記事ヘッダー共通の変換（16:9スマート切り抜き・自動WebP化・容量最適化）
-export const CARD_TRANSFORM = "c_fill,g_auto,ar_16:9,f_auto,q_auto,w_1200";
+export const CARD_TRANSFORM = `${WHITE_BG},c_fill,g_auto,ar_16:9,f_auto,q_auto,w_1200`;
 // 詳細ページのタイトル横の画像。PC は全体を見せるため切り抜かない（モバイルの 1.91:1 は CSS で切る）
-export const DETAIL_IMAGE_FULL_TRANSFORM = "c_limit,f_auto,q_auto,w_1200";
+export const DETAIL_IMAGE_FULL_TRANSFORM = `${WHITE_BG},c_limit,f_auto,q_auto,w_1200`;
 
 // カバー画像のsrc。Cloudinary（永続URL）なら直接参照し、
 // 未移行のNotion S3画像（期限切れURL）のみプロキシ経由にフォールバックする。
