@@ -19,29 +19,6 @@ import { isFree } from "@/lib/fee";
 import { categoryListingHeading, isListingCategory } from "@/lib/seo";
 import { track, trackSearch } from "@/lib/track";
 
-/* ① カウントアップフック */
-function useCountUp(target: number, duration = 400) {
-  const [display, setDisplay] = useState(target);
-  const rafRef = useRef<number | null>(null);
-  const prevRef = useRef(target);
-  useEffect(() => {
-    const from = prevRef.current;
-    prevRef.current = target;
-    if (from === target) return;
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    const t0 = performance.now();
-    const tick = (now: number) => {
-      const p = Math.min((now - t0) / duration, 1);
-      const e = 1 - Math.pow(1 - p, 3);
-      setDisplay(Math.round(from + (target - from) * e));
-      if (p < 1) rafRef.current = requestAnimationFrame(tick);
-    };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
-  }, [target, duration]);
-  return display;
-}
-
 /* ⑥ スクロールfadeInラッパー */
 // カード一覧（ul）の直下に置く li。グリッドアイテムを兼ねる。
 function FadeInCard({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
@@ -68,10 +45,9 @@ function FadeInCard({ children, delay = 0 }: { children: React.ReactNode; delay?
   );
 }
 
-/* ① 件数カウントアップ表示 */
+// 件数の表示（数字は動かさず、そのまま出す）
 function ResultsCount({ count }: { count: number }) {
-  const display = useCountUp(count);
-  return <p className="text-[#092040] font-bold mb-4 text-base">{display} 件の活動が見つかりました</p>;
+  return <p className="text-[#092040] font-bold mb-4 text-base">{count} 件の活動が見つかりました</p>;
 }
 
 
@@ -493,7 +469,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
             </div>
           )}
 
-          {/* ① カウントアップ件数表示 */}
+          {/* 件数表示 */}
           <ResultsCount count={filtered.length} />
 
           {/* ⑦ ページ切替トランジション + ⑥ カードfadeIn */}
