@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import CloseButton from "@/app/components/CloseButton";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LINE_URL } from "@/lib/site-links";
@@ -63,15 +64,8 @@ export default function LinePopup() {
       }`}
     >
       <div className="bg-white shadow-2xl w-52 md:w-64 overflow-hidden rounded-2xl">
-        {/* 閉じるボタン（丸型） */}
-        <button
-          type="button"
-          onClick={dismiss}
-          className="absolute top-2 right-2 md:top-2.5 md:right-2.5 w-5 h-5 md:w-6 md:h-6 flex items-center justify-center rounded-full bg-[#FFFFF0] text-[#092040] hover:opacity-80 transition-opacity duration-fast text-xs md:text-sm font-bold z-10 before:absolute before:-inset-3 before:content-['']"
-          aria-label="閉じる"
-        >
-          ×
-        </button>
+        {/* 閉じるボタン。紺の帯の上なのでクリームの反転版。押せる範囲は 44px で、丸（24px）が帯の中に収まる位置に置く */}
+        <CloseButton onClick={dismiss} label="閉じる" tone="cream" size="sm" className="absolute -top-1.5 -right-1.5 md:-top-0.5 md:-right-0.5 z-10" />
 
         {/* ヘッダー */}
         <div className="bg-[#092040] px-3 md:px-4 py-2 md:py-3">

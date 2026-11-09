@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import CloseButton from "@/app/components/CloseButton";
 import { usePathname, useRouter } from "next/navigation";
 import { buildSearchUrl } from "@/lib/search-url";
 import SearchIcon from "./SearchIcon";
@@ -114,14 +115,7 @@ export default function MobileSearchFab() {
             className="flex-1 min-w-0 text-base text-[#092040] placeholder-[#092040]/50 bg-transparent"
           />
         </form>
-        <button
-          type="button"
-          aria-label="検索を閉じる"
-          onClick={closeQuickSearch}
-          className="shrink-0 w-11 h-11 flex items-center justify-center text-[#092040]/60 hover:text-[#092040] transition-colors duration-fast text-lg leading-none"
-        >
-          ×
-        </button>
+        <CloseButton onClick={closeQuickSearch} label="検索を閉じる" />
       </div>
       <button
         ref={fabRef}

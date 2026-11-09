@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, Suspense, useEffect, useRef, useCallback } from "react";
+import CloseButton from "@/app/components/CloseButton";
 import { LINE_BUTTON_CLASS, NAVY_ACTION_BUTTON_CLASS } from "@/constants/buttons";
 import LineIcon from "../components/LineIcon";
 import { useSearchParams } from "next/navigation";
@@ -402,7 +403,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
             <div className="px-4 pb-4">
               <div className="flex items-center justify-between mb-4">
                 <span className="font-black text-[#092040] text-lg">絞り込み</span>
-                <button onClick={() => setFilterOpen(false)} aria-label="フィルターを閉じる" className="w-11 h-11 flex items-center justify-center rounded-full bg-gray-100 text-[#092040] text-xl font-bold hover:bg-gray-200 transition-colors">×</button>
+                <CloseButton onClick={() => setFilterOpen(false)} label="フィルターを閉じる" />
               </div>
               <FilterPanel />
               <button onClick={() => setFilterOpen(false)} className={`${NAVY_ACTION_BUTTON_CLASS} w-full mt-4`}>{filtered.length}件を表示</button>
