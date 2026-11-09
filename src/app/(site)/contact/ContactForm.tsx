@@ -310,7 +310,7 @@ export default function ContactForm() {
               className="w-5 h-5 accent-[#092040] shrink-0"
             />
             <span>
-              <Link href="/privacy" className="font-bold underline underline-offset-2 hover:opacity-70 transition-opacity">
+              <Link href="/privacy" className="font-bold underline underline-offset-2 text-link">
                 プライバシーポリシー
               </Link>
               に同意する

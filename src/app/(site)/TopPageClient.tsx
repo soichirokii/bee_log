@@ -413,7 +413,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
               <div className="flex items-center justify-between mb-4">
                 {/* h2 は flex にして Link をフレックスアイテムのまま保ち、行ボックス由来の高さ変化を防ぐ */}
                 <h2 className="flex">
-                  <Link href={`/search?category=${encodeURIComponent(cat.name)}`} className="text-[#092040] text-2xl font-black hover:opacity-70 transition-opacity">{cat.name}</Link>
+                  <Link href={`/search?category=${encodeURIComponent(cat.name)}`} className="text-[#092040] text-2xl font-black text-link">{cat.name}</Link>
                 </h2>
                 <ViewMoreButton href={`/search?category=${encodeURIComponent(cat.name)}`} />
               </div>

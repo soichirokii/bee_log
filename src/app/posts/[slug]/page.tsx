@@ -144,7 +144,7 @@ function RichTextRenderer({ items }: { items: RichText[] }) {
         if (rt.annotations.italic) node = <em key={i}>{node}</em>;
         if (rt.annotations.strikethrough) node = <s key={i}>{node}</s>;
         if (rt.annotations.underline) node = <u key={i}>{node}</u>;
-        if (rt.href) node = <a key={i} href={rt.href} target="_blank" rel="noopener noreferrer" className="text-[#092040] underline hover:opacity-70">{node}</a>;
+        if (rt.href) node = <a key={i} href={rt.href} target="_blank" rel="noopener noreferrer" className="text-[#092040] underline text-link">{node}</a>;
         return <span key={i}>{node}</span>;
       })}
     </>
@@ -527,7 +527,7 @@ export default async function PostDetailPage({
       <nav aria-label="パンくずリスト" className="hidden md:block px-[5vw] md:px-16 pt-4 pb-1">
         <ol className="flex items-center gap-1.5 text-xs text-[#092040]/60 flex-wrap">
           <li>
-            <Link href="/" className="hover:text-[#092040] transition-colors font-medium">ホーム</Link>
+            <Link href="/" className="text-link font-medium">ホーム</Link>
           </li>
           {post.category && (
             <>
@@ -535,7 +535,7 @@ export default async function PostDetailPage({
               <li>
                 <Link
                   href={categoryHref}
-                  className="hover:text-[#092040] transition-colors font-medium"
+                  className="text-link font-medium"
                 >
                   {post.category}
                 </Link>

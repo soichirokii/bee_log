@@ -484,7 +484,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
                 </button>
               )}
               <button onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setPage(1); }}
-                className="text-xs text-[#092040]/50 font-bold hover:text-[#EF4444] transition-colors underline ml-1">すべてクリア</button>
+                className="text-xs text-[#092040]/50 font-bold underline ml-1 text-link">すべてクリア</button>
             </div>
           )}
 

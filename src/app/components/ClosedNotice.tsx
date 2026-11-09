@@ -33,7 +33,7 @@ export default function ClosedNotice({ deadline, recruitSeason }: Props) {
         </a>
         <Link
           href="/search"
-          className="text-sm font-bold text-[#092040] underline underline-offset-4 text-center transition-opacity duration-fast [@media(hover:hover)]:hover:opacity-70"
+          className="self-center sm:self-auto text-sm font-bold text-[#092040] underline underline-offset-4 text-center text-link"
         >
           募集中の活動を探す
         </Link>

@@ -5,7 +5,7 @@ import type { LegalDocument } from "@/constants/legal";
 
 const CONTACT_URL = "https://www.beelog-jp.com/contact";
 
-const LINK_CLASS = "font-bold underline underline-offset-2 break-all hover:opacity-70 transition-opacity";
+const LINK_CLASS = "font-bold underline underline-offset-2 break-all text-link";
 // 文中のURL（全角の閉じかっこの手前まで）
 const URL_PATTERN = /(https:\/\/[^\s）]+)/;
 
