@@ -5,7 +5,7 @@ import { faqPageJsonLd } from "./faq";
 import { safeJsonLd } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
-  title: "About us",
+  title: { absolute: "BEE logとは｜10代のための探究メディア" },
   description:
     "BEE logは、10代のための探究・課外活動メディアです。BEE logが届けたい価値や、名前に込めた想いを紹介します。",
   alternates: {

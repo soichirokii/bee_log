@@ -13,6 +13,7 @@ import DeadlineBlock from "@/app/components/DeadlineBlock";
 import TagChip from "@/app/components/TagChip";
 import ViewMoreButton from "@/app/components/ViewMoreButton";
 import TrackPageView from "@/app/components/TrackPageView";
+import TrackApplyView from "@/app/components/TrackApplyView";
 import Footer from "@/app/components/Footer";
 import Navbar from "@/app/components/Navbar";
 import ActivityCard from "@/app/components/ActivityCard";
@@ -484,6 +485,7 @@ export default async function PostDetailPage({
   return (
     <div className="min-h-screen bg-[#FFFFF0]">
       <TrackPageView activityId={post.id} slug={post.slug} category={post.category} tags={post.tags} />
+      <TrackApplyView activityId={post.id} slug={post.slug} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(articleJsonLd) }} />
       {eventJsonLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(eventJsonLd) }} />
@@ -600,7 +602,7 @@ export default async function PostDetailPage({
 
             {/* モバイルのみ：応募ボタン＋シェア */}
             <div className="md:hidden mb-10">
-              <ApplyActions id={INLINE_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} slug={post.slug} />
+              <ApplyActions id={INLINE_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="body" />
             </div>
 
             {post.summary && (
@@ -653,7 +655,7 @@ export default async function PostDetailPage({
           <aside className="hidden md:block md:w-[clamp(320px,42%,480px)] shrink-0 md:sticky md:top-24">
             <div className="border-2 border-[#092040] rounded-2xl p-6 flex flex-col gap-6">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
-              <ApplyActions id={SIDEBAR_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} slug={post.slug} />
+              <ApplyActions id={SIDEBAR_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="sidebar" />
             </div>
           </aside>
 
@@ -679,7 +681,7 @@ export default async function PostDetailPage({
 
       {showMobileApplyBar && (
         <>
-          <MobileApplyButton applyUrl={applyUrl} deadlineStatus={deadlineStatus} activityId={post.id} slug={post.slug} />
+          <MobileApplyButton applyUrl={applyUrl} deadlineStatus={deadlineStatus} activityId={post.id} activityTitle={post.title} slug={post.slug} />
           <div className="md:hidden h-24" />
         </>
       )}

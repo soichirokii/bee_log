@@ -6,7 +6,7 @@ import { formatJstDate } from "@/lib/date";
 // 検索結果に出す文言（title・description・見出し）と構造化データの組み立てを1か所にまとめる。
 // サーバー（metadata・JSON-LD）とクライアント（/search の見出し）の両方から使う。
 
-export const SITE_TITLE = "BEE log | 10代のための探究メディア";
+export const SITE_TITLE = "BEE log｜中学生・高校生向けの課外活動・コンテスト・イベント情報を探せる探究メディア";
 
 /** 検索結果の説明文の目安（日本語で120字前後を超えると切れて表示される） */
 const META_DESCRIPTION_MAX = 120;

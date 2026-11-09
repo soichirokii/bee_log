@@ -1,16 +1,30 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BASE_URL } from "@/constants/site";
+import { track } from "@/lib/track";
+
+const COPIED_MS = 2000;
 
 // 枠なしの文字ボタン。押すと記事URLをコピーする
-export default function ShareButton({ slug }: { slug: string }) {
+export default function ShareButton({ slug, activityId }: { slug: string; activityId: string }) {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
   const handleShare = async () => {
+    // シェアの方法は今はリンクのコピーだけ
+    void track("share_click", { activity_id: activityId, slug, metadata: { method: "copy" } });
     const url = `${BASE_URL}/posts/${slug}`;
-    await navigator.clipboard.writeText(url);
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      return; // 権限がない・非対応の環境では「コピーしました」を出さない
+    }
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    // 連打しても前のタイマーで早く消えないよう、毎回かけ直す
+    window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setCopied(false), COPIED_MS);
   };
 
   return (
