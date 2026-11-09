@@ -11,6 +11,7 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import { BASE_URL } from "@/constants/site";
 import { GA_ID } from "@/constants/analytics";
 import { safeJsonLd } from "@/lib/json-ld";
+import { SITE_TITLE } from "@/lib/seo";
 
 const websiteJsonLd = {
   "@context": "https://schema.org",
@@ -60,7 +61,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
   manifest: "/manifest.json",
   title: {
-    default: "BEE log｜中学生・高校生向けの課外活動・コンテスト・イベント情報を探せる探究メディア",
+    default: SITE_TITLE,
     template: "%s | BEE log",
   },
   description:

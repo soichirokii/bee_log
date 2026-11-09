@@ -13,6 +13,7 @@ import SearchField from "../components/SearchField";
 import { LINE_URL } from "@/lib/site-links";
 import { CATEGORY_NAMES, CATEGORY_TAG_CLASS, GRADES, FORMATS } from "@/constants/categories";
 import { isFree } from "@/lib/fee";
+import { categoryListingHeading, isListingCategory } from "@/lib/seo";
 import { track, trackSearch } from "@/lib/track";
 
 /* ① カウントアップフック */
@@ -229,6 +230,11 @@ function SearchInner({ posts, keyword, setKeyword }: {
   }, [keyword, selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag, router]);
 
   const activeFilterCount = selectedCategories.length + selectedGrades.length + selectedFormats.length + (freeOnly ? 1 : 0);
+  // カテゴリ1つだけで絞っているときは、そのカテゴリの一覧として見出しを出す（page.tsx の metadata と同じ条件）
+  const listingCategory =
+    selectedCategories.length === 1 && activeFilterCount === 1 && !keyword.trim() && !selectedTag && isListingCategory(selectedCategories[0])
+      ? selectedCategories[0]
+      : null;
 
   const filtered = useMemo(() => {
     let result = posts;
@@ -410,6 +416,8 @@ function SearchInner({ posts, keyword, setKeyword }: {
           </div>
         </aside>
         <main className="flex-1 min-w-0 md:px-6 md:py-6">
+          <h1 className="text-[#092040] text-xl md:text-2xl font-black mb-3 md:mb-4">{categoryListingHeading(listingCategory)}</h1>
+
           {/* PC：検索窓 */}
           <SearchField
             className="hidden md:flex mb-4"
