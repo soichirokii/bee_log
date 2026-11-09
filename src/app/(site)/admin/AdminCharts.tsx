@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useId, useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
   CartesianGrid,
+  LabelList,
   Legend,
   Line,
   LineChart,
@@ -13,10 +15,25 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { ActivityStat, ApplyRate, DailyEvent, FilterStat, HeatCell, TagStat } from "@/lib/admin-stats";
+import type { ActivityStat, ApplyRate, DailyPoint, FilterStat, HeatCell, TagStat } from "@/lib/admin-stats";
+import { APPLY_RATE_MIN_VIEWS, DAILY_METRICS } from "@/lib/admin-constants";
+import { SectionHeading } from "./AdminSummary";
+import {
+  APPLY_RATE_LABEL,
+  EMPTY_MESSAGE,
+  FILTER_COLOR,
+  GRAY_DARK,
+  GRID,
+  METRICS,
+  NAVY,
+  formatMonthDay,
+  formatNumber,
+  formatPercent,
+  postHref,
+} from "./metrics";
 
 type Props = {
-  dailyEvents: DailyEvent[];
+  dailySeries: DailyPoint[];
   activityRanking: ActivityStat[];
   applyRates: ApplyRate[];
   filterStats: FilterStat[];
@@ -25,15 +42,6 @@ type Props = {
   publishedCount: number;
 };
 
-const NAVY = "#092040";
-const HONEY = "#FCBC2A";
-const SERIES_COLORS = [NAVY, "#2E5E8C", "#6384A8", HONEY];
-const EVENT_LABELS: Record<string, string> = {
-  page_view: "ページ閲覧",
-  card_click: "カードクリック",
-  apply_click: "応募クリック",
-  filter_apply: "フィルター適用",
-};
 const FILTER_LABELS: Record<string, string> = {
   categories: "カテゴリ",
   grades: "学年",
@@ -41,13 +49,19 @@ const FILTER_LABELS: Record<string, string> = {
   periods: "活動期間",
   keyword: "キーワード",
 };
-
 const RANGES = [
-  { label: "7日", days: 7 },
-  { label: "30日", days: 30 },
-  { label: "90日", days: 90 },
-  { label: "全期間", days: 0 },
+  { label: "7日", value: 7 },
+  { label: "30日", value: 30 },
+  { label: "90日", value: 90 },
+  { label: "全期間", value: 0 },
 ] as const;
+const TABLE_PREVIEW_ROWS = 10;
+const BAR_PREVIEW_ROWS = 10;
+const BAR_ROW_HEIGHT = 32;
+const AXIS_TICK = { fill: GRAY_DARK, fontSize: 12 };
+const BAR_LABEL_WIDTH = 128;
+// Full-width glyphs that fit the category axis (minus the tick gap), keeping one for "…".
+const BAR_LABEL_CHARS = Math.floor((BAR_LABEL_WIDTH - 12) / AXIS_TICK.fontSize) - 1;
 
 // Week rows in the Japanese Monday-first order; values are Postgres dow (0=Sun..6=Sat).
 const WEEK_ROWS = [
@@ -61,56 +75,60 @@ const WEEK_ROWS = [
 ] as const;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
-const numberFmt = new Intl.NumberFormat("ja-JP");
-const formatDate = (value: string | number) => {
-  const [, month, day] = String(value).split("-");
-  return month && day ? `${Number(month)}/${Number(day)}` : String(value);
-};
+// Long Japanese titles would otherwise run past the axis and get clipped by the SVG.
+const truncate = (value: string, max = BAR_LABEL_CHARS) => (value.length > max ? `${value.slice(0, max)}…` : value);
 
 type TooltipEntry = { dataKey?: string | number; name?: string; value?: number | string; color?: string };
 
-function BrandTooltip({
+function ChartTooltip({
   active,
   payload,
   label,
   labelFormatter,
-  nameMap,
 }: {
   active?: boolean;
   payload?: TooltipEntry[];
   label?: string | number;
   labelFormatter?: (value: string | number) => string;
-  nameMap?: Record<string, string>;
 }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-xl border border-[#092040]/15 bg-white px-3 py-2 text-xs shadow-[3px_3px_0_#092040]">
+    <div className="max-w-[260px] rounded-md border border-gray-200 bg-white px-3 py-2 text-xs shadow-sm">
       {label !== undefined && label !== "" && (
-        <p className="mb-1 font-black text-[#092040]">{labelFormatter ? labelFormatter(label) : label}</p>
+        <p className="mb-1 font-bold text-[#092040]">{labelFormatter ? labelFormatter(label) : label}</p>
       )}
-      {payload.map((entry, index) => {
-        const key = String(entry.dataKey ?? entry.name ?? index);
-        const name = nameMap?.[key] ?? entry.name ?? key;
-        return (
-          <p key={key} className="flex items-center gap-2 text-[#092040]/80">
-            <span className="inline-block h-2 w-2 rounded-full" style={{ background: entry.color }} />
-            <span>{name}</span>
-            <span className="ml-auto font-bold text-[#092040]">
-              {typeof entry.value === "number" ? numberFmt.format(entry.value) : entry.value}
-            </span>
-          </p>
-        );
-      })}
+      {payload.map((entry, index) => (
+        <p key={String(entry.dataKey ?? index)} className="flex items-center gap-2 text-gray-600">
+          <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: entry.color }} aria-hidden="true" />
+          <span>{entry.name}</span>
+          <span className="ml-auto pl-3 font-bold tabular-nums text-[#092040]">
+            {typeof entry.value === "number" ? formatNumber(entry.value) : entry.value}
+          </span>
+        </p>
+      ))}
     </div>
   );
 }
 
-function ChartCard({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+function DetailCard({
+  title,
+  description,
+  aside,
+  children,
+}: {
+  title: string;
+  description: string;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="rounded-2xl border border-[#092040]/15 bg-white p-5 shadow-[4px_4px_0_#092040] sm:p-6">
-      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="text-lg font-black">{title}</h2>
-        {note && <span className="text-xs font-bold text-[#092040]/45">{note}</span>}
+    <section className="min-w-0 rounded-lg border border-gray-200 bg-white p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="font-bold text-[#092040]">{title}</h3>
+          <p className="mt-0.5 text-sm text-gray-600">{description}</p>
+        </div>
+        {aside}
       </div>
       {children}
     </section>
@@ -118,32 +136,104 @@ function ChartCard({ title, note, children }: { title: string; note?: string; ch
 }
 
 function EmptyState() {
-  return <p className="py-12 text-center text-sm text-[#092040]/60">まだ表示できるデータがありません。</p>;
+  return <p className="py-10 text-center text-sm text-gray-500">{EMPTY_MESSAGE}</p>;
 }
 
-function DeltaBadge({ current, previous }: { current: number; previous: number }) {
-  if (previous <= 0) return <span className="text-xs font-bold text-[#092040]/40">前期間比 —</span>;
-  const pct = ((current - previous) / previous) * 100;
-  const flat = Math.abs(pct) < 0.05;
-  const up = pct > 0;
-  const color = flat ? "text-[#092040]/50" : up ? "text-[#092040]" : "text-[#EF4444]";
-  const arrow = flat ? "±" : up ? "▲" : "▼";
+function Segmented<T extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly { label: string; value: T }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
   return (
-    <span className={`text-xs font-bold tabular-nums ${color}`}>
-      前期間比 {arrow}
-      {Math.abs(pct).toFixed(1)}%
-    </span>
+    <div role="group" aria-label={label} className="inline-flex shrink-0 rounded-md border border-gray-200 bg-white p-0.5">
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(option.value)}
+            className={`rounded px-3 py-1 text-sm font-bold transition-colors duration-fast ease-enter ${
+              active ? "bg-[#092040] text-white" : "text-gray-600 hover:bg-gray-100"
+            }`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
-function KpiCard({ label, value, sub, delta }: { label: string; value: string; sub?: string; delta?: React.ReactNode }) {
+function DailyChart({ series }: { series: DailyPoint[] }) {
+  const [rangeDays, setRangeDays] = useState<number>(30);
+  const visible = rangeDays === 0 ? series : series.slice(-rangeDays);
+  const hasData = visible.some((day) => DAILY_METRICS.some((key) => day[key] > 0));
+  const max = Math.max(0, ...visible.map((day) => Math.max(...DAILY_METRICS.map((key) => day[key]))));
+  // Fit the widest tick ("1,234") so the axis labels are never clipped at the left edge.
+  const yAxisWidth = Math.max(32, formatNumber(max).length * 8 + 12);
+
   return (
-    <div className="rounded-2xl border border-[#092040]/15 bg-white p-4 shadow-[4px_4px_0_#092040] sm:p-5">
-      <p className="text-xs font-bold tracking-wide text-[#092040]/55">{label}</p>
-      <p className="mt-1 text-2xl font-black tabular-nums text-[#092040] sm:text-3xl">{value}</p>
-      {delta && <p className="mt-1">{delta}</p>}
-      {sub && <p className="mt-0.5 text-xs text-[#092040]/50">{sub}</p>}
-    </div>
+    <DetailCard
+      title="日別の推移"
+      description="毎日どれくらい見られ、クリック・応募されているか（日本時間）。"
+      aside={<Segmented label="表示する期間" options={RANGES} value={rangeDays} onChange={setRangeDays} />}
+    >
+      {!hasData ? (
+        <EmptyState />
+      ) : (
+        <div className="h-[300px] w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={visible} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
+              <CartesianGrid stroke={GRID} vertical={false} />
+              <XAxis
+                dataKey="date"
+                tickFormatter={formatMonthDay}
+                tick={AXIS_TICK}
+                tickLine={false}
+                axisLine={{ stroke: GRID }}
+                minTickGap={20}
+                interval="preserveStartEnd"
+              />
+              <YAxis
+                width={yAxisWidth}
+                allowDecimals={false}
+                tickFormatter={formatNumber}
+                tick={AXIS_TICK}
+                tickLine={false}
+                axisLine={false}
+              />
+              <Tooltip content={<ChartTooltip labelFormatter={formatMonthDay} />} cursor={{ stroke: GRID }} />
+              <Legend
+                iconType="plainline"
+                wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
+                formatter={(value) => <span style={{ color: GRAY_DARK }}>{value}</span>}
+              />
+              {DAILY_METRICS.map((key) => (
+                <Line
+                  key={key}
+                  type="linear"
+                  dataKey={key}
+                  name={METRICS[key].label}
+                  stroke={METRICS[key].color}
+                  strokeWidth={2}
+                  dot={visible.length <= 31 ? { r: 2, strokeWidth: 0, fill: METRICS[key].color } : false}
+                  activeDot={{ r: 4 }}
+                  isAnimationActive={false}
+                />
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </DetailCard>
   );
 }
 
@@ -152,27 +242,26 @@ function Heatmap({ cells }: { cells: HeatCell[] }) {
   const max = Math.max(1, ...cells.map((cell) => cell.count));
   return (
     <div className="overflow-x-auto">
-      <div className="min-w-[640px]">
-        <div className="grid" style={{ gridTemplateColumns: `28px repeat(24, minmax(0, 1fr))` }}>
+      <div className="min-w-[600px]" role="img" aria-label="曜日と時間帯ごとの閲覧数。色が濃いほど多い">
+        <div className="grid" style={{ gridTemplateColumns: `24px repeat(24, minmax(0, 1fr))` }}>
           <div />
           {HOURS.map((hour) => (
-            <div key={hour} className="pb-1 text-center text-[10px] text-[#092040]/45">
+            <div key={hour} className="pb-1 text-center text-[11px] tabular-nums text-gray-500">
               {hour % 3 === 0 ? hour : ""}
             </div>
           ))}
           {WEEK_ROWS.map((row) => (
             <div key={row.dow} className="contents">
-              <div className="flex items-center pr-1 text-xs font-bold text-[#092040]/60">{row.label}</div>
+              <div className="flex items-center text-xs font-bold text-gray-600">{row.label}</div>
               {HOURS.map((hour) => {
                 const count = byKey.get(`${row.dow}-${hour}`) ?? 0;
-                const ratio = count / max;
                 const background =
-                  count === 0 ? "rgba(9,32,64,0.04)" : `rgba(9,32,64,${(0.14 + ratio * 0.86).toFixed(3)})`;
+                  count === 0 ? "rgba(9,32,64,0.04)" : `rgba(9,32,64,${(0.12 + (count / max) * 0.88).toFixed(3)})`;
                 return (
                   <div
                     key={hour}
-                    title={`${row.label}曜 ${hour}時 : ${numberFmt.format(count)} 閲覧`}
-                    className="m-[1px] h-6 rounded-[3px]"
+                    title={`${row.label}曜 ${hour}時：閲覧 ${formatNumber(count)}`}
+                    className="m-px h-6 rounded-sm"
                     style={{ background }}
                   />
                 );
@@ -185,30 +274,152 @@ function Heatmap({ cells }: { cells: HeatCell[] }) {
   );
 }
 
-function FunnelStep({ label, value, share, prevShare }: { label: string; value: number; share: number; prevShare?: number }) {
+type SortKey = "view" | "rate";
+const SORTS = [
+  { label: "閲覧順", value: "view" },
+  { label: "応募率順", value: "rate" },
+] as const;
+
+function ActivityTable({ activities, applyRates }: { activities: ActivityStat[]; applyRates: ApplyRate[] }) {
+  const tableId = useId();
+  const [sort, setSort] = useState<SortKey>("view");
+  const [showAll, setShowAll] = useState(false);
+
+  // applyRates already applies the view cutoff, so it is the single source for the rate column.
+  const rateById = useMemo(
+    () => new Map(applyRates.map((activity) => [activity.activityId, activity.applyRate])),
+    [applyRates],
+  );
+  const rows = useMemo(() => {
+    if (sort === "view") return activities;
+    return [...activities].sort(
+      (a, b) => (rateById.get(b.activityId) ?? -1) - (rateById.get(a.activityId) ?? -1) || b.viewCount - a.viewCount,
+    );
+  }, [activities, rateById, sort]);
+  const visible = showAll ? rows : rows.slice(0, TABLE_PREVIEW_ROWS);
+
+  if (activities.length === 0) return <EmptyState />;
   return (
-    <div>
-      <div className="mb-1 flex items-baseline justify-between text-sm">
-        <span className="font-bold text-[#092040]">{label}</span>
-        <span className="tabular-nums text-[#092040]/70">
-          {numberFmt.format(value)}
-          {prevShare !== undefined && <span className="ml-2 text-xs text-[#092040]/45">前段比 {prevShare.toFixed(1)}%</span>}
-        </span>
+    <>
+      <div className="mb-3">
+        <Segmented label="並び順" options={SORTS} value={sort} onChange={setSort} />
       </div>
-      <div className="h-7 overflow-hidden rounded-lg bg-[#092040]/8">
-        <div
-          className="flex h-full items-center rounded-lg bg-[#092040] px-3 text-xs font-bold text-white transition-[width]"
-          style={{ width: `${Math.max(share, value > 0 ? 6 : 0)}%` }}
+      <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <table id={tableId} className="w-full min-w-[560px] text-sm">
+          <thead className="border-b border-gray-200 text-xs text-gray-500">
+            <tr>
+              <th scope="col" className="w-8 pb-2 text-left font-bold">
+                <span className="sr-only">順位</span>
+              </th>
+              <th scope="col" className="pb-2 text-left font-bold">
+                活動名
+              </th>
+              {DAILY_METRICS.map((key) => (
+                <th key={key} scope="col" className="whitespace-nowrap pb-2 pl-3 text-right font-bold">
+                  {METRICS[key].label}
+                </th>
+              ))}
+              <th scope="col" className="whitespace-nowrap pb-2 pl-3 text-right font-bold">
+                {APPLY_RATE_LABEL}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {visible.map((activity, index) => {
+              const rate = rateById.get(activity.activityId);
+              return (
+                <tr key={activity.activityId}>
+                  <td className="py-2.5 align-top tabular-nums text-gray-500">{index + 1}</td>
+                  <td className="py-2.5 pr-2 align-top">
+                    {activity.isPublished ? (
+                      <Link
+                        href={postHref(activity.slug)}
+                        className="font-bold text-[#092040] underline decoration-[#092040]/30 underline-offset-4 transition-colors duration-fast ease-enter hover:decoration-[#092040]"
+                      >
+                        {activity.title}
+                      </Link>
+                    ) : (
+                      <span className="font-bold text-[#092040]">
+                        {activity.title}
+                        <span className="ml-2 text-xs font-normal text-gray-500">非公開</span>
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-2.5 pl-3 text-right align-top tabular-nums">{formatNumber(activity.viewCount)}</td>
+                  <td className="py-2.5 pl-3 text-right align-top tabular-nums">{formatNumber(activity.cardClickCount)}</td>
+                  <td className="py-2.5 pl-3 text-right align-top tabular-nums">{formatNumber(activity.applyClickCount)}</td>
+                  <td className="py-2.5 pl-3 text-right align-top font-bold tabular-nums">
+                    {rate === undefined ? (
+                      <span className="font-normal text-gray-400">
+                        <span aria-hidden="true">—</span>
+                        <span className="sr-only">閲覧{APPLY_RATE_MIN_VIEWS}回未満のため出していません</span>
+                      </span>
+                    ) : (
+                      formatPercent(rate)
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > TABLE_PREVIEW_ROWS && (
+        <button
+          type="button"
+          aria-expanded={showAll}
+          aria-controls={tableId}
+          onClick={() => setShowAll((value) => !value)}
+          className="mt-3 rounded-md border border-gray-200 px-3 py-1.5 text-sm font-bold text-[#092040] transition-colors duration-fast ease-enter hover:bg-gray-100"
         >
-          {share.toFixed(0)}%
-        </div>
-      </div>
+          {showAll ? `上位${TABLE_PREVIEW_ROWS}件だけ表示` : `全${formatNumber(rows.length)}件を表示`}
+        </button>
+      )}
+      <p className="mt-3 text-xs text-gray-500">
+        {APPLY_RATE_LABEL}は閲覧{APPLY_RATE_MIN_VIEWS}回以上の活動だけ出しています。
+      </p>
+    </>
+  );
+}
+
+type BarDatum = { name: string; value: number };
+
+function HorizontalBars({ data, color, valueLabel }: { data: BarDatum[]; color: string; valueLabel: string }) {
+  if (data.length === 0) return <EmptyState />;
+  const max = Math.max(...data.map((datum) => datum.value));
+  return (
+    <div className="w-full" style={{ height: data.length * BAR_ROW_HEIGHT + 8 }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart
+          data={data}
+          layout="vertical"
+          // Room on the right for the value label of the longest bar.
+          margin={{ top: 0, right: formatNumber(max).length * 8 + 12, left: 0, bottom: 0 }}
+          barCategoryGap={6}
+        >
+          <XAxis type="number" hide allowDecimals={false} />
+          <YAxis
+            type="category"
+            dataKey="name"
+            width={BAR_LABEL_WIDTH}
+            tick={AXIS_TICK}
+            tickFormatter={(value: string) => truncate(value)}
+            tickLine={false}
+            axisLine={false}
+            interval={0}
+          />
+          <Tooltip cursor={{ fill: "rgba(9,32,64,0.04)" }} content={<ChartTooltip />} />
+          <Bar dataKey="value" name={valueLabel} fill={color} radius={[0, 2, 2, 0]} isAnimationActive={false}>
+            <LabelList dataKey="value" position="right" formatter={formatNumber} fill={GRAY_DARK} fontSize={12} />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
     </div>
   );
 }
 
 export default function AdminCharts({
-  dailyEvents,
+  dailySeries,
   activityRanking,
   applyRates,
   filterStats,
@@ -216,279 +427,84 @@ export default function AdminCharts({
   hourlyHeatmap,
   publishedCount,
 }: Props) {
-  const [rangeDays, setRangeDays] = useState<number>(30);
+  const viewedCount = activityRanking.filter((activity) => activity.viewCount > 0).length;
 
-  // The database view performs the counting. This only pivots its already-counted
-  // rows into Recharts' single-dataset shape, then narrows to the selected window.
-  const eventTypes = useMemo(() => [...new Set(dailyEvents.map((event) => event.eventType))], [dailyEvents]);
-
-  const sortedDates = useMemo(
-    () => [...new Set(dailyEvents.map((event) => event.date))].sort((a, b) => a.localeCompare(b)),
-    [dailyEvents],
-  );
-
-  const visibleDates = useMemo(() => {
-    const window = rangeDays === 0 ? sortedDates : sortedDates.slice(-rangeDays);
-    return new Set(window);
-  }, [sortedDates, rangeDays]);
-
-  const dailyData = useMemo(() => {
-    const byDate = new Map<string, Record<string, string | number>>();
-    for (const event of dailyEvents) {
-      if (!visibleDates.has(event.date)) continue;
-      const row = byDate.get(event.date) ?? { date: event.date };
-      row[event.eventType] = event.count;
-      byDate.set(event.date, row);
+  const tagData = tagRanking.slice(0, BAR_PREVIEW_ROWS).map((tag) => ({ name: tag.tag, value: tag.viewCount }));
+  const categoryData = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const activity of activityRanking) {
+      const category = activity.category || "（非公開の活動）";
+      totals.set(category, (totals.get(category) ?? 0) + activity.viewCount);
     }
-    return [...byDate.values()].sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  }, [dailyEvents, visibleDates]);
-
-  const totals = useMemo(() => {
-    const sum = { page_view: 0, card_click: 0, apply_click: 0, filter_apply: 0 } as Record<string, number>;
-    for (const event of dailyEvents) {
-      if (!visibleDates.has(event.date)) continue;
-      sum[event.eventType] = (sum[event.eventType] ?? 0) + event.count;
-    }
-    return sum;
-  }, [dailyEvents, visibleDates]);
-
-  const prevTotals = useMemo(() => {
-    const sum = { page_view: 0, card_click: 0, apply_click: 0 } as Record<string, number>;
-    if (rangeDays === 0) return sum;
-    const prevWindow = new Set(sortedDates.slice(-rangeDays * 2, -rangeDays));
-    if (prevWindow.size === 0) return sum;
-    for (const event of dailyEvents) {
-      if (prevWindow.has(event.date)) sum[event.eventType] = (sum[event.eventType] ?? 0) + event.count;
-    }
-    return sum;
-  }, [dailyEvents, sortedDates, rangeDays]);
-
-  const showDelta = rangeDays !== 0;
-  const pageViews = totals.page_view ?? 0;
-  const cardClicks = totals.card_click ?? 0;
-  const applyClicks = totals.apply_click ?? 0;
-  const applyRate = pageViews > 0 ? (applyClicks / pageViews) * 100 : 0;
-  const cardRate = pageViews > 0 ? (cardClicks / pageViews) * 100 : 0;
-  const applyOfCard = cardClicks > 0 ? (applyClicks / cardClicks) * 100 : 0;
-  const activeCount = activityRanking.filter((activity) => activity.viewCount > 0).length;
-  const rangeLabel = RANGES.find((range) => range.days === rangeDays)?.label ?? "";
-
-  const activityData = activityRanking.slice(0, 12).map((activity) => ({
-    name: activity.title,
-    閲覧: activity.viewCount,
-    カードクリック: activity.cardClickCount,
-    応募クリック: activity.applyClickCount,
-  }));
-  const tagData = tagRanking.slice(0, 12).map((tag) => ({ name: tag.tag, 閲覧: tag.viewCount }));
-  const maxApplyRate = Math.max(1, ...applyRates.map((activity) => activity.applyRate));
-  const filterGroups = Object.entries(
-    filterStats.reduce<Record<string, FilterStat[]>>((groups, stat) => {
-      (groups[stat.filterName] ??= []).push(stat);
-      return groups;
-    }, {}),
+    return [...totals.entries()]
+      .map(([name, value]) => ({ name, value }))
+      .filter((datum) => datum.value > 0)
+      .sort((a, b) => b.value - a.value)
+      .slice(0, BAR_PREVIEW_ROWS);
+  }, [activityRanking]);
+  const filterGroups = useMemo(
+    () =>
+      Object.entries(
+        filterStats.reduce<Record<string, FilterStat[]>>((groups, stat) => {
+          (groups[stat.filterName] ??= []).push(stat);
+          return groups;
+        }, {}),
+      ),
+    [filterStats],
   );
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-xs font-bold text-[#092040]/55">期間</span>
-        {RANGES.map((range) => {
-          const active = range.days === rangeDays;
-          return (
-            <button
-              key={range.days}
-              type="button"
-              onClick={() => setRangeDays(range.days)}
-              className={`rounded-full border px-3.5 py-1.5 text-sm font-bold transition-colors ${
-                active
-                  ? "border-[#092040] bg-[#092040] text-white"
-                  : "border-[#092040]/20 bg-white text-[#092040]/60 hover:border-[#092040]/40"
-              }`}
-            >
-              {range.label}
-            </button>
-          );
-        })}
+    <section aria-labelledby="detail-heading" className="space-y-4">
+      <SectionHeading
+        id="detail-heading"
+        step="③"
+        title="細かい数字"
+        description="ここから下は、気になったことを確かめたいときに見る場所です。"
+      />
+
+      <DailyChart series={dailySeries} />
+
+      <DetailCard title="曜日×時間帯の閲覧" description="どの曜日・時間帯によく見られているか（全期間・日本時間）。">
+        {hourlyHeatmap.length === 0 ? <EmptyState /> : <Heatmap cells={hourlyHeatmap} />}
+      </DetailCard>
+
+      <DetailCard
+        title="活動ランキング"
+        description={`活動ごとの閲覧・クリック・応募の合計（全期間）。公開中 ${formatNumber(publishedCount)}件、うち閲覧あり ${formatNumber(viewedCount)}件。`}
+      >
+        <ActivityTable activities={activityRanking} applyRates={applyRates} />
+      </DetailCard>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <DetailCard title="タグ別の閲覧" description="どのタグの活動がよく見られているか（全期間・上位10件）。">
+          <HorizontalBars data={tagData} color={NAVY} valueLabel={METRICS.page_view.label} />
+        </DetailCard>
+        <DetailCard title="カテゴリ別の閲覧" description="どのカテゴリの活動がよく見られているか（全期間）。">
+          <HorizontalBars data={categoryData} color={NAVY} valueLabel={METRICS.page_view.label} />
+        </DetailCard>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KpiCard
-          label="ページ閲覧"
-          value={numberFmt.format(pageViews)}
-          sub={`直近${rangeLabel}`}
-          delta={showDelta ? <DeltaBadge current={pageViews} previous={prevTotals.page_view ?? 0} /> : undefined}
-        />
-        <KpiCard
-          label="カードクリック"
-          value={numberFmt.format(cardClicks)}
-          sub={`閲覧の${cardRate.toFixed(1)}%`}
-          delta={showDelta ? <DeltaBadge current={cardClicks} previous={prevTotals.card_click ?? 0} /> : undefined}
-        />
-        <KpiCard
-          label="応募クリック"
-          value={numberFmt.format(applyClicks)}
-          sub={`閲覧の${applyRate.toFixed(1)}%`}
-          delta={showDelta ? <DeltaBadge current={applyClicks} previous={prevTotals.apply_click ?? 0} /> : undefined}
-        />
-        <KpiCard
-          label="公開中の活動"
-          value={numberFmt.format(publishedCount)}
-          sub={`Notion公開中・うち閲覧あり${numberFmt.format(activeCount)}`}
-        />
-      </div>
-
-      <ChartCard title="応募までのファネル" note={`直近${rangeLabel}`}>
-        {pageViews === 0 ? (
-          <EmptyState />
-        ) : (
-          <div className="space-y-4">
-            <FunnelStep label="ページ閲覧" value={pageViews} share={100} />
-            <FunnelStep label="カードクリック" value={cardClicks} share={cardRate} prevShare={cardRate} />
-            <FunnelStep label="応募クリック" value={applyClicks} share={applyRate} prevShare={applyOfCard} />
-          </div>
-        )}
-      </ChartCard>
-
-      <ChartCard title="日別イベント推移（JST）" note={`直近${rangeLabel}`}>
-        {dailyData.length === 0 ? (
-          <EmptyState />
-        ) : (
-          <ResponsiveContainer width="100%" height={320}>
-            <LineChart data={dailyData} margin={{ top: 8, right: 12, left: -16, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke={`${NAVY}22`} />
-              <XAxis dataKey="date" tickFormatter={formatDate} tick={{ fill: NAVY, fontSize: 12 }} minTickGap={24} />
-              <YAxis allowDecimals={false} tick={{ fill: NAVY, fontSize: 12 }} />
-              <Tooltip content={<BrandTooltip nameMap={EVENT_LABELS} labelFormatter={formatDate} />} />
-              <Legend formatter={(value) => EVENT_LABELS[value] ?? value} />
-              {eventTypes.map((eventType, index) => (
-                <Line
-                  key={eventType}
-                  type="monotone"
-                  dataKey={eventType}
-                  stroke={SERIES_COLORS[index % SERIES_COLORS.length]}
-                  strokeWidth={2.5}
-                  dot={false}
-                />
-              ))}
-            </LineChart>
-          </ResponsiveContainer>
-        )}
-      </ChartCard>
-
-      <ChartCard title="曜日×時間帯の閲覧（JST）" note="全期間">
-        {hourlyHeatmap.length === 0 ? (
-          <EmptyState />
-        ) : (
-          <>
-            <p className="mb-4 text-sm text-[#092040]/65">
-              色が濃いほど閲覧が多い時間帯です。公開や告知のタイミングの参考に。
-            </p>
-            <Heatmap cells={hourlyHeatmap} />
-          </>
-        )}
-      </ChartCard>
-
-      <ChartCard title="活動ランキング（上位12件）" note="全期間">
-        {activityData.length === 0 ? (
-          <EmptyState />
-        ) : (
-          <ResponsiveContainer width="100%" height={380}>
-            <BarChart data={activityData} layout="vertical" margin={{ top: 4, right: 10, left: 20, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke={`${NAVY}22`} />
-              <XAxis type="number" allowDecimals={false} />
-              <YAxis type="category" dataKey="name" width={130} tick={{ fill: NAVY, fontSize: 11 }} />
-              <Tooltip cursor={{ fill: `${NAVY}0d` }} content={<BrandTooltip />} />
-              <Legend />
-              <Bar dataKey="閲覧" fill={NAVY} radius={[0, 3, 3, 0]} />
-              <Bar dataKey="カードクリック" fill="#6384A8" radius={[0, 3, 3, 0]} />
-              <Bar dataKey="応募クリック" fill={HONEY} radius={[0, 3, 3, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        )}
-      </ChartCard>
-
-      <div className="grid gap-8 lg:grid-cols-2">
-        <ChartCard title="応募率（閲覧10回以上）" note="全期間">
-          {applyRates.length === 0 ? (
-            <EmptyState />
-          ) : (
-            <div className="max-h-[360px] overflow-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="sticky top-0 bg-white text-[#092040]/60">
-                  <tr>
-                    <th className="pb-3">活動名</th>
-                    <th className="pb-3 text-right">閲覧</th>
-                    <th className="w-[38%] pb-3 pl-3">応募率</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {applyRates.map((activity) => (
-                    <tr key={activity.activityId} className="border-t border-[#092040]/10">
-                      <td className="py-3 pr-3 font-bold">{activity.title}</td>
-                      <td className="py-3 text-right tabular-nums">{numberFmt.format(activity.viewCount)}</td>
-                      <td className="py-3 pl-3">
-                        <div className="flex items-center gap-2">
-                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#092040]/8">
-                            <div
-                              className="h-full rounded-full bg-[#FCBC2A]"
-                              style={{ width: `${(activity.applyRate / maxApplyRate) * 100}%` }}
-                            />
-                          </div>
-                          <span className="w-12 shrink-0 text-right font-black tabular-nums">
-                            {activity.applyRate.toFixed(1)}%
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </ChartCard>
-
-        <ChartCard title="人気タグ（閲覧数・上位12件）" note="全期間">
-          {tagData.length === 0 ? (
-            <EmptyState />
-          ) : (
-            <ResponsiveContainer width="100%" height={360}>
-              <BarChart data={tagData} layout="vertical" margin={{ top: 4, right: 10, left: 10, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={`${NAVY}22`} />
-                <XAxis type="number" allowDecimals={false} />
-                <YAxis type="category" dataKey="name" width={100} tick={{ fill: NAVY, fontSize: 12 }} />
-                <Tooltip cursor={{ fill: `${NAVY}0d` }} content={<BrandTooltip />} />
-                <Bar dataKey="閲覧" fill={HONEY} radius={[0, 3, 3, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </ChartCard>
-      </div>
-
-      <ChartCard title="フィルター適用の内訳" note="直近1年">
-        <p className="mb-5 text-sm text-[#092040]/65">数値はユニークユーザー数ではなく、フィルターの適用回数です。</p>
+      <DetailCard
+        title="絞り込み条件"
+        description="検索でどの条件がよく使われているか（直近1年・人数ではなく適用回数）。"
+      >
         {filterGroups.length === 0 ? (
           <EmptyState />
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">
-            {filterGroups.map(([filterName, stats]) => {
-              const data = stats.slice(0, 10).map((stat) => ({ name: stat.filterValue, 適用回数: stat.applyCount }));
-              return (
-                <div key={filterName} className="rounded-xl bg-[#FFFFF0] p-4">
-                  <h3 className="mb-3 font-black">{FILTER_LABELS[filterName] ?? filterName}</h3>
-                  <ResponsiveContainer width="100%" height={Math.max(180, data.length * 34)}>
-                    <BarChart data={data} layout="vertical" margin={{ top: 0, right: 8, left: 0, bottom: 0 }}>
-                      <XAxis type="number" allowDecimals={false} hide />
-                      <YAxis type="category" dataKey="name" width={105} tick={{ fill: NAVY, fontSize: 11 }} />
-                      <Tooltip cursor={{ fill: `${NAVY}0d` }} content={<BrandTooltip />} />
-                      <Bar dataKey="適用回数" fill={NAVY} radius={[0, 3, 3, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              );
-            })}
+            {filterGroups.map(([filterName, stats]) => (
+              <div key={filterName} className="min-w-0">
+                <h4 className="mb-2 text-sm font-bold text-[#092040]">{FILTER_LABELS[filterName] ?? filterName}</h4>
+                <HorizontalBars
+                  data={stats.slice(0, BAR_PREVIEW_ROWS).map((stat) => ({ name: stat.filterValue, value: stat.applyCount }))}
+                  color={FILTER_COLOR}
+                  valueLabel="適用回数"
+                />
+              </div>
+            ))}
           </div>
         )}
-      </ChartCard>
-    </div>
+      </DetailCard>
+    </section>
   );
 }

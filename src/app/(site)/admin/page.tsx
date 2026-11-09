@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import AdminCharts from "./AdminCharts";
+import { AttentionOverview, WeekOverview } from "./AdminSummary";
 import {
   getActivityRanking,
   getApplyRates,
-  getDailyEvents,
+  getDailySeries,
   getFilterStats,
   getHourlyHeatmap,
+  getLowApplyActivities,
   getPublishedCount,
+  getRecentTopActivities,
   getTagRanking,
+  summarizeWeek,
 } from "@/lib/admin-stats";
 
 export const dynamic = "force-dynamic";
@@ -18,16 +22,27 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-  const [dailyEvents, activityRanking, applyRates, filterStats, tagRanking, hourlyHeatmap, publishedCount] =
-    await Promise.all([
-      getDailyEvents(),
-      getActivityRanking(),
-      getApplyRates(),
-      getFilterStats(),
-      getTagRanking(),
-      getHourlyHeatmap(),
-      getPublishedCount(),
-    ]);
+  const [
+    dailySeries,
+    activityRanking,
+    applyRates,
+    lowApply,
+    recentTop,
+    filterStats,
+    tagRanking,
+    hourlyHeatmap,
+    publishedCount,
+  ] = await Promise.all([
+    getDailySeries(),
+    getActivityRanking(),
+    getApplyRates(),
+    getLowApplyActivities(),
+    getRecentTopActivities(),
+    getFilterStats(),
+    getTagRanking(),
+    getHourlyHeatmap(),
+    getPublishedCount(),
+  ]);
 
   const updatedLabel = new Intl.DateTimeFormat("ja-JP", {
     timeZone: "Asia/Tokyo",
@@ -36,24 +51,28 @@ export default async function AdminPage() {
   }).format(new Date());
 
   return (
-    <main className="min-h-screen bg-[#FFFFF0] px-4 py-10 text-[#092040] sm:px-8">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
+    <main className="min-h-screen bg-[#FFFFF0] px-4 py-8 text-[#092040] sm:px-8 sm:py-10">
+      <div className="mx-auto max-w-6xl">
+        <header className="mb-8 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
           <div>
-            <p className="mb-2 text-sm font-bold tracking-[0.18em] text-[#092040]/60">BEE LOG / INTERNAL</p>
-            <h1 className="text-3xl font-black sm:text-4xl">分析ダッシュボード</h1>
+            <p className="mb-1 text-xs font-bold text-gray-500">BEE log 管理画面</p>
+            <h1 className="text-2xl font-bold sm:text-3xl">分析ダッシュボード</h1>
           </div>
-          <p className="text-xs text-[#092040]/50">最終更新 {updatedLabel} JST</p>
+          <p className="text-xs text-gray-500">最終更新 {updatedLabel}（日本時間）</p>
+        </header>
+        <div className="space-y-10 sm:space-y-12">
+          <WeekOverview summary={dailySeries.length > 0 ? summarizeWeek(dailySeries) : null} />
+          <AttentionOverview lowApply={lowApply} recentTop={recentTop} />
+          <AdminCharts
+            dailySeries={dailySeries}
+            activityRanking={activityRanking}
+            applyRates={applyRates}
+            filterStats={filterStats}
+            tagRanking={tagRanking}
+            hourlyHeatmap={hourlyHeatmap}
+            publishedCount={publishedCount}
+          />
         </div>
-        <AdminCharts
-          dailyEvents={dailyEvents}
-          activityRanking={activityRanking}
-          applyRates={applyRates}
-          filterStats={filterStats}
-          tagRanking={tagRanking}
-          hourlyHeatmap={hourlyHeatmap}
-          publishedCount={publishedCount}
-        />
       </div>
     </main>
   );

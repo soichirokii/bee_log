@@ -9,9 +9,12 @@ import LineIcon from "./LineIcon";
 const STORAGE_KEY = "line_popup_dismissed";
 
 export default function LinePopup() {
+  const pathname = usePathname();
   // スマホの記事ページでは下に「応募ページへ」の固定バーがあり、重なって隠してしまうので出さない
   // （代わりに本文の最後に LineInlineCta を置いている）
-  const isPostPage = usePathname().startsWith("/posts/");
+  const isPostPage = pathname.startsWith("/posts/");
+  // 管理画面は読者向けではないので出さない（グラフや表に重なる）
+  const isAdminPage = pathname.startsWith("/admin");
   // mounted: DOM に置くか / shown: 見せるか。分けておくと出入りの両方でフェードできる
   const [mounted, setMounted] = useState(false);
   const [shown, setShown] = useState(false);
@@ -46,7 +49,7 @@ export default function LinePopup() {
     } catch {}
   };
 
-  if (!mounted) return null;
+  if (!mounted || isAdminPage) return null;
 
   return (
     <div
