@@ -2,9 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAllowedOrigin } from "@/lib/origin";
 import { describeSupabaseConfig, getSupabase } from "@/lib/supabase";
 
-const EVENT_TYPES = new Set(["page_view", "card_click", "filter_apply", "apply_click"]);
+const EVENT_TYPES = new Set([
+  "page_view",
+  "card_click",
+  "filter_apply",
+  "apply_click",
+  "search",
+  "session_start",
+  "apply_view",
+  "share_click",
+]);
 const MAX_METADATA_BYTES = 2 * 1024;
 const MAX_ID_LENGTH = 100;
+const MAX_SESSION_ID_LENGTH = 64;
 const MAX_TAGS = 20;
 const MAX_TAG_LENGTH = 50;
 
@@ -24,6 +34,13 @@ function parseTags(value: unknown): string[] | null {
   return valid ? (value as string[]) : null;
 }
 
+// 既知のボット・クローラー・プレビュー取得・自動化ツール。User-Agent はこの判定にだけ使い、保存もログ出力もしない
+const BOT_USER_AGENT =
+  // "bot" は「Googlebot/2.1」「Slackbot-…」のように直後が / ; ) - の形か単語だけを見る（端末名の Cubot などを巻き込まない）
+  /bot[/;)+-]|\bbot\b|crawl|spider|slurp|mediapartners|facebookexternalhit|embedly|quora link preview|pinterest|vkshare|w3c_validator|lighthouse|pagespeed|headlesschrome|phantomjs|puppeteer|playwright|selenium|python-requests|python-urllib|curl|wget|httpclient|go-http-client|okhttp|axios|node-fetch|undici|postman|google-inspectiontool|googleother|bingpreview|yahoo! slurp|duckduckgo|baiduspider|yandex|petalbot|bytespider|semrush|ahrefs|mj12|dotbot|gptbot|claudebot|anthropic-ai|ccbot|perplexity|amazonbot|applebot/i;
+
+const isBot = (userAgent: string | null) => !userAgent || BOT_USER_AGENT.test(userAgent);
+
 type TrackRequest = {
   session_id?: unknown;
   event_type?: unknown;
@@ -35,6 +52,9 @@ type TrackRequest = {
 
 export async function POST(request: NextRequest) {
   if (isForeignOrigin(request)) return NextResponse.json({ ok: true });
+  // 本番のデプロイだけ記録する。プレビュー・ローカル開発の閲覧は本番データに入れない
+  if (process.env.VERCEL_ENV !== "production") return NextResponse.json({ ok: true });
+  if (isBot(request.headers.get("user-agent"))) return NextResponse.json({ ok: true });
 
   let payload: TrackRequest;
   try {
@@ -54,7 +74,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
   const sessionId = shortString(payload.session_id);
-  if (!sessionId) {
+  if (!sessionId || sessionId.length > MAX_SESSION_ID_LENGTH) {
     return NextResponse.json({ ok: true });
   }
   if (payload.metadata !== undefined && Buffer.byteLength(JSON.stringify(payload.metadata), "utf8") > MAX_METADATA_BYTES) {

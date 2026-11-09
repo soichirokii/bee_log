@@ -5,17 +5,27 @@ import type { LegalDocument } from "@/constants/legal";
 
 const CONTACT_URL = "https://www.beelog-jp.com/contact";
 
-// 文中の窓口URLだけを /contact へのリンクにする（文字はそのまま）
+const LINK_CLASS = "font-bold underline underline-offset-2 break-all hover:opacity-70 transition-opacity";
+// 文中のURL（全角の閉じかっこの手前まで）
+const URL_PATTERN = /(https:\/\/[^\s）]+)/;
+
+// 文中のURLをリンクにする（文字はそのまま）。窓口URLはサイト内の /contact、それ以外は新しいタブで開く。
+// 長いURLは折り返せないとスマホで本文の幅をはみ出すので、break-all で折る
 function LegalText({ text }: { text: string }) {
-  const index = text.indexOf(CONTACT_URL);
-  if (index === -1) return <>{text}</>;
   return (
     <>
-      {text.slice(0, index)}
-      <Link href="/contact" className="font-bold underline underline-offset-2 break-all hover:opacity-70 transition-opacity">
-        {CONTACT_URL}
-      </Link>
-      {text.slice(index + CONTACT_URL.length)}
+      {text.split(URL_PATTERN).map((part, index) => {
+        if (index % 2 === 0) return part;
+        return part === CONTACT_URL ? (
+          <Link key={index} href="/contact" className={LINK_CLASS}>
+            {part}
+          </Link>
+        ) : (
+          <a key={index} href={part} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
+            {part}
+          </a>
+        );
+      })}
     </>
   );
 }

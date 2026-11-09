@@ -39,7 +39,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
     };
   }
   return {
-    title: "10代の課外活動を探す",
+    title: { absolute: "課外活動を探す｜中学生・高校生向けのコンテスト・イベントを検索｜BEE log" },
     description:
       "コンテスト、インターン、留学、イベントなど、10代向けの課外活動をカテゴリ・締切・対象学年から探せます。今応募できる活動だけを載せています。",
     alternates: { canonical: "/search" },
