@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useMemo, Suspense, useEffect, useRef, useCallback } from "react";
-import { NAVY_ACTION_BUTTON_CLASS } from "@/constants/buttons";
+import { LINE_BUTTON_CLASS, NAVY_ACTION_BUTTON_CLASS } from "@/constants/buttons";
+import LineIcon from "../components/LineIcon";
 import { useSearchParams } from "next/navigation";
 import { Post } from "@/types/notion";
 import { useRouter } from "next/navigation";
@@ -506,9 +507,11 @@ function SearchInner({ posts, keyword, setKeyword }: {
                     href={LINE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="border-2 border-[#092040] text-[#092040] rounded-xl px-6 py-2 font-bold text-sm hover:bg-[#092040] hover:text-white transition-colors"
+                    className={`${LINE_BUTTON_CLASS} sm:w-auto sm:px-7`}
                   >
-                    LINEで締切・新着通知を受け取る
+                    <LineIcon />
+                    {/* 狭い画面では「受け取る」の前でだけ折り返す（break-keep と組み合わせ） */}
+                    <span>LINEで締切・新着通知を<wbr />受け取る</span>
                   </a>
                 </div>
                 <div className="mt-2 w-full">

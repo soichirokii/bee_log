@@ -27,7 +27,7 @@ export default function ClosedNotice({ deadline, recruitSeason }: Props) {
         <p className="text-sm font-bold text-[#092040] mt-3">次回の目安：{recruitSeason}</p>
       )}
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 mt-5">
-        <a href={LINE_URL} target="_blank" rel="noopener noreferrer" className={`${LINE_BUTTON_CLASS} sm:w-auto sm:px-8`}>
+        <a href={LINE_URL} target="_blank" rel="noopener noreferrer" className={`${LINE_BUTTON_CLASS} sm:w-auto sm:px-7`}>
           <LineIcon />
           LINEで通知を受け取る
         </a>

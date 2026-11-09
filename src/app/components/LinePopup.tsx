@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LINE_URL } from "@/lib/site-links";
 import LineIcon from "./LineIcon";
+import { LINE_BUTTON_CLASS } from "@/constants/buttons";
 
 const STORAGE_KEY = "line_popup_dismissed";
 
@@ -86,7 +87,7 @@ export default function LinePopup() {
             href={LINE_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 w-full rounded-full bg-[#06C755] text-white font-bold text-xs md:text-sm py-2 md:py-2.5 hover:opacity-90 transition-opacity duration-fast"
+            className={LINE_BUTTON_CLASS}
           >
             <LineIcon />
             友だち追加する
