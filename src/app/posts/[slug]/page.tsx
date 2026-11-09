@@ -1,4 +1,4 @@
-import { getPostWithContentBySlug, getPostBySlug, getAllPublishedSlugs, getPublishedPosts } from "@/lib/notion";
+import { getPostWithContentBySlug, getPostBySlug, getAllPublishedSlugs, getPublishedPosts, getLatestSuccessor } from "@/lib/notion";
 import { Post, PostWithContent, NotionBlock, RichText } from "@/types/notion";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -6,11 +6,14 @@ import Image from "next/image";
 import FallbackImage from "@/components/FallbackImage";
 import Link from "next/link";
 import MobileApplyButton from "@/app/components/MobileApplyButton";
+import LineInlineCta from "@/app/components/LineInlineCta";
+import ClosedNotice from "@/app/components/ClosedNotice";
 import ApplyActions from "@/app/components/ApplyActions";
 import DeadlineBlock from "@/app/components/DeadlineBlock";
 import TagChip from "@/app/components/TagChip";
 import ViewMoreButton from "@/app/components/ViewMoreButton";
 import TrackPageView from "@/app/components/TrackPageView";
+import TrackApplyView from "@/app/components/TrackApplyView";
 import Footer from "@/app/components/Footer";
 import Navbar from "@/app/components/Navbar";
 import ActivityCard from "@/app/components/ActivityCard";
@@ -23,6 +26,7 @@ import { parseSchedule, ScheduleStep } from "@/lib/schedule";
 import { toCloudinaryUrl, coverImageSrc, CARD_TRANSFORM, DETAIL_IMAGE_FULL_TRANSFORM } from "@/lib/cloudinary-url";
 import { isFree } from "@/lib/fee";
 import { safeJsonLd } from "@/lib/json-ld";
+import { postTitle, toMetaDescription } from "@/lib/seo";
 
 export const revalidate = 1800;
 
@@ -100,23 +104,28 @@ export async function generateMetadata(props: {
       post.imageUrl?.includes("res.cloudinary.com")
         ? toCloudinaryUrl(post.imageUrl, OGP_TRANSFORM)
         : `${BASE_URL}/ogp.png`;
+    // 検索結果には締切日や次回情報を添えた title と、概要を120字に収めた説明文を出す。
+    // SNS のカードは画像が主役なので、title は活動名のままにする
+    const title = postTitle(post, getDeadlineStatus(post.deadline).kind === "closed");
+    const description = toMetaDescription(post.summary);
+    const postUrl = `${BASE_URL}/posts/${post.slug}`;
     return {
-      title: post.title,
-      description: post.summary,
+      title,
+      description,
       alternates: {
-        canonical: `${BASE_URL}/posts/${post.slug}`,
+        canonical: postUrl,
       },
       openGraph: {
         type: "article",
-        url: `${BASE_URL}/posts/${slug}`,
+        url: postUrl,
         title: post.title,
-        description: post.summary,
+        description,
         images: [{ url: ogImage, width: 1200, height: 630, alt: post.title }],
       },
       twitter: {
         card: "summary_large_image",
         title: post.title,
-        description: post.summary,
+        description,
         images: [{ url: ogImage, width: 1200, height: 630, alt: post.title }],
       },
     };
@@ -348,6 +357,35 @@ function getRelatedPosts(allPosts: Post[], current: PostWithContent, count = 3):
   return [...scored, ...fallback].slice(0, count);
 }
 
+// 締切が近い活動（カテゴリを問わず、締切前のものを締切順に）。関連する活動と重ならないようにし、
+// 記事から記事への入口を増やす。締切日のない活動は「近い」とは言えないので入れない
+function getDeadlineSoonPosts(allPosts: Post[], excludeIds: Set<string>, count = 3): Post[] {
+  return allPosts
+    .filter((p) => !excludeIds.has(p.id) && p.deadline && getDeadlineStatus(p.deadline).kind !== "closed")
+    .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
+    .slice(0, count);
+}
+
+// 記事下の活動カード欄（関連する活動・締切が近い活動で共通）
+function PostCardSection({ title, href, posts }: { title: string; href: string; posts: Post[] }) {
+  if (posts.length === 0) return null;
+  return (
+    <section className="px-[5vw] md:px-16 py-8">
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="font-black text-xl text-[#092040]">{title}</h2>
+        <div className="hidden md:block">
+          <ViewMoreButton href={href} />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {posts.map((p) => (
+          <ActivityCard key={p.id} post={p} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default async function PostDetailPage({
   params,
 }: {
@@ -357,9 +395,13 @@ export default async function PostDetailPage({
   const post = await getPostWithContentBySlug(slug);
   if (!post) notFound();
   if (slug !== post.slug) permanentRedirect(`/posts/${post.slug}`);
+  // 次の年度の記事が公開されたら、旧年度のURLから 308 で転送して評価を引き継ぐ
+  const successor = await getLatestSuccessor(post);
+  if (successor) permanentRedirect(`/posts/${successor.slug}`);
 
   const allPosts = await getPublishedPosts();
   const relatedPosts = getRelatedPosts(allPosts, post);
+  const deadlineSoonPosts = getDeadlineSoonPosts(allPosts, new Set([post.id, ...relatedPosts.map((p) => p.id)]));
 
   // 締切当日（daysLeft = 0）までは応募可能、翌日以降（負の値）で締切済み。JST基準。
   const deadlineStatus = getDeadlineStatus(post.deadline);
@@ -401,9 +443,11 @@ export default async function PostDetailPage({
     image: imageUrl,
     datePublished: post.createdAt,
     dateModified: post.updatedAt,
-    author: { "@type": "Organization", name: post.organizer || "BEE log" },
-    publisher: { "@type": "Organization", name: "BEE log", url: BASE_URL },
+    // 記事を書いたのは BEE log。主催者は Event の organizer で表す
+    author: { "@type": "Organization", name: "BEE log", url: BASE_URL },
+    publisher: { "@type": "Organization", name: "BEE log", url: BASE_URL, logo: { "@type": "ImageObject", url: `${BASE_URL}/ogp.png` } },
     url: postUrl,
+    mainEntityOfPage: postUrl,
   };
 
   const eventLocation = getEventLocation(post.region, applyUrl, postUrl);
@@ -471,6 +515,7 @@ export default async function PostDetailPage({
   return (
     <div className="min-h-screen bg-[#FFFFF0]">
       <TrackPageView activityId={post.id} slug={post.slug} category={post.category} tags={post.tags} />
+      <TrackApplyView activityId={post.id} slug={post.slug} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(articleJsonLd) }} />
       {eventJsonLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(eventJsonLd) }} />
@@ -544,6 +589,9 @@ export default async function PostDetailPage({
 
           {/* 左：本文 */}
           <div className="flex-1 min-w-0">
+            {/* 締切後も残している記事（毎年開催）は、前回の情報であることと次回への導線を先に出す */}
+            {isClosed && <ClosedNotice deadline={post.deadline} recruitSeason={post.recruitSeason} />}
+
             {/* モバイルのみ：締切ブロック（PC は右の sticky 枠に出す） */}
             <div className="md:hidden border-2 border-[#092040] rounded-2xl p-4 mb-6">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
@@ -584,7 +632,7 @@ export default async function PostDetailPage({
 
             {/* モバイルのみ：応募ボタン＋シェア */}
             <div className="md:hidden mb-10">
-              <ApplyActions id={INLINE_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} slug={post.slug} />
+              <ApplyActions id={INLINE_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="body" />
             </div>
 
             {post.summary && (
@@ -628,39 +676,29 @@ export default async function PostDetailPage({
                 <dd><time dateTime={post.updatedAt}>{formatJstDate(post.updatedAt)}</time></dd>
               </div>
             </dl>
+
+            {/* 締切後は上の案内に LINE ボタンがあるので重ねない */}
+            {!isClosed && <LineInlineCta />}
           </div>
 
           {/* 右：締切と応募の sticky 枠（PC のみ） */}
           <aside className="hidden md:block md:w-[clamp(320px,42%,480px)] shrink-0 md:sticky md:top-24">
             <div className="border-2 border-[#092040] rounded-2xl p-6 flex flex-col gap-6">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
-              <ApplyActions id={SIDEBAR_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} slug={post.slug} />
+              <ApplyActions id={SIDEBAR_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="sidebar" />
             </div>
           </aside>
 
         </div>
       </div>
 
-      {/* 関連する活動（探すページと同じカード） */}
-      {relatedPosts.length > 0 && (
-        <section className="px-[5vw] md:px-16 py-8">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="font-black text-xl text-[#092040]">関連する活動</h2>
-            <div className="hidden md:block">
-              <ViewMoreButton href={post.category ? categoryHref : "/search"} />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {relatedPosts.map((p) => (
-              <ActivityCard key={p.id} post={p} deadlineStyle="count" />
-            ))}
-          </div>
-        </section>
-      )}
+      {/* 関連する活動・締切が近い活動（探すページと同じカード） */}
+      <PostCardSection title="関連する活動" href={post.category ? categoryHref : "/search"} posts={relatedPosts} />
+      <PostCardSection title="締切が近い活動" href="/search" posts={deadlineSoonPosts} />
 
       {showMobileApplyBar && (
         <>
-          <MobileApplyButton applyUrl={applyUrl} deadlineStatus={deadlineStatus} activityId={post.id} slug={post.slug} />
+          <MobileApplyButton applyUrl={applyUrl} deadlineStatus={deadlineStatus} activityId={post.id} activityTitle={post.title} slug={post.slug} />
           <div className="md:hidden h-24" />
         </>
       )}

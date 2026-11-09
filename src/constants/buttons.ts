@@ -7,6 +7,10 @@ export const APPLY_BUTTON_CLASS =
 export const INLINE_APPLY_BUTTON_ID = "apply-button-inline";
 export const SIDEBAR_APPLY_BUTTON_ID = "apply-button-sidebar";
 
+// LINE 友だち追加ボタン（記事ページの LINE 案内と締切後の案内で共通）
+export const LINE_BUTTON_CLASS =
+  "flex items-center justify-center gap-2 w-full rounded-full bg-[#06C755] text-white font-bold text-sm py-3 transition-opacity duration-fast [@media(hover:hover)]:hover:opacity-90";
+
 // 締切済みの無効表示。応募ボタンと同じピル形でグレー
 export const APPLY_BUTTON_DISABLED_CLASS =
   "block w-full text-center rounded-full bg-gray-200 text-gray-500 font-black py-3 border-[3px] border-white cursor-not-allowed";

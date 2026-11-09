@@ -111,7 +111,7 @@ export default function MobileSearchFab() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Escape") closeQuickSearch(); }}
-            className="flex-1 min-w-0 text-sm text-[#092040] placeholder-[#092040]/50 bg-transparent"
+            className="flex-1 min-w-0 text-base text-[#092040] placeholder-[#092040]/50 bg-transparent"
           />
         </form>
         <button

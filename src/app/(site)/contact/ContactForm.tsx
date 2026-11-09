@@ -183,7 +183,7 @@ export default function ContactForm() {
                   className="peer sr-only"
                 />
                 <span
-                  className={`${CATEGORY_TAG_CLASS} inline-block text-sm peer-checked:bg-[#FCBC2A] peer-checked:font-bold peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#FCBC2A]`}
+                  className={`${CATEGORY_TAG_CLASS} inline-block text-sm peer-checked:bg-[#FCBC2A] peer-checked:font-bold peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#092040] peer-focus-visible:shadow-[0_0_0_6px_#FCBC2A]`}
                 >
                   {item.label}
                 </span>

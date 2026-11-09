@@ -18,6 +18,9 @@ export type Post = {
   applyUrl: string;
   isFeatured: boolean;
   isPublished: boolean;
+  isAnnual: boolean; // 毎年開催。締切後も自動で非公開にせず、記事ページを残す
+  nextPostId: string | null; // 次の年度の記事（Notion ページID）。公開中ならこの記事から転送する
+  recruitSeason: string; // 例年の募集時期（締切後の案内に出す）
   imageUrl: string | null;
   createdAt: string; // Notionページ作成日時（ISO 8601）
   updatedAt: string; // Notionページ最終更新日時（ISO 8601）

@@ -6,8 +6,8 @@ const isDev = process.env.NODE_ENV !== "production";
 
 const ContentSecurityPolicy = [
   "default-src 'self'",
-  // インラインスクリプト（SW登録）と Vercel Analytics、Turnstile（お問い合わせフォーム）を許可
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com https://challenges.cloudflare.com`,
+  // インラインスクリプト（Next.js がハイドレーション用に出力する）と Vercel Analytics、Turnstile（お問い合わせフォーム）、GA4（gtag.js）を許可
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com https://challenges.cloudflare.com https://www.googletagmanager.com`,
   // Google Fonts のスタイル許可（インライン style は Next.js が生成）
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   // フォントファイル
@@ -20,9 +20,12 @@ const ContentSecurityPolicy = [
     "https://*.notion.so",
     "https://*.amazonaws.com",
     "https://prod-files-secure.s3.us-west-2.amazonaws.com",
+    // GA4 は送信が使えないときに画像ビーコンへ切り替える
+    "https://*.google-analytics.com",
+    "https://*.googletagmanager.com",
   ].join(" "),
-  // Vercel Analytics の送信先
-  "connect-src 'self' https://va.vercel-scripts.com https://vitals.vercel-insights.com",
+  // Vercel Analytics と GA4 の送信先
+  "connect-src 'self' https://va.vercel-scripts.com https://vitals.vercel-insights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
   // Turnstile のウィジェットは iframe で表示される
   "frame-src 'self' https://challenges.cloudflare.com",
   // Service Worker
@@ -32,6 +35,7 @@ const ContentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   eslint: {
     ignoreDuringBuilds: true,
   },
