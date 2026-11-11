@@ -67,11 +67,27 @@ BEE log のデザインは2層で構成される。
 | `surface` | `#FFFFF0` | body・カード・ページ地（**アイボリーはこの1値に統一**。`#FFFFEE` は廃止） |
 | `text` | `#092040`（Navy） | 本文・見出し・アイコン既定色 |
 | `accent` | `#FCBC2A`（Honey） | CTA塗り・強調・締切ストリップ・タグ |
-| `danger` | （実装の締切赤を採用） | 締切間近バッジ・警告 |
+| `danger` | `#EF4444` | お問い合わせフォームのエラー表示だけ。締切には使わない |
+| `persimmon` | `#D2452E`（柿色） | 「本日締切」のバッジだけ。上の文字は白 |
+| `navy-sub` | 紺70% | 補助の文字。グレーの文字の代わり |
+| `line` / `line-strong` | 紺8% / 紺35% | カードの線・区切り線 / その hover |
+
+2026-11 に下の4行をトークンとして登録した（正は [globals.css](../src/app/globals.css) の `:root`、Tailwind 名は [tailwind.config.js](../tailwind.config.js)）。
+
+| Tailwind のクラス | CSS 変数 | 値 |
+|---|---|---|
+| `bg-persimmon` など | `--color-persimmon` | `#D2452E` |
+| `text-navy-sub` | `--color-navy-sub` | `rgb(9 32 64 / 0.7)` |
+| `border-line` / `border-line-strong` | `--color-line` / `--color-line-strong` | `rgb(9 32 64 / 0.08)` / `0.35` |
+| `rounded-card` | `--radius-card` | `16px` |
+| `shadow-card` | `--shadow-card` | `0 8px 24px rgb(9 32 64 / 0.12)` |
+| `top-sticky` | `--sticky-top` | ナビの高さ ＋ 影 4px ＋ すき間 16px |
 
 ### 色のルール
 
 - **Honey は塗り専用。文字色にしない。** `#FCBC2A` を白/クリーム上のテキストにするとコントラスト不足（WCAG不合格）。Honey塗りの上のテキストは必ず Navy。
+- **柿色の上の文字は白。** 白で 4.53:1、クリームでは 4.49:1 で不足。柿色を明るくしない、文字を細くしない。
+- **グレーの文字は使わない。** 補助の文字は `navy-sub`（クリーム地で 6.1:1）。
 - **Navy はテキスト/アイコンの既定。** surface・白の上でのみ使う。
 - **アイボリーは `#FFFFF0` の1値のみ。** 過去の `#FFFFEE` は使わない。
 

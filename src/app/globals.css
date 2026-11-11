@@ -14,6 +14,16 @@
   /* 上の 2 本を時間反転したもの。開いた動きをそのまま巻き戻して閉じるときに使う */
   --ease-enter-reverse: cubic-bezier(0.64, 0, 0.78, 0);
   --ease-spring-reverse: cubic-bezier(0.36, 0, 0.66, -0.56);
+
+  /* 色と面のトークン。Tailwind の text-navy-sub / border-line / rounded-card などからも参照する */
+  --color-persimmon: #D2452E;                 /* 「本日締切」だけ。上の文字は白（4.53:1）。明るくしない */
+  --color-navy-sub: rgb(9 32 64 / 0.7);       /* 補助の文字。グレーの代わり（クリーム地で 6.1:1） */
+  --color-line: rgb(9 32 64 / 0.08);          /* カードの線・区切り線 */
+  --color-line-strong: rgb(9 32 64 / 0.35);   /* 線の hover */
+  --radius-card: 16px;
+  --shadow-card: 0 8px 24px rgb(9 32 64 / 0.12); /* カードの hover・締切カード */
+  /* 画面上部に貼りつく要素の top。ナビの高さ ＋ ナビの影 4px ＋ すき間 16px */
+  --sticky-top: calc(var(--navbar-h, 80px) + 4px + 16px);
 }
 
 /* 0 にすると transitionend が発火しないため 1ms にとどめる */
