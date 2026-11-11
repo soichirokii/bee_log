@@ -26,6 +26,16 @@ export function postTitle(post: Post, isClosed: boolean): string {
   return post.deadline ? `${post.title}｜${formatJstDate(post.deadline)}締切・応募方法` : post.title;
 }
 
+// ── /search（絞り込みなし） ──
+
+export const SEARCH_TITLE = "高校生向けの課外活動を探す｜締切・対象学年で絞り込み｜BEE log";
+
+/** /search の説明文。件数が取れなかった・0件のときは件数を外した文にする */
+export function searchDescription(openCount: number | null): string {
+  const listed = openCount ? `${openCount}件` : "活動";
+  return `中高生が学校の外で挑戦できる課外活動を探せます。いま応募できる${listed}を、締切の近い順に掲載。対象学年や形式で絞り込めます。無料・会員登録なしで使えます。`;
+}
+
 // ── /search のカテゴリ一覧 ──
 // カテゴリ個別ページは作らない方針なので、/search?category=〇〇 をそのカテゴリの一覧として検索結果に出す。
 // カテゴリ1つだけの絞り込みに限り、それ以外（キーワード・複数条件・ページ送り）は無数に組み合わせができるので出さない。
