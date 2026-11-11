@@ -10,6 +10,8 @@ import {
   categoryListingHeading,
   categoryListingPath,
   isListingCategory,
+  SEARCH_TITLE,
+  searchDescription,
 } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -38,11 +40,30 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
       ...(isEmpty ? { robots: { index: false, follow: true } } : {}),
     };
   }
+  // 件数は「いま応募できる活動」の数。取得に失敗したら件数なしの文にする
+  const openCount = await getPublishedPosts().then((posts) => posts.length, () => null);
+  const description = searchDescription(openCount);
   return {
-    title: { absolute: "課外活動を探す｜中学生・高校生向けのコンテスト・イベントを検索｜BEE log" },
-    description:
-      "コンテスト、インターン、留学、イベントなど、10代向けの課外活動をカテゴリ・締切・対象学年から探せます。今応募できる活動だけを載せています。",
+    // layout の template（%s | BEE log）で BEE log が重ならないよう absolute にする
+    title: { absolute: SEARCH_TITLE },
+    description,
     alternates: { canonical: "/search" },
+    // openGraph・twitter は layout の設定を丸ごと置き換えるので、画像なども書く
+    openGraph: {
+      type: "website",
+      url: "/search",
+      siteName: "BEE log",
+      locale: "ja_JP",
+      title: SEARCH_TITLE,
+      description,
+      images: [{ url: "/ogp.png", width: 1200, height: 630, alt: "BEE log" }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: SEARCH_TITLE,
+      description,
+      images: ["/ogp.png"],
+    },
     // キーワードや複数条件の組み合わせは無数にできるので、リンクはたどらせつつ検索結果には出さない
     ...(Object.keys(params).length > 0 ? { robots: { index: false, follow: true } } : {}),
   };
