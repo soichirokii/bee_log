@@ -16,7 +16,7 @@ import SearchField from "@/app/components/SearchField";
 import { buildSearchUrl } from "@/lib/search-url";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { isFree } from "@/lib/fee";
-import { coverImageSrc } from "@/lib/cloudinary-url";
+import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 // 自動送りの間隔と、スマホ版スライドのフェード時間（--dur-base と同じ 280ms）
@@ -118,7 +118,7 @@ function MobileSlider({ posts }: { posts: Post[] }) {
       <div className="relative w-full aspect-video overflow-hidden">
         <div aria-live={auto.playing ? "off" : "polite"} className={`absolute inset-0 transition-opacity duration-base ${animating ? "opacity-0" : "opacity-100"}`}>
           <Link href={`/posts/${current.slug}`} className="absolute inset-0 block focus-visible:outline-offset-[-4px]">
-            {current.imageUrl ? <FallbackImage src={coverImageSrc(current.imageUrl, current.id)} alt={current.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" /> : <div className="w-full h-full bg-gradient-to-br from-[#FCBC2A] to-[#092040]" />}
+            {current.imageUrl ? <FallbackImage src={coverImageSrc(current.imageUrl, current.id, "wide", IMAGE_WIDTH.large)} alt={current.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" /> : <div className="w-full h-full bg-gradient-to-br from-[#FCBC2A] to-[#092040]" />}
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
             <div className="absolute top-[2vw] left-[2vw] flex gap-[1.5vw]">
               {current.isFeatured && <span className="bg-white text-[#092040] text-[2.5vw] font-bold px-[2.5vw] py-[1vw] rounded-full">おすすめ</span>}
@@ -172,7 +172,7 @@ function HeroSlider({ posts }: { posts: Post[] }) {
     <div role="region" aria-roledescription="カルーセル" aria-label="おすすめの活動" className="group relative w-full aspect-video overflow-hidden" {...auto.regionProps}>
       <div aria-live={auto.playing ? "off" : "polite"}>
         <Link href={`/posts/${current.slug}`} className="absolute inset-0 block focus-visible:outline-offset-[-4px]">
-          {current.imageUrl ? <FallbackImage src={coverImageSrc(current.imageUrl, current.id)} alt={current.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" /> : <div className="w-full h-full bg-gray-100" />}
+          {current.imageUrl ? <FallbackImage src={coverImageSrc(current.imageUrl, current.id, "wide", IMAGE_WIDTH.large)} alt={current.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" /> : <div className="w-full h-full bg-gray-100" />}
           {/* テキスト可読性のためのボトムグラデ（写真は極力そのまま、下だけ軽く暗く。紺のかぶせは廃止） */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
 

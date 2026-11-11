@@ -23,15 +23,12 @@ import { BASE_URL } from "@/constants/site";
 import { formatJstDate, formatJstDateWithWeekday } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { parseSchedule, ScheduleStep } from "@/lib/schedule";
-import { toCloudinaryUrl, coverImageSrc, CARD_TRANSFORM, DETAIL_IMAGE_FULL_TRANSFORM, WHITE_BG } from "@/lib/cloudinary-url";
+import { cloudinaryImage, cloudinaryOgpImage, coverImageSrc, isCloudinaryUrl, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { isFree } from "@/lib/fee";
 import { safeJsonLd } from "@/lib/json-ld";
 import { postTitle, toMetaDescription } from "@/lib/seo";
 
 export const revalidate = 1800;
-
-// OGP用（1200x630・f_jpgでTwitterのWebP非対応環境に対応）の変換。本文/JSON-LDは共通のCARD_TRANSFORM
-const OGP_TRANSFORM = `${WHITE_BG},c_fill,g_auto,w_1200,h_630,f_jpg,q_auto`;
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
 const ONLINE_REGION_PATTERN = /オンライン|online|virtual/i;
@@ -100,10 +97,9 @@ export async function generateMetadata(props: {
     const post = await getPostBySlug(slug);
     if (!post) return { title: "Not Found" };
     // カバー画像がCloudinary（永続URL）なら記事別OGP、それ以外は固定画像にフォールバック
-    const ogImage =
-      post.imageUrl?.includes("res.cloudinary.com")
-        ? toCloudinaryUrl(post.imageUrl, OGP_TRANSFORM)
-        : `${BASE_URL}/ogp.png`;
+    const ogImage = isCloudinaryUrl(post.imageUrl)
+      ? cloudinaryOgpImage(post.imageUrl)
+      : `${BASE_URL}/ogp.png`;
     // 検索結果には締切日や次回情報を添えた title と、概要を120字に収めた説明文を出す。
     // SNS のカードは画像が主役なので、title は活動名のままにする
     const title = postTitle(post, getDeadlineStatus(post.deadline).kind === "closed");
@@ -429,8 +425,9 @@ export default async function PostDetailPage({
           : [];
   // モバイル固定バーは「応募できる」ときだけ出す
   const showMobileApplyBar = Boolean(applyUrl) && !isClosed;
-  const imageUrl = post.imageUrl?.includes("res.cloudinary.com")
-    ? toCloudinaryUrl(post.imageUrl, CARD_TRANSFORM)
+  // 構造化データに載せる画像（16:9）
+  const imageUrl = isCloudinaryUrl(post.imageUrl)
+    ? cloudinaryImage(post.imageUrl, "wide", IMAGE_WIDTH.large)
     : `${BASE_URL}/ogp.png`;
   // カテゴリ絞り込みは検索ページで行う
   const categoryHref = `/search?category=${encodeURIComponent(post.category)}`;
@@ -577,7 +574,7 @@ export default async function PostDetailPage({
               モバイルは今まで通り 1.91:1 で切り抜く */}
           {post.imageUrl && (
             <div className="order-first min-[900px]:order-last relative w-full min-[900px]:w-[clamp(320px,42%,480px)] shrink-0 aspect-[1.91/1] md:aspect-video bg-gray-200 md:bg-[#FFFFF0] overflow-hidden">
-              <FallbackImage src={coverImageSrc(post.imageUrl, post.id, DETAIL_IMAGE_FULL_TRANSFORM)} alt={post.title} fill sizes="(max-width: 899px) 100vw, 480px" priority className="object-cover md:object-contain md:object-left-top" />
+              <FallbackImage src={coverImageSrc(post.imageUrl, post.id, "full", IMAGE_WIDTH.large)} alt={post.title} fill sizes="(max-width: 899px) 100vw, 480px" priority className="object-cover md:object-contain md:object-left-top" />
             </div>
           )}
         </div>
