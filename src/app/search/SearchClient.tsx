@@ -16,7 +16,7 @@ import { FAB_BASE_CLASS } from "../components/MobileSearchFab";
 import SearchField from "../components/SearchField";
 import { LINE_URL } from "@/lib/site-links";
 import { CATEGORY_NAMES, CATEGORY_TAG_CLASS, GRADES, FORMATS } from "@/constants/categories";
-import { isFree } from "@/lib/fee";
+import { readSearchFilters, buildSearchUrl, filterPosts, type SearchFilters } from "@/lib/search-filters";
 import { categoryListingHeading, isListingCategory } from "@/lib/seo";
 import { track, trackSearch } from "@/lib/track";
 
@@ -58,236 +58,19 @@ const PAGE_SIZE = 12;
 // 入力がこれだけ止まったら、その語で検索したとみなして記録する
 const SEARCH_IDLE_MS = 1500;
 
-type FilterState = { categories: string[]; grades: string[]; formats: string[]; freeOnly: boolean; tag: string };
-// 前回記録した絞り込みと同じかを比べるための文字列（URL からの復元やキーワード入力では記録しない）
-const filterKey = (state: FilterState) => JSON.stringify(state);
+const filterMetadata = ({ categories, grades, formats, freeOnly, tag }: SearchFilters) => ({ categories, grades, formats, freeOnly, tag });
 
-function SearchInner({ posts, keyword, setKeyword }: {
-  posts: Post[];
-  keyword: string;
-  setKeyword: (v: string) => void;
-}) {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(
-    searchParams.get("category")?.split(",").filter(Boolean) ?? []
-  );
-  const [selectedGrades, setSelectedGrades] = useState<string[]>(
-    searchParams.get("grade")?.split(",").filter(Boolean) ?? []
-  );
-  const [selectedFormats, setSelectedFormats] = useState<string[]>(
-    searchParams.get("format") ? [searchParams.get("format")!] : []
-  );
-  const [freeOnly, setFreeOnly] = useState(searchParams.get("free") === "1");
-  // タグの完全一致絞り込み（詳細ページ・人気のタグから遷移）。キーワード検索（q）とは別
-  const [selectedTag, setSelectedTag] = useState(searchParams.get("tag") ?? "");
-  const [page, setPage] = useState(Number(searchParams.get("page")) || 1);
-  const [filterOpen, setFilterOpen] = useState(false);
-  /* ⑦ ページ切替トランジション */
-  const [cardsVisible, setCardsVisible] = useState(true);
-  const skipUrlToStateRef = useRef(false);
-  const lastFilterKeyRef = useRef(filterKey({
-    categories: selectedCategories, grades: selectedGrades, formats: selectedFormats, freeOnly, tag: selectedTag,
-  }));
-  // URL（直接開いた・トップから検索した・戻る）から復元した検索語。結果の件数が出てから1回記録する
-  const pendingRestoredSearchRef = useRef<string | null>(null);
-  const composingRef = useRef(false);
-  const searchTimerRef = useRef<number | undefined>(undefined);
-  const latestSearchRef = useRef({ keyword, resultCount: 0 });
-  const goToPage = useCallback((p: number) => {
-    setCardsVisible(false);
-    // 一覧を一度消してから次のページを出す。消える時間は --dur-fast。動きを減らす設定では待たない
-    if (prefersReducedMotion()) {
-      setPage(p);
-      return;
-    }
-    setTimeout(() => { setPage(p); setCardsVisible(true); }, readDurationToken("--dur-fast"));
-  }, []);
-  /* ⑨ Pull-to-refresh */
-  const pullStartY = useRef(0);
-  const pullDistRef = useRef(0);
-  const [pullDist, setPullDist] = useState(0);
-  const reducedMotion = usePrefersReducedMotion();
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
-  // 現在のフィルター状態から検索クエリ（q〜free）を組み立てる。URL同期・検索実行で共通利用。
-  const buildBaseParams = () => {
-    const params = new URLSearchParams();
-    if (keyword.trim()) params.set("q", keyword.trim());
-    if (selectedCategories.length) params.set("category", selectedCategories.join(","));
-    if (selectedGrades.length) params.set("grade", selectedGrades.join(","));
-    if (selectedFormats.length) params.set("format", selectedFormats[0]);
-    if (freeOnly) params.set("free", "1");
-    if (selectedTag) params.set("tag", selectedTag);
-    return params;
-  };
-
-  // URL → 状態（シェアURLや戻るボタンで状態を復元）
-  useEffect(() => {
-    if (skipUrlToStateRef.current) {
-      skipUrlToStateRef.current = false;
-      return;
-    }
-    const restoredKeyword = searchParams.get("q") ?? "";
-    const restoredCategories = searchParams.get("category")?.split(",").filter(Boolean) ?? [];
-    const restoredGrades = searchParams.get("grade")?.split(",").filter(Boolean) ?? [];
-    const restoredFormats = searchParams.get("format") ? [searchParams.get("format")!] : [];
-    const restoredFreeOnly = searchParams.get("free") === "1";
-    const restoredTag = searchParams.get("tag") ?? "";
-    lastFilterKeyRef.current = filterKey({
-      categories: restoredCategories, grades: restoredGrades, formats: restoredFormats, freeOnly: restoredFreeOnly, tag: restoredTag,
-    });
-    pendingRestoredSearchRef.current = restoredKeyword.trim() || null;
-    setKeyword(restoredKeyword);
-    setSelectedCategories(restoredCategories);
-    setSelectedGrades(restoredGrades);
-    setSelectedFormats(restoredFormats);
-    setFreeOnly(restoredFreeOnly);
-    setSelectedTag(restoredTag);
-    setPage(Number(searchParams.get("page")) || 1);
-    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
-  }, [searchParams]);
-
-  // 状態 → URL（フィルター変更時にURLを更新。keyword入力中はURLを書き換えない＝depsに含めない）
-  useEffect(() => {
-    const params = buildBaseParams();
-    if (page > 1) params.set("page", String(page));
-    skipUrlToStateRef.current = true;
-    router.replace(`/search?${params.toString()}`, { scroll: false });
-  }, [selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag, page]);
-
-  // 絞り込み条件をユーザーが変えたときだけ記録する（キーワードは search で別に記録）
-  useEffect(() => {
-    const state = { categories: selectedCategories, grades: selectedGrades, formats: selectedFormats, freeOnly, tag: selectedTag };
-    const key = filterKey(state);
-    if (key === lastFilterKeyRef.current) return;
-    lastFilterKeyRef.current = key;
-    void track("filter_apply", { metadata: { ...state, source: "search_ui" } });
-  }, [selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag]);
-
-  /* ⑨ Pull-to-refresh イベント */
-  useEffect(() => {
-    const THRESHOLD = 70;
-    const onStart = (e: TouchEvent) => {
-      if (window.scrollY === 0) pullStartY.current = e.touches[0].clientY;
-    };
-    const onMove = (e: TouchEvent) => {
-      if (!pullStartY.current) return;
-      const d = e.touches[0].clientY - pullStartY.current;
-      if (d > 0 && window.scrollY === 0) {
-        pullDistRef.current = Math.min(d * 0.4, THRESHOLD + 20);
-        setPullDist(pullDistRef.current);
-      }
-    };
-    const onEnd = () => {
-      if (pullDistRef.current >= THRESHOLD) {
-        setIsRefreshing(true);
-        router.refresh();
-        setTimeout(() => {
-          setIsRefreshing(false);
-          setPullDist(0);
-          pullDistRef.current = 0;
-          pullStartY.current = 0;
-        }, 1200);
-      } else {
-        setPullDist(0);
-        pullDistRef.current = 0;
-        pullStartY.current = 0;
-      }
-    };
-    window.addEventListener("touchstart", onStart, { passive: true });
-    window.addEventListener("touchmove", onMove, { passive: true });
-    window.addEventListener("touchend", onEnd);
-    return () => {
-      window.removeEventListener("touchstart", onStart);
-      window.removeEventListener("touchmove", onMove);
-      window.removeEventListener("touchend", onEnd);
-    };
-  }, [router]);
-
+type FilterPanelProps = {
+  selectedCategories: string[]; selectedGrades: string[]; selectedFormats: string[]; freeOnly: boolean;
+  setSelectedCategories: (value: string[]) => void; setSelectedGrades: (value: string[]) => void;
+  setSelectedFormats: (value: string[]) => void; setFreeOnly: (value: boolean) => void; setPage: (value: number) => void;
+};
+function FilterPanel({ selectedCategories, selectedGrades, selectedFormats, freeOnly, setSelectedCategories, setSelectedGrades, setSelectedFormats, setFreeOnly, setPage }: FilterPanelProps) {
   const toggleItem = (list: string[], setList: (v: string[]) => void, item: string) => {
-    setList(list.includes(item) ? list.filter((i) => i !== item) : [...list, item]);
+    setList(list.includes(item) ? list.filter((value) => value !== item) : [...list, item]);
     setPage(1);
   };
-
-  const handleSearch = useCallback(() => {
-    window.clearTimeout(searchTimerRef.current);
-    trackSearch(latestSearchRef.current.keyword, latestSearchRef.current.resultCount);
-    router.push(`/search?${buildBaseParams().toString()}`);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keyword, selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag, router]);
-
-  const activeFilterCount = selectedCategories.length + selectedGrades.length + selectedFormats.length + (freeOnly ? 1 : 0);
-  // カテゴリ1つだけで絞っているときは、そのカテゴリの一覧として見出しを出す（page.tsx の metadata と同じ条件）
-  const listingCategory =
-    selectedCategories.length === 1 && activeFilterCount === 1 && !keyword.trim() && !selectedTag && isListingCategory(selectedCategories[0])
-      ? selectedCategories[0]
-      : null;
-
-  const filtered = useMemo(() => {
-    let result = posts;
-    if (keyword.trim()) {
-      const kw = keyword.trim().toLowerCase();
-      result = result.filter((p) =>
-        p.title.toLowerCase().includes(kw) || p.summary.toLowerCase().includes(kw) ||
-        p.organizer.toLowerCase().includes(kw) || p.tags.some((t) => t.toLowerCase().includes(kw))
-      );
-    }
-    if (selectedCategories.length > 0) result = result.filter((p) => selectedCategories.includes(p.category));
-    if (selectedGrades.length > 0) result = result.filter((p) => selectedGrades.every((g) => p.targetGrade.includes(g)));
-    if (selectedFormats.length > 0) result = result.filter((p) => selectedFormats.includes(p.format));
-    if (freeOnly) result = result.filter((p) => isFree(p.fee));
-    if (selectedTag) result = result.filter((p) => p.tags.includes(selectedTag));
-    // 常に締切が近い順で表示（締切なしは末尾）
-    result = [...result].sort((a, b) => {
-      if (!a.deadline) return 1;
-      if (!b.deadline) return -1;
-      return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
-    });
-    return result;
-  }, [posts, keyword, selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag]);
-
-  // 検索語の記録：Enter・検索ボタン（handleSearch）、入力が止まったとき、URL から開いたとき。
-  // 日本語入力の変換中は記録しない（変換が確定してから止まったら記録）
-  useEffect(() => {
-    latestSearchRef.current = { keyword, resultCount: filtered.length };
-  }, [keyword, filtered.length]);
-
-  const scheduleSearchTracking = useCallback(() => {
-    window.clearTimeout(searchTimerRef.current);
-    if (composingRef.current) return;
-    searchTimerRef.current = window.setTimeout(() => {
-      if (composingRef.current) return;
-      trackSearch(latestSearchRef.current.keyword, latestSearchRef.current.resultCount);
-    }, SEARCH_IDLE_MS);
-  }, []);
-
-  useEffect(() => {
-    if (pendingRestoredSearchRef.current !== null && keyword.trim() === pendingRestoredSearchRef.current) {
-      pendingRestoredSearchRef.current = null;
-      window.clearTimeout(searchTimerRef.current);
-      trackSearch(keyword, filtered.length);
-      return;
-    }
-    if (!keyword.trim()) {
-      window.clearTimeout(searchTimerRef.current);
-      return;
-    }
-    scheduleSearchTracking();
-  }, [keyword, filtered.length, scheduleSearchTracking]);
-
-  useEffect(() => () => window.clearTimeout(searchTimerRef.current), []);
-
-  const handleComposingChange = useCallback((composing: boolean) => {
-    composingRef.current = composing;
-    if (composing) window.clearTimeout(searchTimerRef.current);
-    else scheduleSearchTracking();
-  }, [scheduleSearchTracking]);
-
-  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
-  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-  const FilterPanel = () => (
+  return (
     <div className="bg-[#FFFFF0] p-5">
       <h2 className="font-bold text-[#092040] text-lg mb-4">絞り込み検索</h2>
       <div className="mb-5">
@@ -331,6 +114,180 @@ function SearchInner({ posts, keyword, setKeyword }: {
       </div>
     </div>
   );
+
+}
+
+function SearchInner({ posts, keyword, setKeyword }: {
+  posts: Post[];
+  keyword: string;
+  setKeyword: (v: string) => void;
+}) {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const filters = useMemo(() => readSearchFilters(searchParams), [searchParams]);
+  const { categories: selectedCategories, grades: selectedGrades, formats: selectedFormats,
+    freeOnly, tag: selectedTag, page } = filters;
+  const pendingRestoredSearchRef = useRef<string | null>(null);
+  const composingRef = useRef(false);
+  const searchTimerRef = useRef<number | undefined>(undefined);
+  const latestSearchRef = useRef({ keyword, resultCount: 0 });
+  const urlUpdateQueuedRef = useRef(false);
+  const pendingFiltersRef = useRef(filters);
+  pendingFiltersRef.current = { ...filters, keyword };
+  const updateFilters = (patch: Partial<SearchFilters>) => {
+    const next = { ...pendingFiltersRef.current, page: 1, ...patch };
+    pendingFiltersRef.current = next;
+    if (!urlUpdateQueuedRef.current) {
+      urlUpdateQueuedRef.current = true;
+      queueMicrotask(() => {
+        urlUpdateQueuedRef.current = false;
+        const state = filterMetadata(pendingFiltersRef.current);
+        if (JSON.stringify(state) !== JSON.stringify(filterMetadata(filters))) {
+          void track("filter_apply", { metadata: { ...state, source: "search_ui" } });
+        }
+        router.replace(buildSearchUrl(pendingFiltersRef.current), { scroll: false });
+      });
+    }
+  };
+  const setSelectedCategories = (categories: string[]) => updateFilters({ categories });
+  const setSelectedGrades = (grades: string[]) => updateFilters({ grades });
+  const setSelectedFormats = (formats: string[]) => updateFilters({ formats });
+  const setFreeOnly = (freeOnly: boolean) => updateFilters({ freeOnly });
+  const setSelectedTag = (tag: string) => updateFilters({ tag });
+  const setPage = (page: number) => updateFilters({ page });
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [cardsVisible, setCardsVisible] = useState(true);
+  const pageTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(pageTimerRef.current), []);
+  const goToPage = (page: number) => {
+    clearTimeout(pageTimerRef.current);
+    if (prefersReducedMotion()) {
+      setPage(page);
+      setCardsVisible(true);
+      return;
+    }
+    setCardsVisible(false);
+    pageTimerRef.current = setTimeout(() => {
+      setPage(page);
+      setCardsVisible(true);
+    }, readDurationToken("--dur-fast"));
+  };
+  const pullStartY = useRef(0);
+  const pullDistRef = useRef(0);
+  const [pullDist, setPullDist] = useState(0);
+  const reducedMotion = usePrefersReducedMotion();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  // 共有URL・戻る操作を含め、確定した条件はURLだけから読む。
+  useEffect(() => {
+    pendingRestoredSearchRef.current = filters.keyword.trim() || null;
+    setKeyword(filters.keyword);
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }, [filters, setKeyword]);
+
+  /* ⑨ Pull-to-refresh イベント */
+  useEffect(() => {
+    const THRESHOLD = 70;
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    const onStart = (e: TouchEvent) => {
+      if (window.scrollY === 0) pullStartY.current = e.touches[0].clientY;
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!pullStartY.current) return;
+      const d = e.touches[0].clientY - pullStartY.current;
+      if (d > 0 && window.scrollY === 0) {
+        pullDistRef.current = Math.min(d * 0.4, THRESHOLD + 20);
+        setPullDist(pullDistRef.current);
+      }
+    };
+    const onEnd = () => {
+      if (pullDistRef.current >= THRESHOLD) {
+        setIsRefreshing(true);
+        router.refresh();
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => {
+          setIsRefreshing(false);
+          setPullDist(0);
+          pullDistRef.current = 0;
+          pullStartY.current = 0;
+        }, 1200);
+      } else {
+        setPullDist(0);
+        pullDistRef.current = 0;
+        pullStartY.current = 0;
+      }
+    };
+    window.addEventListener("touchstart", onStart, { passive: true });
+    window.addEventListener("touchmove", onMove, { passive: true });
+    window.addEventListener("touchend", onEnd);
+    return () => {
+      clearTimeout(refreshTimer);
+      window.removeEventListener("touchstart", onStart);
+      window.removeEventListener("touchmove", onMove);
+      window.removeEventListener("touchend", onEnd);
+    };
+  }, [router]);
+
+  const toggleItem = (list: string[], setList: (v: string[]) => void, item: string) => {
+    setList(list.includes(item) ? list.filter((i) => i !== item) : [...list, item]);
+    setPage(1);
+  };
+
+  const handleSearch = useCallback(() => {
+    window.clearTimeout(searchTimerRef.current);
+    trackSearch(latestSearchRef.current.keyword, latestSearchRef.current.resultCount);
+    router.push(buildSearchUrl({ ...filters, keyword, page: 1 }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keyword, filters, router]);
+
+  const activeFilterCount = selectedCategories.length + selectedGrades.length + selectedFormats.length + (freeOnly ? 1 : 0);
+  // カテゴリ1つだけで絞っているときは、そのカテゴリの一覧として見出しを出す（page.tsx の metadata と同じ条件）
+  const listingCategory =
+    selectedCategories.length === 1 && activeFilterCount === 1 && !keyword.trim() && !selectedTag && isListingCategory(selectedCategories[0])
+      ? selectedCategories[0]
+      : null;
+
+  const filtered = useMemo(() => filterPosts(posts, { ...filters, keyword }), [posts, filters, keyword]);
+
+  // 検索語の記録：Enter・検索ボタン（handleSearch）、入力が止まったとき、URL から開いたとき。
+  // 日本語入力の変換中は記録しない（変換が確定してから止まったら記録）
+  useEffect(() => {
+    latestSearchRef.current = { keyword, resultCount: filtered.length };
+  }, [keyword, filtered.length]);
+
+  const scheduleSearchTracking = useCallback(() => {
+    window.clearTimeout(searchTimerRef.current);
+    if (composingRef.current) return;
+    searchTimerRef.current = window.setTimeout(() => {
+      if (composingRef.current) return;
+      trackSearch(latestSearchRef.current.keyword, latestSearchRef.current.resultCount);
+    }, SEARCH_IDLE_MS);
+  }, []);
+
+  useEffect(() => {
+    if (pendingRestoredSearchRef.current !== null && keyword.trim() === pendingRestoredSearchRef.current) {
+      pendingRestoredSearchRef.current = null;
+      window.clearTimeout(searchTimerRef.current);
+      trackSearch(keyword, filtered.length);
+      return;
+    }
+    if (!keyword.trim()) {
+      window.clearTimeout(searchTimerRef.current);
+      return;
+    }
+    scheduleSearchTracking();
+  }, [keyword, filtered.length, scheduleSearchTracking]);
+
+  useEffect(() => () => window.clearTimeout(searchTimerRef.current), []);
+
+  const handleComposingChange = useCallback((composing: boolean) => {
+    composingRef.current = composing;
+    if (composing) window.clearTimeout(searchTimerRef.current);
+    else scheduleSearchTracking();
+  }, [scheduleSearchTracking]);
+
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
 
   return (
     <div className="bg-[#FFFFF0] flex flex-col min-h-screen">
@@ -390,7 +347,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
                 <span className="font-black text-[#092040] text-lg">絞り込み</span>
                 <CloseButton onClick={() => setFilterOpen(false)} label="フィルターを閉じる" />
               </div>
-              <FilterPanel />
+              <FilterPanel {...{ selectedCategories, selectedGrades, selectedFormats, freeOnly, setSelectedCategories, setSelectedGrades, setSelectedFormats, setFreeOnly, setPage }} />
               <button onClick={() => setFilterOpen(false)} className={`${NAVY_ACTION_BUTTON_CLASS} w-full mt-4`}>{filtered.length}件を表示</button>
             </div>
           </div>
@@ -400,7 +357,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
       <div className="flex flex-1 min-w-0 gap-6 px-[5vw] md:px-0 py-[4vw] md:py-0">
         <aside className="w-64 shrink-0 hidden md:block">
           <div className="sticky top-[calc(var(--navbar-h,73px)+16px)] p-5">
-            <FilterPanel />
+            <FilterPanel {...{ selectedCategories, selectedGrades, selectedFormats, freeOnly, setSelectedCategories, setSelectedGrades, setSelectedFormats, setFreeOnly, setPage }} />
           </div>
         </aside>
         <main className="flex-1 min-w-0 md:px-6 md:py-6">
@@ -410,7 +367,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
           <SearchField
             className="hidden md:flex mb-4"
             value={keyword}
-            onChange={(v) => { setKeyword(v); setPage(1); }}
+            onChange={(value) => { setKeyword(value); if (page !== 1) setPage(1); }}
             onComposingChange={handleComposingChange}
             onSubmit={handleSearch}
           />
@@ -420,7 +377,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
             id="search-box"
             className="md:hidden mb-[3vw]"
             value={keyword}
-            onChange={(v) => { setKeyword(v); setPage(1); }}
+            onChange={(value) => { setKeyword(value); if (page !== 1) setPage(1); }}
             onComposingChange={handleComposingChange}
             onSubmit={handleSearch}
           />
@@ -484,7 +441,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
                 <p className="text-sm text-gray-500">条件を変えて探してみよう</p>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <button
-                    onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setKeyword(""); setPage(1); }}
+                    onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setKeyword(""); updateFilters({ keyword: "", page: 1 }); }}
                     className={NAVY_ACTION_BUTTON_CLASS}
                   >
                     絞り込みをリセット
@@ -506,7 +463,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
                     {CATEGORY_NAMES.map((cat) => (
                       <button
                         key={cat}
-                        onClick={() => { setSelectedCategories([cat]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setKeyword(""); setPage(1); }}
+                        onClick={() => { setSelectedCategories([cat]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setKeyword(""); updateFilters({ keyword: "", page: 1 }); }}
                         className={`${CATEGORY_TAG_CLASS} transition-colors hover:bg-[#FCBC2A]`}
                       >
                         {cat}

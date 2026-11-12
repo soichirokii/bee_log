@@ -6,7 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { NAV_LINKS } from "@/lib/site-links";
-import { buildSearchUrl } from "@/lib/search-url";
+import { buildSearchUrl } from "@/lib/search-filters";
 import SearchIcon from "./SearchIcon";
 
 const MOBILE_MENU_ID = "mobile-menu";

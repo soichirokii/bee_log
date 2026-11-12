@@ -13,7 +13,7 @@ import ArrowCapsule from "@/app/components/ArrowCapsule";
 import GlassButton from "@/app/components/GlassButton";
 import TagChip from "@/app/components/TagChip";
 import SearchField from "@/app/components/SearchField";
-import { buildSearchUrl } from "@/lib/search-url";
+import { buildSearchUrl } from "@/lib/search-filters";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { isFree } from "@/lib/fee";
 import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";

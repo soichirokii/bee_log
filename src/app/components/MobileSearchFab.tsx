@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import CloseButton from "@/app/components/CloseButton";
 import { usePathname, useRouter } from "next/navigation";
-import { buildSearchUrl } from "@/lib/search-url";
+import { buildSearchUrl } from "@/lib/search-filters";
 import SearchIcon from "./SearchIcon";
 
 // 丸い FAB の見た目（検索 FAB・探すページの絞り込み FAB で共通）。位置は使う側で付ける。
