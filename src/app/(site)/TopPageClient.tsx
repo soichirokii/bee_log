@@ -256,9 +256,13 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
     const update = () => {
       setCanLeft(el.scrollLeft > 1);
       setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
-      const first = el.firstElementChild as HTMLElement | null;
-      // カード画像は aspect-video（16:9）なので、その縦中央に矢印（44px）を合わせる
-      if (first) setArrowTop(first.offsetTop + (first.offsetWidth * 9) / 32 - 22);
+      // 矢印（44px）をカード画像の縦中央に合わせる。画像の位置と高さを実測する（カードの線や余白が変わってもずれない）
+      const image = el.querySelector<HTMLElement>("[data-card-image]");
+      const wrap = el.parentElement;
+      if (image && wrap) {
+        const imageRect = image.getBoundingClientRect();
+        setArrowTop(imageRect.top - wrap.getBoundingClientRect().top + imageRect.height / 2 - 22);
+      }
     };
     update();
     el.addEventListener("scroll", update, { passive: true });
@@ -281,7 +285,9 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative">
-      <ul ref={ref} className="flex gap-4 overflow-x-auto pt-1 pb-4 px-1 -mx-1 scrollbar-hide">
+      {/* 横スクロールの箱は上下もはみ出しを切るので、カードの影（上16px・左右24px・下32px）とフォーカス枠の分だけ
+          内側に余白を取り、同じだけ外側へ負の余白で広げる。上は見出しとのすき間（16px）に収めて、見出しのリンクに重ねない */}
+      <ul ref={ref} className="flex gap-4 overflow-x-auto pt-4 -mt-3 pb-8 -mb-4 px-6 -mx-6 scrollbar-hide">
         {children}
       </ul>
       {canLeft && (

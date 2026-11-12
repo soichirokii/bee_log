@@ -122,36 +122,6 @@
   }
 }
 
-/* 活動カード：右上を起点にした円形リビール＋VIEW MORE。
-   clip-pathの初期値・hover値は「必ず」CSSクラスで定義する。
-   初期値をインラインstyleにするとhover側クラスを上書きできず動かなくなるため。 */
-.card-reveal {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(9, 32, 64, 0.42);
-  clip-path: circle(0% at 100% 0%);
-  transition: clip-path 0.45s ease;
-}
-/* hoverはマウス環境だけ（スマホでタップ後に円が残らないように）。キーボードはfocus-visibleで同じ見た目にする */
-@media (hover: hover) {
-  .activity-card:hover .card-reveal {
-    clip-path: circle(150% at 100% 0%);
-  }
-}
-.activity-card:focus-visible .card-reveal {
-  clip-path: circle(150% at 100% 0%);
-}
-
-/* 動きを減らす設定では円を広げず、すぐに切り替える（0 にすると transitionend が来ないので 1ms） */
-@media (prefers-reduced-motion: reduce) {
-  .card-reveal {
-    transition-duration: 1ms;
-  }
-}
-
 /* ── 矢印カプセル（ArrowCapsule.tsx）────────────────────────
    入れ替わりの動きは ArrowCapsuleMotion.tsx が付ける。ここは形・色・押したときの縮みだけ。
    overflow: hidden で矢印を切り抜くので、フォーカス枠はカプセルではなく親の a / button に出る */

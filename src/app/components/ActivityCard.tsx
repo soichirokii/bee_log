@@ -5,16 +5,31 @@ import FallbackImage from "@/components/FallbackImage";
 import { Post } from "@/types/notion";
 import { CATEGORY_TAG_CLASS, SEASON_TAGS } from "@/constants/categories";
 import { getDeadlineStatus } from "@/lib/deadline";
-import { formatJstDate } from "@/lib/date";
+import { formatJstDateWithWeekday } from "@/lib/date";
 import DeadlineBadge from "./DeadlineBadge";
 import { isFree } from "@/lib/fee";
 import { coverImageSrc } from "@/lib/cloudinary-url";
 import { track } from "@/lib/track";
 
-// 全ページ共通の活動カード。
-// 【影が切れないための構造】
-//   - 外側ラッパー(Link)には overflow-hidden を付けない。box-shadow と浮き上がりtransformはここに効かせる。
-//   - overflow-hidden は画像を包む内側のdivのみ。角丸も上2つ(12px 12px 0 0)だけそこで付ける。
+// ラベル（対象学年・形式・無料・季節）。色で目立たせず、線と補助の文字色だけで並べる
+const LABEL_CLASS = "border border-line rounded-full px-2 py-0.5 text-xs text-navy-sub whitespace-nowrap";
+
+/** カードに並べるラベル。対象学年は1つにまとめる */
+export function activityLabels(post: Post): string[] {
+  const season = post.tags.find((tag) => SEASON_TAGS.includes(tag));
+  return [
+    post.targetGrade.join("・"),
+    post.format,
+    isFree(post.fee) ? "無料" : "",
+    season ?? "",
+  ].filter((label) => label !== "");
+}
+
+// 活動カード A型（16:9の画像が上、情報が下）。トップの各列、詳細ページの「関連する活動」などで使う。
+//   - 面は白、線は紺8%、角丸16px。hover と キーボードのフォーカスで線が濃くなり、画像が少し寄る。影は hover だけ
+//     （フォーカスは全体共通のフォーカス枠が影の位置に出るため、重ねない）。
+//   - 並べたときに位置がそろうよう、タイトルは2行分、主催者は1行分の高さを常に取り、締切は下端に固定する。
+//     親（li など）の高さいっぱいに伸びるので、行の中でいちばん高いカードに合う。
 export default function ActivityCard({
   post,
   imagePriority = false,
@@ -23,72 +38,58 @@ export default function ActivityCard({
   imagePriority?: boolean;
 }) {
   const status = getDeadlineStatus(post.deadline);
-  const seasonTag = post.tags.find((t) => SEASON_TAGS.includes(t));
-  const free = isFree(post.fee);
+  const labels = activityLabels(post);
 
   return (
     <Link
       href={`/posts/${post.slug}`}
-      className="activity-card group relative block bg-[#FFFFF0]"
+      className="group flex h-full flex-col overflow-hidden rounded-card border border-line bg-white transition-[border-color,box-shadow] duration-slow ease-enter hover:border-line-strong hover:shadow-card focus-visible:border-line-strong"
       onClick={() => track("card_click", {
         activity_id: post.id,
         slug: post.slug,
         metadata: { category: post.category, tags: post.tags },
       })}
     >
-      {/* 画像コンテナ：overflow-hidden はここだけ（角丸なし・常に直角） */}
-      <div className="relative w-full aspect-video overflow-hidden bg-[#FFFFF0]">
-        {post.imageUrl ? (
+      {/* 画像。拡大は外枠にかける（FallbackImage が画像自体に opacity の transition を持つため） */}
+      <div data-card-image className="relative w-full aspect-video shrink-0 overflow-hidden bg-[#FFFFF0]">
+        <div className="absolute inset-0 transition-transform duration-slow ease-enter group-hover:scale-[1.04] group-focus-visible:scale-[1.04]">
           <FallbackImage
-            src={coverImageSrc(post.imageUrl, post.id)}
-            alt={post.title}
+            src={post.imageUrl ? coverImageSrc(post.imageUrl, post.id) : "/noimage.svg"}
+            alt={post.imageUrl ? post.title : ""}
             fill
             sizes="(max-width: 768px) 100vw, 33vw"
             priority={imagePriority}
             className="object-cover"
           />
-        ) : (
-          <FallbackImage
-            src="/noimage.svg"
-            alt="No Image"
-            fill
-            sizes="(max-width: 768px) 100vw, 33vw"
-            priority={imagePriority}
-            className="object-cover"
-          />
-        )}
-
-        {/* 右上起点の円形リビール＋VIEW MORE。clip-pathは .card-reveal / .activity-card:hover で定義 */}
-        <div className="card-reveal z-10" aria-hidden="true">
-          <span className="text-[#FFFFF0] text-[13px] font-semibold tracking-[0.2em]">VIEW MORE</span>
-        </div>
-
-        {/* 左上バッジ */}
-        <div className="absolute top-2 left-2 z-20 flex gap-1 flex-wrap max-w-[70%] transition-opacity duration-150 motion-reduce:transition-none [@media(hover:hover)]:group-hover:opacity-0 group-focus-visible:opacity-0">
-          {post.isFeatured && <span className="bg-white text-[#092040] text-xs font-bold px-2 py-1 rounded-full border border-gray-200">おすすめ</span>}
-          {seasonTag && <span className="bg-[#F59E0B] text-[#092040] text-xs font-bold px-2 py-1 rounded-full">{seasonTag}</span>}
-        </div>
-
-        {/* 右上バッジ */}
-        <div className="absolute top-2 right-2 z-20 flex flex-col gap-1 items-end transition-opacity duration-150 motion-reduce:transition-none [@media(hover:hover)]:group-hover:opacity-0 group-focus-visible:opacity-0">
-          {free && <span className="bg-[#4ADE80] text-[#092040] text-xs font-bold px-2 py-1 rounded-full">無料</span>}
-          {/* 締切済みのバッジは地が薄く写真の上では読めないので、ここには出さない（下の日付で伝える） */}
-          {status.kind !== "closed" && <DeadlineBadge status={status} />}
         </div>
       </div>
 
-      {/* 本文 */}
-      <div className="p-4 bg-[#FFFFF0]">
-        <div className="flex items-center gap-2 text-xs mb-2 flex-wrap">
-          {post.category && <span className={CATEGORY_TAG_CLASS}>{post.category}</span>}
-          {post.organizer && <span className="text-gray-500">{post.organizer}</span>}
-        </div>
-        <h3 className="text-[#092040] text-xl font-bold line-clamp-2">{post.title}</h3>
-        {post.deadline && (
-          <p className="text-xs mt-1.5 font-bold text-navy-sub">
-            {status.kind === "closed" ? "締切済み" : `${formatJstDate(post.deadline)} 締切`}
-          </p>
+      <div className="flex flex-1 flex-col p-4">
+        {post.category && (
+          <div className="mb-2 flex">
+            <span className={CATEGORY_TAG_CLASS}>{post.category}</span>
+          </div>
         )}
+        <h3 className="text-navy text-lg font-bold leading-snug line-clamp-2 min-h-[2lh]">{post.title}</h3>
+        <p className="mt-1 text-sm text-navy-sub line-clamp-1 min-h-[1lh]">{post.organizer}</p>
+        {labels.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-1.5">
+            {labels.map((label) => (
+              <li key={label} className={LABEL_CLASS}>{label}</li>
+            ))}
+          </ul>
+        )}
+        {/* 締切。8日以上先は日付だけ、7日前からバッジが付く（DeadlineBadge） */}
+        <div className="mt-auto pt-4">
+          {/* min-h はバッジの高さ。バッジのあるなしでカードの高さが変わらないようにする */}
+          <div className="flex min-h-[calc(theme(spacing.6)+theme(spacing.3)+1px)] items-center justify-between gap-2 border-t border-line pt-3">
+            <p className={`text-sm font-bold ${status.kind === "closed" ? "text-navy-sub" : "text-navy"}`}>
+              <span className="mr-2 text-xs font-normal text-navy-sub">締切</span>
+              {post.deadline ? formatJstDateWithWeekday(post.deadline) : "随時募集"}
+            </p>
+            <DeadlineBadge status={status} />
+          </div>
+        </div>
       </div>
     </Link>
   );
