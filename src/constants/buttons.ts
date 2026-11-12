@@ -32,5 +32,5 @@ export const SIDEBAR_APPLY_BUTTON_ID = "apply-button-sidebar";
 // 狭い場所（ポップアップ・スマホ）でもはみ出さないよう、左右の余白を詰め、長い文言は折り返す
 export const LINE_BUTTON_CLASS = `flex w-full ${BUTTON_SHAPE} justify-center gap-2 px-4 py-3 text-center break-keep bg-[#06C755] text-white`;
 
-// 締切済みの無効表示。応募ボタンと同じピル形でグレー
-export const APPLY_BUTTON_DISABLED_CLASS = `flex w-full ${BUTTON_SHAPE} ${WITHOUT_ARROW} bg-gray-200 text-gray-500 cursor-not-allowed`;
+// 締切済みの無効表示。応募ボタンと同じピル形で紺8%の地と紺70%の文字
+export const APPLY_BUTTON_DISABLED_CLASS = `flex w-full ${BUTTON_SHAPE} ${WITHOUT_ARROW} bg-line text-navy-sub cursor-not-allowed`;

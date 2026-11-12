@@ -38,7 +38,7 @@ export default async function PostNotFound() {
         <div className="max-w-xl">
           <p className="text-[#092040]/40 font-bold text-sm mb-1">404</p>
           <h1 className="text-[#092040] text-2xl md:text-3xl font-black mb-3">この活動は見つかりませんでした</h1>
-          <p className="text-gray-600 leading-relaxed mb-6">
+          <p className="text-navy-sub leading-relaxed mb-6">
             募集が終わって掲載を終了したか、URL が変わった可能性があります。募集中の活動から探してみてください。
           </p>
           <Link href="/search" className={NAVY_BUTTON_CLASS}>

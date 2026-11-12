@@ -359,7 +359,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
             <div className="bg-[#FFFFF0] rounded-2xl p-10 text-center">
               <div className="flex flex-col items-center gap-4">
                 <p className="font-bold text-[#092040]">その活動、まだ載ってないかも🐝</p>
-                <p className="text-sm text-gray-500">条件を変えて探してみよう</p>
+                <p className="text-sm text-navy-sub">条件を変えて探してみよう</p>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <button
                     onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setKeyword(""); updateFilters({ keyword: "", page: 1 }); }}
@@ -379,7 +379,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
                   </a>
                 </div>
                 <div className="mt-2 w-full">
-                  <p className="text-xs text-gray-500 mb-3">他のカテゴリも見てみよう</p>
+                  <p className="text-xs text-navy-sub mb-3">他のカテゴリも見てみよう</p>
                   <div className="flex flex-wrap justify-center gap-2">
                     {CATEGORY_NAMES.map((cat) => (
                       <button

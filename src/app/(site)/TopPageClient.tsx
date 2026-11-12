@@ -360,13 +360,13 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
 
       {/* PC */}
       <div className="hidden md:block">
-        <div className="bg-[#FFFFF0] px-16 pb-10 border-b border-gray-100">
+        <div className="bg-[#FFFFF0] px-16 pb-10 border-b border-line">
           <div className="max-w-3xl mx-auto">
             <HeroSlider posts={posts} />
           </div>
         </div>
 
-        <div className="px-16 py-8 bg-[#FFFFF0] border-b border-gray-100">
+        <div className="px-16 py-8 bg-[#FFFFF0] border-b border-line">
           <div className="max-w-3xl mx-auto">
             <SegmentedSearch keyword={keyword} onKeywordChange={setKeyword} />
             <div className="flex items-center justify-center gap-3 flex-wrap">

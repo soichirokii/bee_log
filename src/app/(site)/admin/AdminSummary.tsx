@@ -28,7 +28,7 @@ export function SectionHeading({
         <span className="tabular-nums text-[#092040]/50">{step}</span>
         {title}
       </h2>
-      <p className="mt-1 text-sm text-gray-600">{description}</p>
+      <p className="mt-1 text-sm text-navy-sub">{description}</p>
     </div>
   );
 }
@@ -41,14 +41,14 @@ function Delta({ diff, format, unit }: { diff: number; format: (value: number) =
   const sign = flat ? "±" : up ? "+" : "−";
   const spoken = flat ? "前の7日と同じ" : `前の7日より${format(Math.abs(diff))}${unit}${up ? "増加" : "減少"}`;
   return (
-    <p className={`mt-1 text-sm font-bold tabular-nums ${!flat && up ? "text-[#092040]" : "text-gray-500"}`}>
+    <p className={`mt-1 text-sm font-bold tabular-nums ${!flat && up ? "text-[#092040]" : "text-navy-sub"}`}>
       <span aria-hidden="true">
         {arrow} {sign}
         {format(flat ? 0 : Math.abs(diff))}
         {unit}
       </span>
       <span className="sr-only">{spoken}</span>
-      <span className="ml-1 text-xs font-normal text-gray-500" aria-hidden="true">
+      <span className="ml-1 text-xs font-normal text-navy-sub" aria-hidden="true">
         前の7日比
       </span>
     </p>
@@ -68,7 +68,7 @@ function StatCard({
 }) {
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4 sm:p-5">
-      <p className="flex items-center gap-2 text-sm font-bold text-gray-600">
+      <p className="flex items-center gap-2 text-sm font-bold text-navy-sub">
         {swatch && <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: swatch }} aria-hidden="true" />}
         {label}
       </p>
@@ -101,7 +101,7 @@ export function WeekOverview({ summary }: { summary: WeekSummary | null }) {
 
 function EmptyPanel() {
   return (
-    <p className="rounded-lg border border-gray-200 bg-white py-8 text-center text-sm text-gray-500">{EMPTY_MESSAGE}</p>
+    <p className="rounded-lg border border-gray-200 bg-white py-8 text-center text-sm text-navy-sub">{EMPTY_MESSAGE}</p>
   );
 }
 
@@ -141,14 +141,14 @@ function AttentionList({
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4 sm:p-5">
       <h3 className="font-bold text-[#092040]">{title}</h3>
-      <p className="mt-0.5 text-xs text-gray-500">{note}</p>
+      <p className="mt-0.5 text-xs text-navy-sub">{note}</p>
       {items.length === 0 ? (
-        <p className="py-6 text-center text-sm text-gray-500">{EMPTY_MESSAGE}</p>
+        <p className="py-6 text-center text-sm text-navy-sub">{EMPTY_MESSAGE}</p>
       ) : (
         <ol className="mt-3 divide-y divide-gray-200">
           {items.map((item, index) => (
             <li key={item.activityId} className="flex gap-3 py-3">
-              <span className="w-4 shrink-0 text-sm font-bold tabular-nums text-gray-500">{index + 1}</span>
+              <span className="w-4 shrink-0 text-sm font-bold tabular-nums text-navy-sub">{index + 1}</span>
               <div className="min-w-0">
                 {item.isPublished ? (
                   <Link
@@ -160,10 +160,10 @@ function AttentionList({
                 ) : (
                   <span className="font-bold text-[#092040]">
                     {item.title}
-                    <span className="ml-2 text-xs font-normal text-gray-500">非公開</span>
+                    <span className="ml-2 text-xs font-normal text-navy-sub">非公開</span>
                   </span>
                 )}
-                <p className="mt-0.5 text-sm tabular-nums text-gray-600">{reason(item)}</p>
+                <p className="mt-0.5 text-sm tabular-nums text-navy-sub">{reason(item)}</p>
               </div>
             </li>
           ))}

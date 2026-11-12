@@ -98,7 +98,7 @@ function ChartTooltip({
         <p className="mb-1 font-bold text-[#092040]">{labelFormatter ? labelFormatter(label) : label}</p>
       )}
       {payload.map((entry, index) => (
-        <p key={String(entry.dataKey ?? index)} className="flex items-center gap-2 text-gray-600">
+        <p key={String(entry.dataKey ?? index)} className="flex items-center gap-2 text-navy-sub">
           <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: entry.color }} aria-hidden="true" />
           <span>{entry.name}</span>
           <span className="ml-auto pl-3 font-bold tabular-nums text-[#092040]">
@@ -126,7 +126,7 @@ function DetailCard({
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-bold text-[#092040]">{title}</h3>
-          <p className="mt-0.5 text-sm text-gray-600">{description}</p>
+          <p className="mt-0.5 text-sm text-navy-sub">{description}</p>
         </div>
         {aside}
       </div>
@@ -136,7 +136,7 @@ function DetailCard({
 }
 
 function EmptyState() {
-  return <p className="py-10 text-center text-sm text-gray-500">{EMPTY_MESSAGE}</p>;
+  return <p className="py-10 text-center text-sm text-navy-sub">{EMPTY_MESSAGE}</p>;
 }
 
 function Segmented<T extends string | number>({
@@ -161,7 +161,7 @@ function Segmented<T extends string | number>({
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={`rounded px-3 py-1 text-sm font-bold transition-colors duration-fast ease-enter ${
-              active ? "bg-[#092040] text-white" : "text-gray-600 hover:bg-gray-100"
+              active ? "bg-[#092040] text-white" : "text-navy-sub hover:bg-gray-100"
             }`}
           >
             {option.label}
@@ -246,13 +246,13 @@ function Heatmap({ cells }: { cells: HeatCell[] }) {
         <div className="grid" style={{ gridTemplateColumns: `24px repeat(24, minmax(0, 1fr))` }}>
           <div />
           {HOURS.map((hour) => (
-            <div key={hour} className="pb-1 text-center text-[11px] tabular-nums text-gray-500">
+            <div key={hour} className="pb-1 text-center text-[11px] tabular-nums text-navy-sub">
               {hour % 3 === 0 ? hour : ""}
             </div>
           ))}
           {WEEK_ROWS.map((row) => (
             <div key={row.dow} className="contents">
-              <div className="flex items-center text-xs font-bold text-gray-600">{row.label}</div>
+              <div className="flex items-center text-xs font-bold text-navy-sub">{row.label}</div>
               {HOURS.map((hour) => {
                 const count = byKey.get(`${row.dow}-${hour}`) ?? 0;
                 const background =
@@ -306,7 +306,7 @@ function ActivityTable({ activities, applyRates }: { activities: ActivityStat[];
       </div>
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <table id={tableId} className="w-full min-w-[560px] text-sm">
-          <thead className="border-b border-gray-200 text-xs text-gray-500">
+          <thead className="border-b border-gray-200 text-xs text-navy-sub">
             <tr>
               <th scope="col" className="w-8 pb-2 text-left font-bold">
                 <span className="sr-only">順位</span>
@@ -329,7 +329,7 @@ function ActivityTable({ activities, applyRates }: { activities: ActivityStat[];
               const rate = rateById.get(activity.activityId);
               return (
                 <tr key={activity.activityId}>
-                  <td className="py-2.5 align-top tabular-nums text-gray-500">{index + 1}</td>
+                  <td className="py-2.5 align-top tabular-nums text-navy-sub">{index + 1}</td>
                   <td className="py-2.5 pr-2 align-top">
                     {activity.isPublished ? (
                       <Link
@@ -341,7 +341,7 @@ function ActivityTable({ activities, applyRates }: { activities: ActivityStat[];
                     ) : (
                       <span className="font-bold text-[#092040]">
                         {activity.title}
-                        <span className="ml-2 text-xs font-normal text-gray-500">非公開</span>
+                        <span className="ml-2 text-xs font-normal text-navy-sub">非公開</span>
                       </span>
                     )}
                   </td>
@@ -350,7 +350,7 @@ function ActivityTable({ activities, applyRates }: { activities: ActivityStat[];
                   <td className="py-2.5 pl-3 text-right align-top tabular-nums">{formatNumber(activity.applyClickCount)}</td>
                   <td className="py-2.5 pl-3 text-right align-top font-bold tabular-nums">
                     {rate === undefined ? (
-                      <span className="font-normal text-gray-400">
+                      <span className="font-normal text-navy-sub">
                         <span aria-hidden="true">—</span>
                         <span className="sr-only">閲覧{APPLY_RATE_MIN_VIEWS}回未満のため出していません</span>
                       </span>
@@ -375,7 +375,7 @@ function ActivityTable({ activities, applyRates }: { activities: ActivityStat[];
           {showAll ? `上位${TABLE_PREVIEW_ROWS}件だけ表示` : `全${formatNumber(rows.length)}件を表示`}
         </button>
       )}
-      <p className="mt-3 text-xs text-gray-500">
+      <p className="mt-3 text-xs text-navy-sub">
         {APPLY_RATE_LABEL}は閲覧{APPLY_RATE_MIN_VIEWS}回以上の活動だけ出しています。
       </p>
     </>
