@@ -517,10 +517,11 @@ function SearchInner({ posts, keyword, setKeyword }: {
               </div>
             </div>
           ) : (
-            <ul className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-6 transition-opacity ${cardsVisible ? "opacity-100" : "opacity-0"}`}>
+            // 横長のB型カード。スマホは1列、PC は2列。左の絞り込みがある md〜lg は1枚の幅が足りないので1列のまま
+            <ul className={`grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6 transition-opacity ${cardsVisible ? "opacity-100" : "opacity-0"}`}>
               {paginated.map((post, i) => (
                 <FadeInCard key={post.id} index={i}>
-                  <ActivityCard post={post} />
+                  <ActivityCard post={post} layout="wide" />
                 </FadeInCard>
               ))}
             </ul>
