@@ -278,7 +278,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
 
       <div className="flex flex-1 min-w-0 gap-6 px-[5vw] md:px-0 py-[4vw] md:py-0">
         <aside className="w-64 shrink-0 hidden md:block">
-          <div className="sticky top-[calc(var(--navbar-h,73px)+16px)] p-5">
+          <div className="sticky top-sticky p-5">
             <FilterPanel {...{ selectedCategories, selectedGrades, selectedFormats, freeOnly, setSelectedCategories, setSelectedGrades, setSelectedFormats, setFreeOnly, setPage }} />
           </div>
         </aside>
