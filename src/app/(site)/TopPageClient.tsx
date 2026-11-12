@@ -12,6 +12,7 @@ import ViewMoreButton from "@/app/components/ViewMoreButton";
 import ArrowCapsule from "@/app/components/ArrowCapsule";
 import GlassButton from "@/app/components/GlassButton";
 import TagChip from "@/app/components/TagChip";
+import SegmentedSearch from "@/app/components/SegmentedSearch";
 import SearchField from "@/app/components/SearchField";
 import { buildSearchUrl } from "@/lib/search-filters";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
@@ -376,12 +377,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
 
         <div className="px-16 py-8 bg-[#FFFFF0] border-b border-gray-100">
           <div className="max-w-3xl mx-auto">
-            <SearchField
-              className="mb-4"
-              value={keyword}
-              onChange={setKeyword}
-              onSubmit={() => router.push(buildSearchUrl(keyword))}
-            />
+            <SegmentedSearch keyword={keyword} onKeywordChange={setKeyword} />
             <div className="flex items-center justify-center gap-3 flex-wrap">
               <span className="text-[#092040] font-bold text-sm">人気のタグ:</span>
               {popularTags.map((tag) => (

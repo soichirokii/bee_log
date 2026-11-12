@@ -322,3 +322,20 @@ input[type="search"]::-webkit-search-results-decoration {
 input[type="search"]::-webkit-textfield-decoration-container {
   -webkit-appearance: none;
 }
+
+/* 検索窓の選択肢：閉じるときも同じトークンで戻す。 */
+.search-popover {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity var(--dur-fast) var(--ease-exit), transform var(--dur-fast) var(--ease-exit), visibility var(--dur-fast);
+}
+.search-popover--open {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+  transition-timing-function: var(--ease-enter);
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-popover { transition: none; transform: none; }
+}
