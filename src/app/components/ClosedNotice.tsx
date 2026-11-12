@@ -17,7 +17,7 @@ export default function ClosedNotice({ deadline, recruitSeason }: Props) {
       <h2 id="closed-notice-heading" className="text-[#092040] font-black text-lg mb-2">
         今回の募集は終了しました
       </h2>
-      <p className="text-gray-600 text-sm leading-relaxed">
+      <p className="text-navy-sub text-sm leading-relaxed">
         {deadline
           ? `このページは前回（${formatJstDate(deadline)}締切）の募集情報です。`
           : "このページは前回の募集情報です。"}

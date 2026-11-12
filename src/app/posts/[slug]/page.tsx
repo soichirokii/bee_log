@@ -568,13 +568,13 @@ export default async function PostDetailPage({
 
           {/* 左：本文 */}
           <div className="flex-1 min-w-0">
-            {/* 締切後も残している記事（毎年開催）は、前回の情報であることと次回への導線を先に出す */}
-            {isClosed && <ClosedNotice deadline={post.deadline} recruitSeason={post.recruitSeason} />}
-
             {/* モバイルのみ：締切ブロック（PC は右の sticky 枠に出す） */}
-            <div className="md:hidden border-2 border-[#092040] rounded-2xl p-4 mb-6">
+            <div className="md:hidden rounded-card border border-line bg-white shadow-card p-4 mb-6 space-y-5">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
+              <ApplyActions id={INLINE_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="body" />
             </div>
+
+            {isClosed && <ClosedNotice deadline={post.deadline} recruitSeason={post.recruitSeason} />}
 
             {/* 日程：モバイルは縦、PC は横のタイムライン。ステップが1つだけなら線は引かない */}
             {scheduleSteps.length > 0 && (
@@ -605,11 +605,6 @@ export default async function PostDetailPage({
                 )}
               </section>
             )}
-
-            {/* モバイルのみ：応募ボタン＋シェア */}
-            <div className="md:hidden mb-10">
-              <ApplyActions id={INLINE_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="body" />
-            </div>
 
             {post.summary && (
               <section className="mb-8">
@@ -659,7 +654,7 @@ export default async function PostDetailPage({
 
           {/* 右：締切と応募の sticky 枠（PC のみ） */}
           <aside className="hidden md:block md:w-[clamp(320px,42%,480px)] shrink-0 md:sticky md:top-sticky">
-            <div className="border-2 border-[#092040] rounded-2xl p-6 flex flex-col gap-6">
+            <div className="rounded-card border border-line bg-white shadow-card p-6 flex flex-col gap-6">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
               <ApplyActions id={SIDEBAR_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="sidebar" />
             </div>
