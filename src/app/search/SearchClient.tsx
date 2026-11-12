@@ -2,7 +2,6 @@
 
 import { useState, useMemo, Suspense, useEffect, useRef, useCallback, type CSSProperties } from "react";
 import { prefersReducedMotion, readDurationToken, usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
-import CloseButton from "@/app/components/CloseButton";
 import { LINE_BUTTON_CLASS, NAVY_ACTION_BUTTON_CLASS } from "@/constants/buttons";
 import LineIcon from "../components/LineIcon";
 import { useSearchParams } from "next/navigation";
@@ -12,7 +11,7 @@ import Footer from "../components/Footer";
 import LoadingIndicator from "../components/LoadingIndicator";
 import Navbar from "../components/Navbar";
 import ActivityCard from "../components/ActivityCard";
-import { FAB_BASE_CLASS } from "../components/MobileSearchFab";
+import MobileSearchOverlay from "../components/MobileSearchOverlay";
 import SearchCapsule from "../components/SearchCapsule";
 import FilterOptions from "../components/FilterOptions";
 import TagChip from "../components/TagChip";
@@ -125,7 +124,6 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
   const setFreeOnly = (freeOnly: boolean) => updateFilters({ freeOnly });
   const setSelectedTag = (tag: string) => updateFilters({ tag });
   const setPage = (page: number) => updateFilters({ page });
-  const [filterOpen, setFilterOpen] = useState(false);
   const [cardsVisible, setCardsVisible] = useState(true);
   const pageTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(pageTimerRef.current), []);
@@ -278,52 +276,6 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
         </div>
       )}
 
-      {/* モバイル：絞り込みFAB(検索FABの上) */}
-      <button
-        type="button"
-        aria-label={filterOpen ? "絞り込みを閉じる" : "絞り込み"}
-        onClick={() => setFilterOpen((v) => !v)}
-        className={`${FAB_BASE_CLASS} mobile-fab fixed right-4 z-50 md:hidden bottom-[calc(env(safe-area-inset-bottom,0px)+7.5rem)]`}
-      >
-        {filterOpen ? (
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#092040" strokeWidth="2.5" strokeLinecap="round">
-            <line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" />
-          </svg>
-        ) : (
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#092040" strokeWidth="2.5" strokeLinecap="round">
-            <line x1="4" y1="6" x2="20" y2="6" /><line x1="8" y1="12" x2="16" y2="12" /><line x1="11" y1="18" x2="13" y2="18" />
-          </svg>
-        )}
-        {!filterOpen && activeFilterCount > 0 && (
-          <span className="absolute -top-1 -right-1 bg-[#EF4444] text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold border-2 border-[#FFFFF0]">
-            {activeFilterCount}
-          </span>
-        )}
-      </button>
-
-      {/* モバイル：絞り込みボトムシート */}
-      {filterOpen && (
-        <div className="fixed inset-0 z-40 md:hidden" onClick={() => setFilterOpen(false)}>
-          <div className="absolute inset-0 bg-black/30" />
-          <div
-            className="absolute bottom-0 left-0 right-0 bg-[#FFFFF0] border-t-2 border-[#092040] rounded-t-[24px] max-h-[80vh] overflow-y-auto animate-bottom-sheet-in"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-center pt-3 pb-1">
-              <div className="w-10 h-1 rounded-full bg-[rgba(9,32,64,0.2)]" />
-            </div>
-            <div className="px-4 pb-4">
-              <div className="flex items-center justify-between mb-4">
-                <span className="font-black text-[#092040] text-lg">絞り込み</span>
-                <CloseButton onClick={() => setFilterOpen(false)} label="フィルターを閉じる" />
-              </div>
-              <FilterPanel {...{ selectedCategories, selectedGrades, selectedFormats, freeOnly, setSelectedCategories, setSelectedGrades, setSelectedFormats, setFreeOnly, setPage }} />
-              <button onClick={() => setFilterOpen(false)} className={`${NAVY_ACTION_BUTTON_CLASS} w-full mt-4`}>{filtered.length}件を表示</button>
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="flex flex-1 min-w-0 gap-6 px-[5vw] md:px-0 py-[4vw] md:py-0">
         <aside className="w-64 shrink-0 hidden md:block">
           <div className="sticky top-[calc(var(--navbar-h,73px)+16px)] p-5">
@@ -342,15 +294,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
             onSubmit={handleSearch}
           />
 
-          {/* モバイル：検索窓（検索FABの表示判定に id を使う） */}
-          <SearchCapsule
-            id="search-box"
-            className="md:hidden mb-[3vw]"
-            value={keyword}
-            onChange={(value) => { setKeyword(value); if (page !== 1) setPage(1); }}
-            onComposingChange={handleComposingChange}
-            onSubmit={handleSearch}
-          />
+          <MobileSearchOverlay posts={posts} filters={filters} advanced />
 
           {popularTags.length > 0 && (
             <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="人気のタグ">

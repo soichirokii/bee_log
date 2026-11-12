@@ -4,7 +4,6 @@ import { useState, useMemo, Suspense, useEffect, useRef } from "react";
 import { Post } from "@/types/notion";
 import Link from "next/link";
 import FallbackImage from "@/components/FallbackImage";
-import { useRouter } from "next/navigation";
 import Footer from "@/app/components/Footer";
 import Navbar from "@/app/components/Navbar";
 import ActivityCard from "@/app/components/ActivityCard";
@@ -13,8 +12,7 @@ import ArrowCapsule from "@/app/components/ArrowCapsule";
 import GlassButton from "@/app/components/GlassButton";
 import TagChip from "@/app/components/TagChip";
 import SegmentedSearch from "@/app/components/SegmentedSearch";
-import SearchField from "@/app/components/SearchField";
-import { buildSearchUrl } from "@/lib/search-filters";
+import MobileSearchOverlay from "@/app/components/MobileSearchOverlay";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { isFree } from "@/lib/fee";
 import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
@@ -326,7 +324,6 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
   setKeyword: (v: string) => void;
   popularTags: string[];
 }) {
-  const router = useRouter();
   const featuredPosts = useMemo(() => posts.filter((p) => p.isFeatured), [posts]);
   // 記事ありカテゴリのみ抽出（ステッカーの回転を可視セクション順で互い違いにするため）
   const categorySections = useMemo(
@@ -344,13 +341,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
 
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
-        <SearchField
-          id="search-box"
-          className="mb-[5vw]"
-          value={keyword}
-          onChange={setKeyword}
-          onSubmit={() => router.push(buildSearchUrl(keyword))}
-        />
+        <MobileSearchOverlay posts={posts} />
         <div className="mb-[6vw]">
           <div className="flex items-center justify-between mb-[3vw]">
             <h2 className="text-[#092040] text-[5vw] font-black">おすすめの活動</h2>

@@ -65,7 +65,7 @@ export default function MobileSearchFab() {
     };
   }, []);
 
-  const visible = isPostPage || (hasSearchBox && !searchBoxVisible);
+  const visible = isPostPage;
   if (!visible) return null;
 
   const submit = () => {

@@ -339,3 +339,32 @@ input[type="search"]::-webkit-textfield-decoration-container {
 @media (prefers-reduced-motion: reduce) {
   .search-popover { transition: none; transform: none; }
 }
+
+.mobile-search-overlay {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-exit), transform var(--dur-base) var(--ease-exit), visibility var(--dur-base);
+}
+.mobile-search-overlay--open {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  transition-timing-function: var(--ease-enter);
+}
+.search-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows var(--dur-base) var(--ease-exit), visibility var(--dur-base);
+}
+.search-accordion--open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition-timing-function: var(--ease-enter);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-search-overlay, .search-accordion { transition: none; transform: none; }
+}
