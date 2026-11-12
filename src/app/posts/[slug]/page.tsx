@@ -2,7 +2,8 @@ import { getPostWithContentBySlug, getPostBySlug, getAllPublishedSlugs, getPubli
 import { Post, PostWithContent, NotionBlock, RichText } from "@/types/notion";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import Image from "next/image";
+import PosterLink from "@/app/components/PosterLink";
+import ConditionIcon, { type ConditionIconName } from "@/app/components/ConditionIcon";
 import FallbackImage from "@/components/FallbackImage";
 import Link from "next/link";
 import MobileApplyButton from "@/app/components/MobileApplyButton";
@@ -306,16 +307,16 @@ function BlocksRenderer({ blocks }: { blocks: NotionBlock[] }) {
   return <>{result}</>;
 }
 
-type Condition = { label: string; value: string; icon: string };
+type Condition = { label: string; value: string; icon: ConditionIconName };
 
 // 参加条件（対象学年・形式・地域・参加費）。空欄は「-」で出す
 function ConditionList({ conditions, className }: { conditions: Condition[]; className: string }) {
   return (
     <dl className={className}>
       {conditions.map(({ label, value, icon }) => (
-        <div key={label} className="min-w-0">
-          <dt className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
-            <Image src={icon} alt="" width={14} height={14} />
+        <div key={label} className="min-w-0 rounded-card border border-line bg-white p-3 md:p-4">
+          <dt className="flex flex-wrap items-center gap-1.5 text-xs text-navy-sub mb-2">
+            <ConditionIcon name={icon} />
             {label}
           </dt>
           <dd className="text-sm font-bold text-[#092040] break-words">{value || "-"}</dd>
@@ -407,10 +408,10 @@ export default async function PostDetailPage({
   const applyUrl = post.applyUrl.trim();
   // 参加条件は見出しなしの4項目
   const conditions: Condition[] = [
-    { label: "対象学年", value: post.targetGrade.join("・"), icon: "/icons/Graduation Cap.svg" },
-    { label: "形式", value: post.format, icon: "/icons/PC.svg" },
-    { label: "地域", value: post.region, icon: "/icons/Pin.svg" },
-    { label: "参加費", value: post.fee, icon: "/icons/Dollar Bag.svg" },
+    { label: "対象学年", value: post.targetGrade.join("・"), icon: "grade" },
+    { label: "形式", value: post.format, icon: "format" },
+    { label: "地域", value: post.region, icon: "region" },
+    { label: "参加費", value: post.fee, icon: "fee" },
   ];
   // 日程。「活動期間」を「ラベル：内容」ごとのステップに分ける（締切は締切ブロックにあるので重ねない）。
   // 活動期間が空で開催日だけあるときは開催日を1ステップにする。「ラベル：」がない1行だけの文章は「活動期間」と見出しを付ける
@@ -546,38 +547,19 @@ export default async function PostDetailPage({
         </ol>
       </nav>
 
-      {/* タイトル行。900px 以上は左に文字・右に画像（画像は右の sticky 枠と同じ幅・左端。幅はどちらも clamp(320px,42%,480px) でそろえる）。900px 未満は画像が先の縦並び
-          （これより狭いと長いタイトルが4行以上になり、左右の釣り合いが崩れる）。
-          画像がないときは枠を出さずタイトルを全幅に */}
       <header className="px-[5vw] md:px-16 pt-4 md:pt-8">
-        <div className="flex flex-col min-[900px]:flex-row min-[900px]:items-start gap-5 min-[900px]:gap-12">
-          <div className="flex-1 min-w-0">
-            {(post.category || post.isFeatured) && (
-              <div className="flex items-center gap-2 flex-wrap mb-3">
-                {post.category && (
-                  <Link href={categoryHref} className={`${CATEGORY_TAG_CLASS} hover:bg-[#FCBC2A] transition-colors`}>
-                    {post.category}
-                  </Link>
-                )}
-                {post.isFeatured && (
-                  <span className="bg-white text-[#092040] text-xs font-bold px-2 py-1 rounded-full border border-gray-200">おすすめ</span>
-                )}
-              </div>
-            )}
-            <h1 className="text-[#092040] text-2xl md:text-4xl font-black leading-tight">{post.title}</h1>
-            {post.organizer && <p className="text-gray-500 text-sm mt-2">{post.organizer}</p>}
-            {/* PC のみ：参加条件（モバイルは本文の締切ブロックの下に出す） */}
-            <ConditionList conditions={conditions} className="hidden md:grid grid-cols-2 gap-x-6 gap-y-4 max-w-xl mt-6" />
+        {post.imageUrl && (
+          <div className="relative mb-6 aspect-video w-full overflow-hidden rounded-card bg-white">
+            <FallbackImage src={coverImageSrc(post.imageUrl, post.id, "wide", IMAGE_WIDTH.large)} alt={post.title} fill sizes="(max-width: 767px) 90vw, calc(100vw - 128px)" priority className="object-cover" />
+            <PosterLink src={isCloudinaryUrl(post.imageUrl) ? cloudinaryImage(post.imageUrl, "full", 2000) : coverImageSrc(post.imageUrl, post.id, "full", 2000)} title={post.title} />
           </div>
-          {/* PC は切り抜かず全体を表示。縦長の画像でも左端を sticky 枠に、上端をタイトル側にそろえるため左上に寄せる。
-              余白はカードの画像なしと同じアイボリー。
-              モバイルは今まで通り 1.91:1 で切り抜く */}
-          {post.imageUrl && (
-            <div className="order-first min-[900px]:order-last relative w-full min-[900px]:w-[clamp(320px,42%,480px)] shrink-0 aspect-[1.91/1] md:aspect-video bg-gray-200 md:bg-[#FFFFF0] overflow-hidden">
-              <FallbackImage src={coverImageSrc(post.imageUrl, post.id, "full", IMAGE_WIDTH.large)} alt={post.title} fill sizes="(max-width: 899px) 100vw, 480px" priority className="object-cover md:object-contain md:object-left-top" />
-            </div>
-          )}
-        </div>
+        )}
+        {post.category && (
+          <div className="mb-3"><Link href={categoryHref} className={`${CATEGORY_TAG_CLASS} hover:bg-yellow transition-colors`}>{post.category}</Link></div>
+        )}
+        <h1 className="text-navy text-2xl md:text-4xl font-black leading-tight">{post.title}</h1>
+        {post.organizer && <p className="text-navy-sub text-sm mt-2">{post.organizer}</p>}
+        <ConditionList conditions={conditions} className="mt-6 grid grid-cols-4 gap-2 md:gap-4" />
       </header>
 
       {/* メインコンテンツ */}
@@ -593,9 +575,6 @@ export default async function PostDetailPage({
             <div className="md:hidden border-2 border-[#092040] rounded-2xl p-4 mb-6">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
             </div>
-
-            {/* モバイルのみ：参加条件（見出しなし・区切り線なし）。PC はタイトル行に出す */}
-            <ConditionList conditions={conditions} className="grid md:hidden grid-cols-2 gap-x-4 gap-y-4 mb-8" />
 
             {/* 日程：モバイルは縦、PC は横のタイムライン。ステップが1つだけなら線は引かない */}
             {scheduleSteps.length > 0 && (
