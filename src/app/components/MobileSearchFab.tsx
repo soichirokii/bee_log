@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { buildSearchUrl } from "@/lib/search-filters";
 import SearchIcon from "./SearchIcon";
 
-// 丸い FAB の見た目（検索 FAB・探すページの絞り込み FAB で共通）。位置は使う側で付ける。
+// 丸い FAB の見た目（詳細ページ・全画面検索の入口で共通）。位置は使う側で付ける。
 // hover では何もせず、押したときだけ 0.96 倍（影は変えない）
 export const FAB_BASE_CLASS =
   "w-14 h-14 rounded-full bg-[#FCBC2A] border-2 border-[#092040] shadow-[0_4px_0_#092040] flex items-center justify-center shrink-0 transition-transform active:scale-[0.96] motion-reduce:transform-none";
@@ -18,24 +18,10 @@ export default function MobileSearchFab() {
   const fabRef = useRef<HTMLButtonElement>(null);
 
   const isPostPage = pathname.startsWith("/posts/");
-  const hasSearchBox = pathname === "/" || pathname === "/search";
-  const [searchBoxVisible, setSearchBoxVisible] = useState(true);
   const [open, setOpen] = useState(false);
   const [keyword, setKeyword] = useState("");
   // ソフトキーボードの高さ（visualViewportで検知）。0 = 閉じている。
   const [keyboardInset, setKeyboardInset] = useState(0);
-
-  useEffect(() => {
-    if (!hasSearchBox) return;
-    const el = document.getElementById("search-box");
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setSearchBoxVisible(entry.isIntersecting),
-      { threshold: 0 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [pathname, hasSearchBox]);
 
   useEffect(() => {
     setOpen(false);
@@ -83,9 +69,7 @@ export default function MobileSearchFab() {
 
   // 通常時の位置（safe-area分を上乗せしてホームインジケーターに被らせない）。
   // 記事ページは応募バーの上に出すため従来どおり高め。
-  const restBottom = isPostPage
-    ? "104px"
-    : "calc(env(safe-area-inset-bottom, 0px) + 3.5rem)";
+  const restBottom = "104px";
   // 検索窓を開いてキーボードが出ている間は、その真上に浮かせて隠れないようにする。
   const bottom =
     open && keyboardInset > 0 ? `${keyboardInset + 12}px` : restBottom;

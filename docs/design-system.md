@@ -374,16 +374,11 @@ CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#0
 
 ### 9.6 検索バー
 
-同一デザインが3箇所（トップ・検索ページPC・検索ページモバイル）に存在。共通形状:
-
-```
-border-[3px] border-[#092040] rounded-2xl pl-5 pr-2 py-2 gap-3
-  ├ 虫めがねSVG (opacity-40)
-  ├ <input type="search"> (bg-transparent, outline-none, placeholder-[#092040]/50)
-  └ 検索ボタン bg-[#FCBC2A] … rounded-[10px] border-2 border-[#092040]
-```
-
-出典: [TopPageClient.tsx:245-255,282-292](../src/app/TopPageClient.tsx)、[SearchClient.tsx:362-389](../src/app/search/SearchClient.tsx)。`input[type=search]` のネイティブ装飾は globals.css で無効化（[globals.css:100-115](../src/app/globals.css)）。
+- 探すページのPC: [SearchCapsule](../src/app/components/SearchCapsule.tsx)。白いカプセル、線は `border-line`、右端は紺の丸と蜜色の虫めがね。GETフォームでJSなしでも `/search?q=` に進む。下に人気のタグ。
+- トップのPC: [SegmentedSearch](../src/app/components/SegmentedSearch.tsx)。キーワード・カテゴリ・学年を区切り、一度に1つだけ選択肢を開く。
+- モバイル: [MobileSearchOverlay](../src/app/components/MobileSearchOverlay.tsx)。カプセルとスクロール後のFABから全画面検索を開く。探すページだけ形式・無料のみを追加。
+- 選択肢: [FilterOptions](../src/app/components/FilterOptions.tsx)。選択中は紺の面、`aria-pressed` で状態を伝える。
+- 条件の型・URL変換・絞り込み・件数: [search-filters.ts](../src/lib/search-filters.ts)。学年とカテゴリはOR。探すページの確定条件はURLを正とし、トップと全画面検索は下書きを持つ。
 
 ### 9.7 フッター（Footer）
 
@@ -395,21 +390,13 @@ border-[3px] border-[#092040] rounded-2xl pl-5 pr-2 py-2 gap-3
 
 ### 9.8 モバイル固定応募ボタン（MobileApplyButton）
 
-[src/app/components/MobileApplyButton.tsx](../src/app/components/MobileApplyButton.tsx)。詳細ページ専用。
-
-- コンテナ: `md:hidden fixed bottom-0 inset-x-0 z-50 bg-[#FFFFF0]/90 backdrop-blur-sm border-t border-gray-200 px-5 py-4`。
-- 表示制御: サイドバーの応募ボタン（`#apply-button-sidebar`）を `IntersectionObserver`（threshold 0.5）で監視し、可視の間は `opacity-0 translate-y-4 pointer-events-none` で退避（[:18-27,30](../src/app/components/MobileApplyButton.tsx)）。
-- 締切ボックス＋応募CTA（`bg-[#092040] … rounded-2xl`、ホバーで黄反転、`active:scale-95`）。
+[MobileApplyButton](../src/app/components/MobileApplyButton.tsx)。詳細ページ専用。本文の `#apply-button-inline` を `IntersectionObserver` で監視し、可視の間は固定バーを隠す。締切が8日以上先・締切なしなら応募ボタンだけ。締切済み・応募URLなしでは固定バーを出さない。
 
 ### 9.9 モバイル検索FAB（MobileSearchFab）
 
-[src/app/components/MobileSearchFab.tsx](../src/app/components/MobileSearchFab.tsx)。`layout.tsx` で全ページに常設。
+[MobileSearchFab](../src/app/components/MobileSearchFab.tsx) は詳細ページだけで、キーワード検索をインライン展開する。位置は通常104px、キーボード表示中は `visualViewport` に追従する。
 
-- 共通 class `FAB_BASE_CLASS`（export、検索ページの絞り込みFABが再利用）: `fixed right-4 z-50 w-14 h-14 rounded-full bg-[#FCBC2A] border-2 border-[#092040] shadow-[0_4px_0_#092040] … active:translate-y-px active:scale-[0.93] active:shadow-[0_2px_0_#092040] md:hidden`（[:6-7](../src/app/components/MobileSearchFab.tsx)）。
-- 表示条件: 記事ページ、またはトップ/検索で `#search-box` が画面外のとき（[:62](../src/app/components/MobileSearchFab.tsx)）。
-- 位置: 記事ページ `bottom: 104px`、他は `calc(env(safe-area-inset-bottom,0px) + 3.5rem)`。ソフトキーボード表示中は `visualViewport` で高さ検知しキーボード直上へ浮上（[:45-84](../src/app/components/MobileSearchFab.tsx)）。
-- 絞り込みFAB（検索ページ）は同 class を再利用し `bottom-[calc(env(safe-area-inset-bottom,0px)+7.5rem)]` で検索FABの上に配置。未選択件数を赤バッジ表示（[SearchClient.tsx:309-329](../src/app/search/SearchClient.tsx)）。
-- `body.menu-open .mobile-fab { display:none }` でメニュー展開中は隠す（[globals.css:96-98](../src/app/globals.css)）。
+トップと探すページのFABは [MobileSearchOverlay](../src/app/components/MobileSearchOverlay.tsx) が出し、`#search-box` が画面外にある間だけ表示する。共有の `FAB_BASE_CLASS` を使い、押下は0.96倍。メニュー・全画面検索中は `body.menu-open` で隠す。旧絞り込みFAB・ボトムシートは廃止。
 
 ### 9.10 その他
 
@@ -469,25 +456,13 @@ border-[3px] border-[#092040] rounded-2xl pl-5 pr-2 py-2 gap-3
 
 ## 11. アイコン
 
-### 11.1 public/icons/（[public/icons](../public/icons)）
+### 11.1 参加条件のアイコン
 
-詳細ページのメタ情報行で使用（`next/image`、16×16表示）。いずれも黒(`stroke="black"`)ベースのラインアイコンで、`viewBox` は64×64（Dollar Bagのみ90×90のビットマップ埋め込み）。
-
-| ファイル | 用途 | 出典 |
-|---|---|---|
-| `Calendar.svg` | 応募締切 | [posts/[slug]/page.tsx:290](../src/app/posts/[slug]/page.tsx) |
-| `Clock.svg` | 活動期間 | [:299](../src/app/posts/[slug]/page.tsx) |
-| `Graduation Cap.svg` | 対象学年 | [:308](../src/app/posts/[slug]/page.tsx) |
-| `PC.svg` | 形式（オンライン等） | [:317](../src/app/posts/[slug]/page.tsx) |
-| `Pin.svg` | 地域 | [:326](../src/app/posts/[slug]/page.tsx) |
-| `Dollar Bag.svg` | 参加費 | [:335](../src/app/posts/[slug]/page.tsx) |
-| `Magnifying Glass.svg` | （public/icons に存在。詳細ページのメタ行では未使用。検索の虫めがねはインラインSVGを使用） | — |
-
-注: ファイル名にスペースを含む（`Dollar Bag.svg` / `Graduation Cap.svg` / `Magnifying Glass.svg`）。プロジェクト規約の kebab-case とは不一致。
+[ConditionIcon](../src/app/components/ConditionIcon.tsx) のインラインSVGを使用。対象学年・形式・地域・参加費の4種類。`currentColor` で紺を引き継ぐ。使われなくなった `public/icons/*.svg` は削除済み。
 
 ### 11.2 インラインSVGアイコン
 
-`public/icons` とは別に、UI内の多くのアイコンはコンポーネントにインライン記述されている:
+UI内のアイコンはコンポーネントにインライン記述されている:
 
 - 虫めがね（検索窓・Navbar検索・FAB。`stroke="#092040"`、`viewBox 0 0 24 24`）。
 - ハンバーガー（Navbar、span 3本）。
@@ -513,11 +488,9 @@ border-[3px] border-[#092040] rounded-2xl pl-5 pr-2 py-2 gap-3
 - **半透明形も統一済み**: スクロール後Navbar地の半透明アイボリーは `rgba(255,255,240,0.82)`（=#FFFFF0 の半透明形、alpha不変）に統一。旧 `rgba(255,255,238,…)`（=#FFFFEE系）はコード内0件。
 - **残る別系統**: About リッチレイヤーのみ独自地色 `--paper: #fffef0` / `--paper-soft: #fffff6` を保持（意図的にコアと分離、§13 参照）。これは統一対象外。
 
-### 12.2 主要色がTailwindトークン化されていない
+### 12.2 色と面のトークン
 
-- `theme.extend.colors` は `navy` / `yellow` のみ。実際は `text-[#092040]`（189回）・`bg-[#FCBC2A]`（47回）と任意値で全面ハードコード。登録済みの `navy`/`yellow` クラスはほぼ未活用。
-- セマンティックカラーが未定義: レッド `#EF4444`（14回）、無料グリーン `#4ADE80`、季節アンバー `#F59E0B`、LINE `#06C755`。いずれも意味（警告/無料/季節/外部ブランド）を持つがトークン名がない（§3 参照）。
-- 候補: `surface(#FFFFF0)`（統一済みの唯一のアイボリー） / `text=navy(#092040)` / `accent=honey(#FCBC2A)` / `danger(#EF4444)` / `free(#4ADE80)` / `season(#F59E0B)` / `line(#06C755)`。※旧 `ivory-nav(#FFFFEE)` 候補はアイボリー統一（§12.1）により不要・廃止。
+`globals.css` の `:root` を正とし、`tailwind.config.js` に柿色・紺70%・線・角丸・影・sticky位置を登録済み（§3参照）。カードと詳細ページは共通トークンを使う。エラーの赤、Heroの無料バッジ、LINEの緑、管理画面のグラフ、Aboutの独自色は対象外。
 
 ### 12.3 カテゴリ定義・カテゴリ導線の重複
 
@@ -529,26 +502,25 @@ border-[3px] border-[#092040] rounded-2xl pl-5 pr-2 py-2 gap-3
 - → `/search?category=${encodeURIComponent(name)}` のURL組み立てが4ファイルに重複。ヘルパー関数（例: `categorySearchHref(name)`）に集約する余地。
 - `GRADES` / `FORMATS` / `SEASON_TAGS` は定数化済みだが、活動期間の選択肢 `["長期","中期","短期"]`（[SearchClient.tsx:272](../src/app/search/SearchClient.tsx)）と `["夏休み","冬休み","春休み"]`系のみ定数、期間ラベルはインライン配列。
 
-### 12.4 検索バーのマークアップ重複
+### 12.4 検索部品の共通化
 
-同一構造の検索窓が3箇所（トップ×2＝モバイル/PC、検索ページ×2＝モバイル/PC）にコピーされている（[TopPageClient.tsx:245,282](../src/app/TopPageClient.tsx)、[SearchClient.tsx:362,377](../src/app/search/SearchClient.tsx)）。`SearchBox` コンポーネント化の候補。
+検索窓は用途ごとの `SearchCapsule` / `SegmentedSearch` / `MobileSearchOverlay` に整理済み。条件と件数は `search-filters.ts`、選択肢は `FilterOptions` に集約。
 
-### 12.5 ハードシャドウ / 枠線の値がべた書き
+### 12.5 影と枠線
 
-- `shadow-[0_4px_0_#092040]`・`border-2 border-[#092040]` などブランド特徴の「紙／ステッカー」表現が各コンポーネントに個別記述。`theme.extend.boxShadow` / 共通クラス化されていない。
-- 押下時の `active:shadow-[0_2px_0_#092040]` もセットで散在。
+カードと締切カードは `shadow-card` / `rounded-card` / `border-line` を共用。カードのhoverは `border-line-strong` と画像の1.04倍。FABとナビの既存のハードシャドウはそれぞれの部品に保持する。
 
-### 12.6 締切「間近」判定の閾値・色ロジックの重複
+### 12.6 締切の共通化
 
-`daysLeft <= 7`（間近）・`< 0`（締切済み）と、その配色（`text-[#EF4444]` / `text-gray-400`）が ActivityCard・MobileApplyButton・詳細ページに個別実装（[ActivityCard.tsx:74,91,96](../src/app/components/ActivityCard.tsx)、[MobileApplyButton.tsx:33,39](../src/app/components/MobileApplyButton.tsx)、[posts/[slug]/page.tsx:289,402](../src/app/posts/[slug]/page.tsx)）。閾値・色を共通化する余地。
+[deadline.ts](../src/lib/deadline.ts) と [DeadlineBadge](../src/app/components/DeadlineBadge.tsx) に集約済み。1〜7日前は蜜色、当日は柿色に白の太字、締切済みは紺8%の面に紺70%の文字。8日以上先・締切なしはバッジなし。
 
 ### 12.7 `.animate-blink` が未使用の疑い
 
 `@keyframes blink` と `.animate-blink` は定義されているが（[globals.css:50-57](../src/app/globals.css)）、`src/` 内に利用箇所が見当たらない。締切間近の点滅は `animate-ping` で実装されているため、デッドコードの可能性。
 
-### 12.8 アイコン供給元が二系統
+### 12.8 参加条件アイコンの統一
 
-メタ情報は `public/icons/*.svg`（黒ラインの64pxアイコン、ファイル名にスペース）、UIチップ類はインラインSVG（`#092040` stroke）。統一スプライト/アイコンコンポーネントは未整備。
+参加条件は `ConditionIcon` に統一し、未使用の `public/icons/*.svg` は削除済み。UIはインラインSVGで色を制御する。
 
 ---
 
