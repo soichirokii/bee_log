@@ -6,6 +6,65 @@
 - 動きと装飾の整理（#42：矢印カプセル `ArrowCapsule`、主ボタン `PRIMARY_BUTTON_CLASS` ほか、`CloseButton`、`GlassButton`、`.text-link`、動きのトークン）は入っている前提。その部品とトークンを使う。
 - 文字リンクの hover は「帯」ではなく、不透明度70%の `.text-link`（5b70344 で戻した）。
 
+## 引き継ぎメモ（2026-11-12）
+
+ステップ1〜5は済み。ブランチ `feat/card-search-detail-redesign` の続き、**ステップ6から**進める。新しいブランチは切らない。
+
+### 済んだステップ
+
+| # | コミット | 内容 |
+|---|---|---|
+| 1 | e950c3e | 色と面のトークン |
+| 2 | 92869a8 | 画像URLの組み立て |
+| 3 | ef5b53b | 締切バッジ |
+| 4 | c4324fd | カードA型 |
+| 5 | 349f504 | カードB型と探すページの一覧 |
+
+「0. 始める前に」は済んでいる（`search/page.tsx` と `seo.ts` の変更は #45 で main に入った）。
+
+### 行番号について
+
+この文書の行番号は実装前の main（738b492）のもの。ステップ1〜5で次のファイルを触ったので、行番号はずれている。名前で探すこと。
+`ActivityCard.tsx`、`DeadlineBadge.tsx`、`DeadlineBlock.tsx`、`MobileApplyButton.tsx`、`SearchClient.tsx`（一覧の ul だけ）、`TopPageClient.tsx`（`ScrollRow` と画像の指定）、`globals.css`、`cloudinary-url.ts`、`deadline.ts`、`posts/[slug]/page.tsx`（画像の指定だけ）、`api/notion-image/route.ts`、`search/page.tsx`（#45）。
+
+### もうある部品（作り直さない）
+
+- **色と面**（正は `globals.css` の `:root`、Tailwind の名前は `tailwind.config.js`）
+  `bg-persimmon`、`text-navy-sub`、`border-line` / `border-line-strong`、`rounded-card`、`shadow-card`、`top-sticky`（＝ `--sticky-top`。ステップ10で使う）。紺と蜜色は `text-navy` / `bg-yellow`。
+  不透明度つきの値なので `text-navy-sub/50` のような指定は重ねない。
+- **画像**（`src/lib/cloudinary-url.ts`）
+  `cloudinaryImage(url, "wide" | "square" | "full", 幅)`、`coverImageSrc(imageUrl, pageId, 形, 幅)`、`cloudinaryOgpImage`、`cloudinaryBodyImage`、`isCloudinaryUrl`、`IMAGE_WIDTH`（card 800 / thumb 400 / large 1600）。
+  `toCloudinaryUrl`、`CARD_TRANSFORM`、`DETAIL_IMAGE_FULL_TRANSFORM` はもうない。
+  ステップ11の「ポスター全体を見る」の元画像は `cloudinaryImage(url, "full", 2000)`。
+- **締切**（`src/lib/deadline.ts`、`DeadlineBadge.tsx`）
+  `getDeadlineStatus`、`hasDeadlineBadge`、`deadlineBadgeLabel`、`<DeadlineBadge status>`。8日以上先と締切なしは `null` を返す。
+  `isDeadlineUrgent`、`deadlineCountLabel`、`DEADLINE_BADGE_*_CLASS` はもうない。
+- **カード**（`ActivityCard.tsx`）
+  `<ActivityCard post layout="tall" | "wide" imagePriority />`。tall が A型、wide が B型。
+  画像の箱には `data-card-image` が付いている（`ScrollRow` の矢印の位置がこれを測っている。消さない）。
+
+### この文書と違う作りにした点（戻さない）
+
+- **探すページの2列は 1024px 以上から。** 768〜1023px は左の絞り込みで1枚が212pxしかなくなるので1列。
+- **カードのキーボードフォーカスでは影を出さない。** 全体共通のフォーカス枠（紺の線＋蜜色の輪）が box-shadow で出るので、影を重ねると枠が消える。線が濃くなるのと画像の寄りは hover と同じ。
+- **トップの横スクロール列**は、影が切れないよう `pt-4 -mt-3 pb-8 -mb-4 px-6 -mx-6` にしてある。余白を詰めると影とフォーカス枠が切れる。
+- **スマホの固定バー**は、8日以上先だとバッジがなくボタンだけになる。日付を出すかどうかはステップ12で決める。
+- **本文中の画像**は、これまでの切り方（自動寄せ・幅1200）のまま変えていない。
+- **カードの下の締切の行**は「締切 11月21日（土）」＋右にバッジ。締切なしは「随時募集」。
+
+### まだ決まっていないこと（勝手に決めず、持ち主に聞く）
+
+1. **カードの影の濃さ。** 今は仮で `0 8px 24px 紺12%`（`--shadow-card`）。
+2. **B型サムネの切り方。** 正方形だと文字の多いポスターは左右が欠ける。このまま／16:9にする／全体を収める、のどれか。
+3. **トップのスライダーに残る「おすすめ」と緑の「無料」バッジ。** Hero は対象外と決めたので触っていない。カードからは消えたので食い違って見える。
+
+### 確かめ方で分かったこと
+
+- 本番ビルドの確認は `npm run build` のあと `npx next start -p 3100`（`.claude/launch.json` の `beelog-prod`）。
+- ブラウザが裏に回っていると CSS の transition と IntersectionObserver が進まない。探すページのカードはフェードイン（`.fade-in-card`）が終わるまで見えないので、空に見えても壊れているとは限らない。
+- 締切済みと締切なしの記事、本文に画像のある記事は、2026-11-12 時点の実データにない。この3つは画面で確かめられていない。
+- ステップ1〜5で確かめられなかったこと：実機のスマホ、「動きを減らす」設定での動き。
+
 ## 0. 始める前に
 
 - origin/main から新しいブランチを切る。`content/about-faq` には #42 が入っていない。
