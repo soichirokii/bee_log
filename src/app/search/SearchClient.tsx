@@ -13,7 +13,9 @@ import LoadingIndicator from "../components/LoadingIndicator";
 import Navbar from "../components/Navbar";
 import ActivityCard from "../components/ActivityCard";
 import { FAB_BASE_CLASS } from "../components/MobileSearchFab";
-import SearchField from "../components/SearchField";
+import SearchCapsule from "../components/SearchCapsule";
+import FilterOptions from "../components/FilterOptions";
+import TagChip from "../components/TagChip";
 import { LINE_URL } from "@/lib/site-links";
 import { CATEGORY_NAMES, CATEGORY_TAG_CLASS, GRADES, FORMATS } from "@/constants/categories";
 import { readSearchFilters, buildSearchUrl, filterPosts, type SearchFilters } from "@/lib/search-filters";
@@ -66,45 +68,12 @@ type FilterPanelProps = {
   setSelectedFormats: (value: string[]) => void; setFreeOnly: (value: boolean) => void; setPage: (value: number) => void;
 };
 function FilterPanel({ selectedCategories, selectedGrades, selectedFormats, freeOnly, setSelectedCategories, setSelectedGrades, setSelectedFormats, setFreeOnly, setPage }: FilterPanelProps) {
-  const toggleItem = (list: string[], setList: (v: string[]) => void, item: string) => {
-    setList(list.includes(item) ? list.filter((value) => value !== item) : [...list, item]);
-    setPage(1);
-  };
   return (
     <div className="bg-[#FFFFF0] p-5">
-      <h2 className="font-bold text-[#092040] text-lg mb-4">絞り込み検索</h2>
-      <div className="mb-5">
-        <h3 className="text-sm font-bold text-[#092040] mb-2">カテゴリ</h3>
-        {CATEGORY_NAMES.map((cat) => (
-          <label key={cat} className="flex items-center gap-2 mb-2 cursor-pointer">
-            <input type="checkbox" checked={selectedCategories.includes(cat)} onChange={() => toggleItem(selectedCategories, setSelectedCategories, cat)} className="relative appearance-none shrink-0 w-4 h-4 border-2 border-[#092040] rounded bg-[#FFFFF0] checked:bg-[#092040] checked:after:content-[''] checked:after:absolute checked:after:left-[4px] checked:after:top-[1px] checked:after:w-[4px] checked:after:h-[8px] checked:after:border-white checked:after:border-b-2 checked:after:border-r-2 checked:after:rotate-45 cursor-pointer" />
-            <span className="text-sm text-[#092040] font-medium">{cat}</span>
-          </label>
-        ))}
-      </div>
-      <div className="mb-5">
-        <h3 className="text-sm font-bold text-[#092040] mb-2">対象学年</h3>
-        <div className="flex flex-wrap gap-2">
-          {GRADES.map((grade) => (
-            <button key={grade} onClick={() => toggleItem(selectedGrades, setSelectedGrades, grade)}
-              className={`min-w-11 min-h-11 px-3 rounded-full text-sm font-medium border-2 transition-colors ${selectedGrades.includes(grade) ? "bg-[#092040] border-[#092040] text-white" : "border-[#092040] text-[#092040] hover:bg-[#092040]/10"}`}>
-              {grade}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="mb-5">
-        <h3 className="text-sm font-bold text-[#092040] mb-2">形式</h3>
-        {FORMATS.map((fmt) => (
-          <label key={fmt} className="flex items-center gap-2 mb-2 cursor-pointer">
-            <input type="radio" name="format" checked={selectedFormats.includes(fmt)}
-              onChange={() => setSelectedFormats(selectedFormats.includes(fmt) ? [] : [fmt])}
-              onClick={() => { if (selectedFormats.includes(fmt)) setSelectedFormats([]); }}
-              className="relative appearance-none shrink-0 w-4 h-4 border-2 border-[#092040] rounded-full bg-[#FFFFF0] checked:bg-[#092040] checked:after:content-[''] checked:after:absolute checked:after:inset-[3px] checked:after:rounded-full checked:after:bg-white cursor-pointer" />
-            <span className="text-sm text-[#092040] font-medium">{fmt}</span>
-          </label>
-        ))}
-      </div>
+      <h2 className="font-bold text-navy text-lg mb-4">絞り込み検索</h2>
+      <div className="mb-5"><FilterOptions label="カテゴリ" options={CATEGORY_NAMES} selected={selectedCategories} onChange={setSelectedCategories} /></div>
+      <div className="mb-5"><FilterOptions label="対象学年" options={GRADES} selected={selectedGrades} onChange={setSelectedGrades} /></div>
+      <div className="mb-5"><FilterOptions label="形式" options={FORMATS} selected={selectedFormats} onChange={setSelectedFormats} multiple={false} /></div>
       <div className="flex items-center justify-between">
         <span className="text-sm font-bold text-[#092040]">無料のみ</span>
         <button onClick={() => { setFreeOnly(!freeOnly); setPage(1); }} role="switch" aria-checked={freeOnly} aria-label="無料のみ"
@@ -117,8 +86,9 @@ function FilterPanel({ selectedCategories, selectedGrades, selectedFormats, free
 
 }
 
-function SearchInner({ posts, keyword, setKeyword }: {
+function SearchInner({ posts, popularTags, keyword, setKeyword }: {
   posts: Post[];
+  popularTags: string[];
   keyword: string;
   setKeyword: (v: string) => void;
 }) {
@@ -364,7 +334,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
           <h1 className="text-[#092040] text-xl md:text-2xl font-black mb-3 md:mb-4">{categoryListingHeading(listingCategory)}</h1>
 
           {/* PC：検索窓 */}
-          <SearchField
+          <SearchCapsule
             className="hidden md:flex mb-4"
             value={keyword}
             onChange={(value) => { setKeyword(value); if (page !== 1) setPage(1); }}
@@ -373,7 +343,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
           />
 
           {/* モバイル：検索窓（検索FABの表示判定に id を使う） */}
-          <SearchField
+          <SearchCapsule
             id="search-box"
             className="md:hidden mb-[3vw]"
             value={keyword}
@@ -381,6 +351,13 @@ function SearchInner({ posts, keyword, setKeyword }: {
             onComposingChange={handleComposingChange}
             onSubmit={handleSearch}
           />
+
+          {popularTags.length > 0 && (
+            <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="人気のタグ">
+              <span className="text-xs font-bold text-navy-sub">人気のタグ</span>
+              {popularTags.map((tag) => <TagChip key={tag} tag={tag} />)}
+            </div>
+          )}
 
           {/* タグ絞り込み中の表示（絞り込みパネルにない条件なので、モバイルでも出す） */}
           {selectedTag && (
@@ -530,7 +507,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
   );
 }
 
-export default function SearchClient({ posts }: { posts: Post[] }) {
+export default function SearchClient({ posts, popularTags }: { posts: Post[]; popularTags: string[] }) {
   const searchParams = useSearchParams();
   const [keyword, setKeyword] = useState(searchParams.get("q") ?? "");
 
@@ -548,7 +525,7 @@ export default function SearchClient({ posts }: { posts: Post[] }) {
           <LoadingIndicator />
         </div>
       }>
-        <SearchInner posts={posts} keyword={keyword} setKeyword={setKeyword} />
+        <SearchInner posts={posts} popularTags={popularTags} keyword={keyword} setKeyword={setKeyword} />
       </Suspense>
     </>
   );
