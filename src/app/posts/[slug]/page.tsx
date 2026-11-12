@@ -136,7 +136,7 @@ function RichTextRenderer({ items }: { items: RichText[] }) {
     <>
       {items.map((rt, i) => {
         let node: React.ReactNode = rt.plain_text;
-        if (rt.annotations.code) node = <code key={i} className="bg-gray-100 px-1 rounded text-sm font-mono">{node}</code>;
+        if (rt.annotations.code) node = <code key={i} className="bg-line px-1 rounded text-sm font-mono">{node}</code>;
         if (rt.annotations.bold) node = <strong key={i} className="font-bold">{node}</strong>;
         if (rt.annotations.italic) node = <em key={i}>{node}</em>;
         if (rt.annotations.strikethrough) node = <s key={i}>{node}</s>;
@@ -163,30 +163,30 @@ function safeHttpUrl(url: string | undefined): string | null {
 function BlockRenderer({ block }: { block: NotionBlock }) {
   switch (block.type) {
     case "heading_1":
-      return <h3 className="text-2xl font-black text-[#092040] mt-8 mb-4"><RichTextRenderer items={block.richText} /></h3>;
+      return <h3 className="border-t border-line pt-4 text-2xl font-black text-[#092040] mt-8 mb-4"><RichTextRenderer items={block.richText} /></h3>;
     case "heading_2":
-      return <h4 className="text-xl font-black text-[#092040] mt-6 mb-3 flex items-center gap-2"><span className="w-1 h-6 bg-[#FCBC2A] inline-block" /><RichTextRenderer items={block.richText} /></h4>;
+      return <h4 className="border-t border-line pt-4 text-xl font-black text-[#092040] mt-6 mb-3"><RichTextRenderer items={block.richText} /></h4>;
     case "heading_3":
-      return <h5 className="text-lg font-bold text-[#092040] mt-4 mb-2"><RichTextRenderer items={block.richText} /></h5>;
+      return <h5 className="border-t border-line pt-4 text-lg font-bold text-[#092040] mt-4 mb-2"><RichTextRenderer items={block.richText} /></h5>;
     case "paragraph":
       return (
-        <p className="text-gray-700 leading-relaxed mb-4">
+        <p className="text-navy-sub leading-relaxed mb-4">
           {block.richText.length > 0 ? <RichTextRenderer items={block.richText} /> : <br />}
         </p>
       );
     case "bulleted_list_item":
-      return <li className="text-gray-700 leading-relaxed ml-4"><RichTextRenderer items={block.richText} /></li>;
+      return <li className="text-navy-sub leading-relaxed ml-4"><RichTextRenderer items={block.richText} /></li>;
     case "numbered_list_item":
-      return <li className="text-gray-700 leading-relaxed ml-4"><RichTextRenderer items={block.richText} /></li>;
+      return <li className="text-navy-sub leading-relaxed ml-4"><RichTextRenderer items={block.richText} /></li>;
     case "code":
       return (
-        <pre className="bg-gray-900 text-green-400 p-4 overflow-x-auto mb-4 text-sm">
+        <pre className="bg-navy text-[#FFFFF0] p-4 overflow-x-auto mb-4 text-sm">
           <code><RichTextRenderer items={block.richText} /></code>
         </pre>
       );
     case "quote":
       return (
-        <blockquote className="border-l-4 border-[#FCBC2A] pl-4 my-4 text-gray-600 italic">
+        <blockquote className="border-l-4 border-[#FCBC2A] pl-4 my-4 text-navy-sub italic">
           <RichTextRenderer items={block.richText} />
         </blockquote>
       );
@@ -199,7 +199,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
             <FallbackImage src={`/api/notion-image?blockId=${block.id}`} alt={block.caption?.[0]?.plain_text ?? ""} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" />
           </div>
           {block.caption && block.caption.length > 0 && (
-            <figcaption className="text-center text-sm text-gray-500 mt-2">
+            <figcaption className="text-center text-sm text-navy-sub mt-2">
               <RichTextRenderer items={block.caption} />
             </figcaption>
           )}
@@ -209,7 +209,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
       return (
         <div className="flex gap-3 bg-[#FCBC2A]/15 p-4 mb-4">
           <span aria-hidden="true" className="shrink-0 leading-relaxed">{block.icon ?? "💡"}</span>
-          <div className="min-w-0 flex-1 text-gray-700 leading-relaxed [&>*:last-child]:mb-0">
+          <div className="min-w-0 flex-1 text-navy-sub leading-relaxed [&>*:last-child]:mb-0">
             {block.richText.length > 0 && (
               <p className="mb-4"><RichTextRenderer items={block.richText} /></p>
             )}
@@ -250,7 +250,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
                         <RichTextRenderer items={cell} />
                       </th>
                     ) : (
-                      <td key={cellIndex} className={`${cellClass} text-gray-700`}>
+                      <td key={cellIndex} className={`${cellClass} text-navy-sub`}>
                         <RichTextRenderer items={cell} />
                       </td>
                     );
@@ -274,7 +274,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
             <span aria-hidden="true" className="shrink-0">↗</span>
           </a>
           {block.caption && block.caption.length > 0 && (
-            <p className="text-sm text-gray-500 mt-2"><RichTextRenderer items={block.caption} /></p>
+            <p className="text-sm text-navy-sub mt-2"><RichTextRenderer items={block.caption} /></p>
           )}
         </div>
       );
@@ -579,12 +579,12 @@ export default async function PostDetailPage({
             {/* 日程：モバイルは縦、PC は横のタイムライン。ステップが1つだけなら線は引かない */}
             {scheduleSteps.length > 0 && (
               <section className="mb-8">
-                <h2 className="text-[#092040] font-black text-lg mb-4 flex items-center gap-2">
-                  <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />日程
+                <h2 className="border-t border-line pt-4 text-[#092040] font-black text-lg mb-4">
+                  日程
                 </h2>
                 {scheduleSteps.length === 1 ? (
                   <div>
-                    {scheduleSteps[0].label && <div className="text-xs text-gray-500 mb-1">{scheduleSteps[0].label}</div>}
+                    {scheduleSteps[0].label && <div className="text-xs text-navy-sub mb-1">{scheduleSteps[0].label}</div>}
                     <p className="text-sm font-bold text-[#092040] break-words">{scheduleSteps[0].value}</p>
                   </div>
                 ) : (
@@ -597,7 +597,7 @@ export default async function PostDetailPage({
                         {index < scheduleSteps.length - 1 && (
                           <span aria-hidden="true" className="absolute left-[5px] top-[17px] -bottom-[26px] w-px bg-[#092040] md:left-[11px] md:-right-6 md:top-[5px] md:bottom-auto md:w-auto md:h-px" />
                         )}
-                        {label && <div className="text-xs text-gray-500 mb-1">{label}</div>}
+                        {label && <div className="text-xs text-navy-sub mb-1">{label}</div>}
                         <p className="text-sm font-bold text-[#092040] break-words">{value}</p>
                       </li>
                     ))}
@@ -608,17 +608,17 @@ export default async function PostDetailPage({
 
             {post.summary && (
               <section className="mb-8">
-                <h2 className="text-[#092040] font-black text-lg mb-3 flex items-center gap-2">
-                  <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />概要
+                <h2 className="border-t border-line pt-4 text-[#092040] font-black text-lg mb-3">
+                  概要
                 </h2>
-                <p className="text-gray-600 leading-relaxed whitespace-pre-wrap">{post.summary}</p>
+                <p className="text-navy-sub leading-relaxed whitespace-pre-wrap">{post.summary}</p>
               </section>
             )}
 
             {post.blocks.length > 0 && (
               <section className="pt-4 mb-8">
-                <h2 className="text-[#092040] font-black text-lg mb-6 flex items-center gap-2">
-                  <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />詳細
+                <h2 className="border-t border-line pt-4 text-[#092040] font-black text-lg mb-6">
+                  詳細
                 </h2>
                 <BlocksRenderer blocks={post.blocks} />
               </section>
@@ -626,8 +626,8 @@ export default async function PostDetailPage({
 
             {post.tags.length > 0 && (
               <section className="mb-8">
-                <h2 className="text-[#092040] font-black text-lg mb-3 flex items-center gap-2">
-                  <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />タグ
+                <h2 className="border-t border-line pt-4 text-[#092040] font-black text-lg mb-3">
+                  タグ
                 </h2>
                 <div className="flex flex-wrap gap-2">
                   {post.tags.map((tag) => (
@@ -637,7 +637,7 @@ export default async function PostDetailPage({
               </section>
             )}
 
-            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-500 pt-4">
+            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-navy-sub pt-4">
               <div className="flex gap-1.5">
                 <dt>掲載日</dt>
                 <dd><time dateTime={post.createdAt}>{formatJstDate(post.createdAt)}</time></dd>
