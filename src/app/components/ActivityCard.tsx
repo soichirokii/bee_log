@@ -4,8 +4,9 @@ import Link from "next/link";
 import FallbackImage from "@/components/FallbackImage";
 import { Post } from "@/types/notion";
 import { CATEGORY_TAG_CLASS, SEASON_TAGS } from "@/constants/categories";
-import { deadlineCountLabel, getDeadlineStatus, isDeadlineUrgent } from "@/lib/deadline";
-import { DEADLINE_BADGE_URGENT_CLASS } from "./DeadlineBadge";
+import { getDeadlineStatus } from "@/lib/deadline";
+import { formatJstDate } from "@/lib/date";
+import DeadlineBadge from "./DeadlineBadge";
 import { isFree } from "@/lib/fee";
 import { coverImageSrc } from "@/lib/cloudinary-url";
 import { track } from "@/lib/track";
@@ -22,8 +23,6 @@ export default function ActivityCard({
   imagePriority?: boolean;
 }) {
   const status = getDeadlineStatus(post.deadline);
-  const urgent = isDeadlineUrgent(status);
-  const countLabel = deadlineCountLabel(status);
   const seasonTag = post.tags.find((t) => SEASON_TAGS.includes(t));
   const free = isFree(post.fee);
 
@@ -73,7 +72,8 @@ export default function ActivityCard({
         {/* 右上バッジ */}
         <div className="absolute top-2 right-2 z-20 flex flex-col gap-1 items-end transition-opacity duration-150 motion-reduce:transition-none [@media(hover:hover)]:group-hover:opacity-0 group-focus-visible:opacity-0">
           {free && <span className="bg-[#4ADE80] text-[#092040] text-xs font-bold px-2 py-1 rounded-full">無料</span>}
-          {urgent && <span className={DEADLINE_BADGE_URGENT_CLASS}>締切間近</span>}
+          {/* 締切済みのバッジは地が薄く写真の上では読めないので、ここには出さない（下の日付で伝える） */}
+          {status.kind !== "closed" && <DeadlineBadge status={status} />}
         </div>
       </div>
 
@@ -84,9 +84,9 @@ export default function ActivityCard({
           {post.organizer && <span className="text-gray-500">{post.organizer}</span>}
         </div>
         <h3 className="text-[#092040] text-xl font-bold line-clamp-2">{post.title}</h3>
-        {countLabel !== null && (
-          <p className={`text-xs mt-1.5 font-bold ${urgent ? "text-[#EF4444]" : "text-gray-500"}`}>
-            {countLabel}
+        {post.deadline && (
+          <p className="text-xs mt-1.5 font-bold text-navy-sub">
+            {status.kind === "closed" ? "締切済み" : `${formatJstDate(post.deadline)} 締切`}
           </p>
         )}
       </div>
