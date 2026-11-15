@@ -1,0 +1,23 @@
+# Upload only application sources, public assets, and build configuration.
+/*
+!/src
+!/src/**
+!/public
+!/public/**
+!package.json
+!package-lock.json
+!next.config.ts
+!next-env.d.ts
+!global.d.ts
+!tsconfig.json
+!tailwind.config.js
+!postcss.config.js
+!vercel.json
+!.nvmrc
+
+# Keep local credentials out even if they appear within an allowed directory.
+**/.env*
+**/*.pem
+**/.aws/**
+**/.codex/**
+**/.agents/**

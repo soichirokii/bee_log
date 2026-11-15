@@ -55,10 +55,10 @@ export default async function AdminPage() {
       <div className="mx-auto max-w-6xl">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
           <div>
-            <p className="mb-1 text-xs font-bold text-gray-500">BEE log 管理画面</p>
+            <p className="mb-1 text-xs font-bold text-navy-sub">BEE log 管理画面</p>
             <h1 className="text-2xl font-bold sm:text-3xl">分析ダッシュボード</h1>
           </div>
-          <p className="text-xs text-gray-500">最終更新 {updatedLabel}（日本時間）</p>
+          <p className="text-xs text-navy-sub">最終更新 {updatedLabel}（日本時間）</p>
         </header>
         <div className="space-y-10 sm:space-y-12">
           <WeekOverview summary={dailySeries.length > 0 ? summarizeWeek(dailySeries) : null} />

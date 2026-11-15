@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import ApplyButton from "@/app/components/ApplyButton";
 import DeadlineBadge from "@/app/components/DeadlineBadge";
 import { APPLY_BUTTON_CLASS, INLINE_APPLY_BUTTON_ID } from "@/constants/buttons";
-import type { DeadlineStatus } from "@/lib/deadline";
+import { hasDeadlineBadge, type DeadlineStatus } from "@/lib/deadline";
 
 type Props = {
   applyUrl: string;
@@ -41,7 +41,8 @@ export default function MobileApplyButton({ applyUrl, deadlineStatus, activityId
   return (
     <div className={`md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FFFFF0]/90 backdrop-blur-sm border-t border-[#092040] px-5 py-3 transition-[opacity,transform] duration-base ${hidden ? "opacity-0 pointer-events-none translate-y-4" : "opacity-100 translate-y-0"}`}>
       <div className="flex gap-3 items-center">
-        {deadlineStatus.kind !== "none" && (
+        {/* バッジのない状態（8日以上先・締切なし）では、空の箱とすき間を残さずボタンを幅いっぱいにする */}
+        {hasDeadlineBadge(deadlineStatus) && (
           <div className="shrink-0">
             <DeadlineBadge status={deadlineStatus} />
           </div>

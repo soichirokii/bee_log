@@ -1,5 +1,5 @@
 // 矢印カプセル（ボタン・リンクの右に添える共通部品）。
-// hooks を使わないのでサーバー部品からも使える。hover / フォーカスで矢印が入れ替わる動きは
+// hooks を使わないのでサーバー部品からも使える。矢印が入れ替わる動き（マウスが乗っている間は繰り返す）は
 // ArrowCapsuleMotion（layout に1つだけ置く）が、親の a / button を見て付ける。見た目は globals.css の .arrow-capsule
 type Props = {
   // diagonal: ↗（別の場所へ移る）／ right: →（同じ流れで続きへ進む）

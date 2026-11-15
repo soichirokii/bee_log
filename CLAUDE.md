@@ -17,6 +17,12 @@ PWAとして運用。UI大規模改修完了済み。残タスクはSEO対応。
 | Ivory | #FFFFF0 | 背景・ベース |
 | Navy | #092040 | テキスト・ヘッダー |
 | Yellow | #FCBC2A | アクセント・CTA・ブランド |
+| Persimmon | #D2452E | 「本日締切」のバッジだけ。上の文字は白（#FFFFFF） |
+
+> 補助の文字は紺70%（`text-navy-sub`）。グレーの文字は使わない。線は紺8%（`border-line`、hover は `border-line-strong`）。
+> 柿色の上の文字は必ず白（4.53:1）。クリームは 4.49:1 で足りない。柿色を明るくしたり、文字を細くしたりしない。
+> 赤（#EF4444）はお問い合わせフォームのエラー表示だけ。
+> トークンの正は `src/app/globals.css` の `:root`、Tailwind からの名前は `tailwind.config.js`。
 
 > 正規アイボリー = **#FFFFF0**。旧アイボリー値は全廃・使用禁止（#FFFFF0 に統一済み）。
 > 例外: About リッチレイヤー専用の地色変数 `--paper: #fffef0` / `--paper-soft: #fffff6` は別系統として維持（#FFFFF0 に畳まない）。

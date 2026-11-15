@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { toCloudinaryUrl, CARD_TRANSFORM } from "@/lib/cloudinary-url";
+import { cloudinaryImage, cloudinaryBodyImage, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 
 const notionHeaders = {
   Authorization: `Bearer ${process.env.NOTION_TOKEN!}`,
@@ -71,7 +71,8 @@ export async function GET(request: NextRequest) {
       const files = page.properties?.["ファイル&メディア"]?.files;
       const url: string | undefined = files?.[0]?.file?.url ?? files?.[0]?.external?.url;
       if (!url) return NextResponse.redirect(new URL(NOIMAGE, origin));
-      return NextResponse.redirect(toCloudinaryUrl(url, CARD_TRANSFORM), {
+      // どの大きさで使われるか分からないので、いちばん大きい幅で返す（Cloudinary 以外のURLはそのまま）
+      return NextResponse.redirect(cloudinaryImage(url, "wide", IMAGE_WIDTH.large), {
         status: 302,
         headers: { "Cache-Control": CACHE_HEADER },
       });
@@ -94,7 +95,7 @@ export async function GET(request: NextRequest) {
       const url: string | undefined =
         img?.type === "external" ? img.external?.url : img?.file?.url;
       if (!url) return new NextResponse(null, { status: 404 });
-      return NextResponse.redirect(toCloudinaryUrl(url, CARD_TRANSFORM), {
+      return NextResponse.redirect(cloudinaryBodyImage(url), {
         status: 302,
         headers: { "Cache-Control": CACHE_HEADER },
       });

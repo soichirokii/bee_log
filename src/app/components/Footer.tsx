@@ -84,11 +84,11 @@ export default function Footer() {
       </div>
 
       {/* 下部 */}
-      <div className="border-t border-gray-200 px-8 md:px-16 py-4">
+      <div className="border-t border-line px-8 md:px-16 py-4">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <p className="text-gray-400 text-xs">©2026 BEE log</p>
-          <Link href="/privacy" className="text-gray-400 text-xs text-link">プライバシーポリシー</Link>
-          <Link href="/terms" className="text-gray-400 text-xs text-link">利用規約</Link>
+          <p className="text-navy-sub text-xs">©2026 BEE log</p>
+          <Link href="/privacy" className="text-navy-sub text-xs text-link">プライバシーポリシー</Link>
+          <Link href="/terms" className="text-navy-sub text-xs text-link">利用規約</Link>
         </div>
       </div>
     </footer>

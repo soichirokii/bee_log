@@ -3,7 +3,7 @@
 // ※ LINE通知（api/line-notify）の「14日以内」は別の定義なのでここには含めない。
 import { daysUntilJst } from "@/lib/date";
 
-/** 「締切間近」とみなす残り日数の上限（当日=0 を含む 0〜7日） */
+/** 「あと〇日」のバッジを出す残り日数の上限（1〜7日。当日は「本日締切」） */
 export const DEADLINE_SOON_DAYS = 7;
 
 export type DeadlineStatus =
@@ -22,21 +22,21 @@ export function getDeadlineStatus(deadline: string | null): DeadlineStatus {
   return { kind: "open", daysLeft };
 }
 
-/** 締切間近（当日を含む）かどうか */
-export function isDeadlineUrgent(status: DeadlineStatus): boolean {
-  return status.kind === "soon" || status.kind === "today";
+/** バッジを出す状態かどうか。8日以上先と締切なしは、日付の文字だけで伝えるので出さない */
+export function hasDeadlineBadge(status: DeadlineStatus): boolean {
+  return status.kind === "soon" || status.kind === "today" || status.kind === "closed";
 }
 
-/** 「あと〇日 / 本日締切 / 締切済み」の文言。締切なしは null */
-export function deadlineCountLabel(status: DeadlineStatus): string | null {
+/** バッジの文言「あと〇日 / 本日締切 / 締切済み」。バッジを出さない状態は null */
+export function deadlineBadgeLabel(status: DeadlineStatus): string | null {
   switch (status.kind) {
-    case "open":
     case "soon":
       return `あと${status.daysLeft}日`;
     case "today":
       return "本日締切";
     case "closed":
       return "締切済み";
+    case "open":
     case "none":
       return null;
   }

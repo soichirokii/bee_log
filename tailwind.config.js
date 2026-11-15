@@ -23,8 +23,24 @@ module.exports = {
         spring: "var(--ease-spring)",
       },
       colors: {
+        surface: "var(--color-surface)",
         navy: "#092040",
         yellow: "#FCBC2A",
+        // 以下は globals.css の :root が正。不透明度つきの値なので /70 などの指定は重ねない
+        persimmon: "var(--color-persimmon)",
+        "navy-sub": "var(--color-navy-sub)",
+        line: "var(--color-line)",
+        "line-strong": "var(--color-line-strong)",
+      },
+      borderRadius: {
+        card: "var(--radius-card)",
+      },
+      boxShadow: {
+        card: "var(--shadow-card)",
+      },
+      spacing: {
+        // top-sticky で使う
+        sticky: "var(--sticky-top)",
       },
       fontFamily: {
         sans: ["var(--font-noto-sans-jp)", "Noto Sans JP", "sans-serif"],

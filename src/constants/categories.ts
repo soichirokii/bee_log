@@ -29,4 +29,4 @@ export const CATEGORY_TAG_CLASS =
 
 export const SEASON_TAGS = ["夏休み", "冬休み", "春休み"];
 export const GRADES = ["中学生", "高校生", "大学生"];
-export const FORMATS = ["オンライン", "対面", "ハイブリッド"];
+export const FORMATS = ["オンライン", "対面", "ハイブリット"];

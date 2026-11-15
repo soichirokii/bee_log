@@ -2,7 +2,8 @@ import { getPostWithContentBySlug, getPostBySlug, getAllPublishedSlugs, getPubli
 import { Post, PostWithContent, NotionBlock, RichText } from "@/types/notion";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import Image from "next/image";
+import PosterLink from "@/app/components/PosterLink";
+import ConditionIcon, { type ConditionIconName } from "@/app/components/ConditionIcon";
 import FallbackImage from "@/components/FallbackImage";
 import Link from "next/link";
 import MobileApplyButton from "@/app/components/MobileApplyButton";
@@ -23,15 +24,12 @@ import { BASE_URL } from "@/constants/site";
 import { formatJstDate, formatJstDateWithWeekday } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { parseSchedule, ScheduleStep } from "@/lib/schedule";
-import { toCloudinaryUrl, coverImageSrc, CARD_TRANSFORM, DETAIL_IMAGE_FULL_TRANSFORM, WHITE_BG } from "@/lib/cloudinary-url";
+import { cloudinaryImage, cloudinaryOgpImage, coverImageSrc, isCloudinaryUrl, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { isFree } from "@/lib/fee";
 import { safeJsonLd } from "@/lib/json-ld";
 import { postTitle, toMetaDescription } from "@/lib/seo";
 
 export const revalidate = 1800;
-
-// OGP用（1200x630・f_jpgでTwitterのWebP非対応環境に対応）の変換。本文/JSON-LDは共通のCARD_TRANSFORM
-const OGP_TRANSFORM = `${WHITE_BG},c_fill,g_auto,w_1200,h_630,f_jpg,q_auto`;
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
 const ONLINE_REGION_PATTERN = /オンライン|online|virtual/i;
@@ -100,10 +98,9 @@ export async function generateMetadata(props: {
     const post = await getPostBySlug(slug);
     if (!post) return { title: "Not Found" };
     // カバー画像がCloudinary（永続URL）なら記事別OGP、それ以外は固定画像にフォールバック
-    const ogImage =
-      post.imageUrl?.includes("res.cloudinary.com")
-        ? toCloudinaryUrl(post.imageUrl, OGP_TRANSFORM)
-        : `${BASE_URL}/ogp.png`;
+    const ogImage = isCloudinaryUrl(post.imageUrl)
+      ? cloudinaryOgpImage(post.imageUrl)
+      : `${BASE_URL}/ogp.png`;
     // 検索結果には締切日や次回情報を添えた title と、概要を120字に収めた説明文を出す。
     // SNS のカードは画像が主役なので、title は活動名のままにする
     const title = postTitle(post, getDeadlineStatus(post.deadline).kind === "closed");
@@ -139,7 +136,7 @@ function RichTextRenderer({ items }: { items: RichText[] }) {
     <>
       {items.map((rt, i) => {
         let node: React.ReactNode = rt.plain_text;
-        if (rt.annotations.code) node = <code key={i} className="bg-gray-100 px-1 rounded text-sm font-mono">{node}</code>;
+        if (rt.annotations.code) node = <code key={i} className="bg-line px-1 rounded text-sm font-mono">{node}</code>;
         if (rt.annotations.bold) node = <strong key={i} className="font-bold">{node}</strong>;
         if (rt.annotations.italic) node = <em key={i}>{node}</em>;
         if (rt.annotations.strikethrough) node = <s key={i}>{node}</s>;
@@ -166,30 +163,30 @@ function safeHttpUrl(url: string | undefined): string | null {
 function BlockRenderer({ block }: { block: NotionBlock }) {
   switch (block.type) {
     case "heading_1":
-      return <h3 className="text-2xl font-black text-[#092040] mt-8 mb-4"><RichTextRenderer items={block.richText} /></h3>;
+      return <h3 className="border-t border-line pt-4 text-2xl font-black text-[#092040] mt-8 mb-4"><RichTextRenderer items={block.richText} /></h3>;
     case "heading_2":
-      return <h4 className="text-xl font-black text-[#092040] mt-6 mb-3 flex items-center gap-2"><span className="w-1 h-6 bg-[#FCBC2A] inline-block" /><RichTextRenderer items={block.richText} /></h4>;
+      return <h4 className="border-t border-line pt-4 text-xl font-black text-[#092040] mt-6 mb-3"><RichTextRenderer items={block.richText} /></h4>;
     case "heading_3":
-      return <h5 className="text-lg font-bold text-[#092040] mt-4 mb-2"><RichTextRenderer items={block.richText} /></h5>;
+      return <h5 className="border-t border-line pt-4 text-lg font-bold text-[#092040] mt-4 mb-2"><RichTextRenderer items={block.richText} /></h5>;
     case "paragraph":
       return (
-        <p className="text-gray-700 leading-relaxed mb-4">
+        <p className="text-navy-sub leading-relaxed mb-4">
           {block.richText.length > 0 ? <RichTextRenderer items={block.richText} /> : <br />}
         </p>
       );
     case "bulleted_list_item":
-      return <li className="text-gray-700 leading-relaxed ml-4"><RichTextRenderer items={block.richText} /></li>;
+      return <li className="text-navy-sub leading-relaxed ml-4"><RichTextRenderer items={block.richText} /></li>;
     case "numbered_list_item":
-      return <li className="text-gray-700 leading-relaxed ml-4"><RichTextRenderer items={block.richText} /></li>;
+      return <li className="text-navy-sub leading-relaxed ml-4"><RichTextRenderer items={block.richText} /></li>;
     case "code":
       return (
-        <pre className="bg-gray-900 text-green-400 p-4 overflow-x-auto mb-4 text-sm">
+        <pre className="bg-navy text-[#FFFFF0] p-4 overflow-x-auto mb-4 text-sm">
           <code><RichTextRenderer items={block.richText} /></code>
         </pre>
       );
     case "quote":
       return (
-        <blockquote className="border-l-4 border-[#FCBC2A] pl-4 my-4 text-gray-600 italic">
+        <blockquote className="border-l-4 border-[#FCBC2A] pl-4 my-4 text-navy-sub italic">
           <RichTextRenderer items={block.richText} />
         </blockquote>
       );
@@ -202,7 +199,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
             <FallbackImage src={`/api/notion-image?blockId=${block.id}`} alt={block.caption?.[0]?.plain_text ?? ""} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" />
           </div>
           {block.caption && block.caption.length > 0 && (
-            <figcaption className="text-center text-sm text-gray-500 mt-2">
+            <figcaption className="text-center text-sm text-navy-sub mt-2">
               <RichTextRenderer items={block.caption} />
             </figcaption>
           )}
@@ -212,7 +209,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
       return (
         <div className="flex gap-3 bg-[#FCBC2A]/15 p-4 mb-4">
           <span aria-hidden="true" className="shrink-0 leading-relaxed">{block.icon ?? "💡"}</span>
-          <div className="min-w-0 flex-1 text-gray-700 leading-relaxed [&>*:last-child]:mb-0">
+          <div className="min-w-0 flex-1 text-navy-sub leading-relaxed [&>*:last-child]:mb-0">
             {block.richText.length > 0 && (
               <p className="mb-4"><RichTextRenderer items={block.richText} /></p>
             )}
@@ -253,7 +250,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
                         <RichTextRenderer items={cell} />
                       </th>
                     ) : (
-                      <td key={cellIndex} className={`${cellClass} text-gray-700`}>
+                      <td key={cellIndex} className={`${cellClass} text-navy-sub`}>
                         <RichTextRenderer items={cell} />
                       </td>
                     );
@@ -277,7 +274,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
             <span aria-hidden="true" className="shrink-0">↗</span>
           </a>
           {block.caption && block.caption.length > 0 && (
-            <p className="text-sm text-gray-500 mt-2"><RichTextRenderer items={block.caption} /></p>
+            <p className="text-sm text-navy-sub mt-2"><RichTextRenderer items={block.caption} /></p>
           )}
         </div>
       );
@@ -310,16 +307,16 @@ function BlocksRenderer({ blocks }: { blocks: NotionBlock[] }) {
   return <>{result}</>;
 }
 
-type Condition = { label: string; value: string; icon: string };
+type Condition = { label: string; value: string; icon: ConditionIconName };
 
 // 参加条件（対象学年・形式・地域・参加費）。空欄は「-」で出す
 function ConditionList({ conditions, className }: { conditions: Condition[]; className: string }) {
   return (
     <dl className={className}>
       {conditions.map(({ label, value, icon }) => (
-        <div key={label} className="min-w-0">
-          <dt className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
-            <Image src={icon} alt="" width={14} height={14} />
+        <div key={label} className="min-w-0 rounded-card border border-line bg-surface p-3 md:p-4">
+          <dt className="flex flex-wrap items-center gap-1.5 text-xs text-navy-sub mb-2">
+            <ConditionIcon name={icon} />
             {label}
           </dt>
           <dd className="text-sm font-bold text-[#092040] break-words">{value || "-"}</dd>
@@ -411,10 +408,10 @@ export default async function PostDetailPage({
   const applyUrl = post.applyUrl.trim();
   // 参加条件は見出しなしの4項目
   const conditions: Condition[] = [
-    { label: "対象学年", value: post.targetGrade.join("・"), icon: "/icons/Graduation Cap.svg" },
-    { label: "形式", value: post.format, icon: "/icons/PC.svg" },
-    { label: "地域", value: post.region, icon: "/icons/Pin.svg" },
-    { label: "参加費", value: post.fee, icon: "/icons/Dollar Bag.svg" },
+    { label: "対象学年", value: post.targetGrade.join("・"), icon: "grade" },
+    { label: "形式", value: post.format, icon: "format" },
+    { label: "地域", value: post.region, icon: "region" },
+    { label: "参加費", value: post.fee, icon: "fee" },
   ];
   // 日程。「活動期間」を「ラベル：内容」ごとのステップに分ける（締切は締切ブロックにあるので重ねない）。
   // 活動期間が空で開催日だけあるときは開催日を1ステップにする。「ラベル：」がない1行だけの文章は「活動期間」と見出しを付ける
@@ -429,8 +426,9 @@ export default async function PostDetailPage({
           : [];
   // モバイル固定バーは「応募できる」ときだけ出す
   const showMobileApplyBar = Boolean(applyUrl) && !isClosed;
-  const imageUrl = post.imageUrl?.includes("res.cloudinary.com")
-    ? toCloudinaryUrl(post.imageUrl, CARD_TRANSFORM)
+  // 構造化データに載せる画像（16:9）
+  const imageUrl = isCloudinaryUrl(post.imageUrl)
+    ? cloudinaryImage(post.imageUrl, "wide", IMAGE_WIDTH.large)
     : `${BASE_URL}/ogp.png`;
   // カテゴリ絞り込みは検索ページで行う
   const categoryHref = `/search?category=${encodeURIComponent(post.category)}`;
@@ -549,38 +547,19 @@ export default async function PostDetailPage({
         </ol>
       </nav>
 
-      {/* タイトル行。900px 以上は左に文字・右に画像（画像は右の sticky 枠と同じ幅・左端。幅はどちらも clamp(320px,42%,480px) でそろえる）。900px 未満は画像が先の縦並び
-          （これより狭いと長いタイトルが4行以上になり、左右の釣り合いが崩れる）。
-          画像がないときは枠を出さずタイトルを全幅に */}
       <header className="px-[5vw] md:px-16 pt-4 md:pt-8">
-        <div className="flex flex-col min-[900px]:flex-row min-[900px]:items-start gap-5 min-[900px]:gap-12">
-          <div className="flex-1 min-w-0">
-            {(post.category || post.isFeatured) && (
-              <div className="flex items-center gap-2 flex-wrap mb-3">
-                {post.category && (
-                  <Link href={categoryHref} className={`${CATEGORY_TAG_CLASS} hover:bg-[#FCBC2A] transition-colors`}>
-                    {post.category}
-                  </Link>
-                )}
-                {post.isFeatured && (
-                  <span className="bg-white text-[#092040] text-xs font-bold px-2 py-1 rounded-full border border-gray-200">おすすめ</span>
-                )}
-              </div>
-            )}
-            <h1 className="text-[#092040] text-2xl md:text-4xl font-black leading-tight">{post.title}</h1>
-            {post.organizer && <p className="text-gray-500 text-sm mt-2">{post.organizer}</p>}
-            {/* PC のみ：参加条件（モバイルは本文の締切ブロックの下に出す） */}
-            <ConditionList conditions={conditions} className="hidden md:grid grid-cols-2 gap-x-6 gap-y-4 max-w-xl mt-6" />
+        {post.imageUrl && (
+          <div className="relative mb-6 aspect-video w-full overflow-hidden rounded-card bg-surface">
+            <FallbackImage src={coverImageSrc(post.imageUrl, post.id, "wide", IMAGE_WIDTH.large)} alt={post.title} fill sizes="(max-width: 767px) 90vw, calc(100vw - 128px)" priority className="object-cover" />
+            <PosterLink src={isCloudinaryUrl(post.imageUrl) ? cloudinaryImage(post.imageUrl, "full", 2000) : coverImageSrc(post.imageUrl, post.id, "full", 2000)} title={post.title} />
           </div>
-          {/* PC は切り抜かず全体を表示。縦長の画像でも左端を sticky 枠に、上端をタイトル側にそろえるため左上に寄せる。
-              余白はカードの画像なしと同じアイボリー。
-              モバイルは今まで通り 1.91:1 で切り抜く */}
-          {post.imageUrl && (
-            <div className="order-first min-[900px]:order-last relative w-full min-[900px]:w-[clamp(320px,42%,480px)] shrink-0 aspect-[1.91/1] md:aspect-video bg-gray-200 md:bg-[#FFFFF0] overflow-hidden">
-              <FallbackImage src={coverImageSrc(post.imageUrl, post.id, DETAIL_IMAGE_FULL_TRANSFORM)} alt={post.title} fill sizes="(max-width: 899px) 100vw, 480px" priority className="object-cover md:object-contain md:object-left-top" />
-            </div>
-          )}
-        </div>
+        )}
+        {post.category && (
+          <div className="mb-3"><Link href={categoryHref} className={`${CATEGORY_TAG_CLASS} hover:bg-yellow transition-colors`}>{post.category}</Link></div>
+        )}
+        <h1 className="text-navy text-2xl md:text-4xl font-black leading-tight">{post.title}</h1>
+        {post.organizer && <p className="text-navy-sub text-sm mt-2">{post.organizer}</p>}
+        <ConditionList conditions={conditions} className="mt-6 grid grid-cols-4 gap-2 md:gap-4" />
       </header>
 
       {/* メインコンテンツ */}
@@ -589,26 +568,23 @@ export default async function PostDetailPage({
 
           {/* 左：本文 */}
           <div className="flex-1 min-w-0">
-            {/* 締切後も残している記事（毎年開催）は、前回の情報であることと次回への導線を先に出す */}
-            {isClosed && <ClosedNotice deadline={post.deadline} recruitSeason={post.recruitSeason} />}
-
             {/* モバイルのみ：締切ブロック（PC は右の sticky 枠に出す） */}
-            <div className="md:hidden border-2 border-[#092040] rounded-2xl p-4 mb-6">
+            <div className="md:hidden rounded-card border border-line bg-surface shadow-card p-4 mb-6 space-y-5">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
+              <ApplyActions id={INLINE_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="body" />
             </div>
 
-            {/* モバイルのみ：参加条件（見出しなし・区切り線なし）。PC はタイトル行に出す */}
-            <ConditionList conditions={conditions} className="grid md:hidden grid-cols-2 gap-x-4 gap-y-4 mb-8" />
+            {isClosed && <ClosedNotice deadline={post.deadline} recruitSeason={post.recruitSeason} />}
 
             {/* 日程：モバイルは縦、PC は横のタイムライン。ステップが1つだけなら線は引かない */}
             {scheduleSteps.length > 0 && (
               <section className="mb-8">
-                <h2 className="text-[#092040] font-black text-lg mb-4 flex items-center gap-2">
-                  <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />日程
+                <h2 className="border-t border-line pt-4 text-[#092040] font-black text-lg mb-4">
+                  日程
                 </h2>
                 {scheduleSteps.length === 1 ? (
                   <div>
-                    {scheduleSteps[0].label && <div className="text-xs text-gray-500 mb-1">{scheduleSteps[0].label}</div>}
+                    {scheduleSteps[0].label && <div className="text-xs text-navy-sub mb-1">{scheduleSteps[0].label}</div>}
                     <p className="text-sm font-bold text-[#092040] break-words">{scheduleSteps[0].value}</p>
                   </div>
                 ) : (
@@ -621,7 +597,7 @@ export default async function PostDetailPage({
                         {index < scheduleSteps.length - 1 && (
                           <span aria-hidden="true" className="absolute left-[5px] top-[17px] -bottom-[26px] w-px bg-[#092040] md:left-[11px] md:-right-6 md:top-[5px] md:bottom-auto md:w-auto md:h-px" />
                         )}
-                        {label && <div className="text-xs text-gray-500 mb-1">{label}</div>}
+                        {label && <div className="text-xs text-navy-sub mb-1">{label}</div>}
                         <p className="text-sm font-bold text-[#092040] break-words">{value}</p>
                       </li>
                     ))}
@@ -630,24 +606,19 @@ export default async function PostDetailPage({
               </section>
             )}
 
-            {/* モバイルのみ：応募ボタン＋シェア */}
-            <div className="md:hidden mb-10">
-              <ApplyActions id={INLINE_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="body" />
-            </div>
-
             {post.summary && (
               <section className="mb-8">
-                <h2 className="text-[#092040] font-black text-lg mb-3 flex items-center gap-2">
-                  <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />概要
+                <h2 className="border-t border-line pt-4 text-[#092040] font-black text-lg mb-3">
+                  概要
                 </h2>
-                <p className="text-gray-600 leading-relaxed whitespace-pre-wrap">{post.summary}</p>
+                <p className="text-navy-sub leading-relaxed whitespace-pre-wrap">{post.summary}</p>
               </section>
             )}
 
             {post.blocks.length > 0 && (
               <section className="pt-4 mb-8">
-                <h2 className="text-[#092040] font-black text-lg mb-6 flex items-center gap-2">
-                  <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />詳細
+                <h2 className="border-t border-line pt-4 text-[#092040] font-black text-lg mb-6">
+                  詳細
                 </h2>
                 <BlocksRenderer blocks={post.blocks} />
               </section>
@@ -655,8 +626,8 @@ export default async function PostDetailPage({
 
             {post.tags.length > 0 && (
               <section className="mb-8">
-                <h2 className="text-[#092040] font-black text-lg mb-3 flex items-center gap-2">
-                  <span className="w-1 h-5 bg-[#FCBC2A] inline-block" />タグ
+                <h2 className="border-t border-line pt-4 text-[#092040] font-black text-lg mb-3">
+                  タグ
                 </h2>
                 <div className="flex flex-wrap gap-2">
                   {post.tags.map((tag) => (
@@ -666,7 +637,7 @@ export default async function PostDetailPage({
               </section>
             )}
 
-            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-500 pt-4">
+            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-navy-sub pt-4">
               <div className="flex gap-1.5">
                 <dt>掲載日</dt>
                 <dd><time dateTime={post.createdAt}>{formatJstDate(post.createdAt)}</time></dd>
@@ -682,8 +653,8 @@ export default async function PostDetailPage({
           </div>
 
           {/* 右：締切と応募の sticky 枠（PC のみ） */}
-          <aside className="hidden md:block md:w-[clamp(320px,42%,480px)] shrink-0 md:sticky md:top-24">
-            <div className="border-2 border-[#092040] rounded-2xl p-6 flex flex-col gap-6">
+          <aside className="hidden md:block md:w-[clamp(320px,42%,480px)] shrink-0 md:sticky md:top-sticky">
+            <div className="rounded-card border border-line bg-surface shadow-card p-6 flex flex-col gap-6">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
               <ApplyActions id={SIDEBAR_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="sidebar" />
             </div>

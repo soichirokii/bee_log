@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getPublishedPosts } from "@/lib/notion";
+import { getPublishedPosts, getPopularTags } from "@/lib/notion";
 import { Post } from "@/types/notion";
 import SearchClient from "./SearchClient";
 import { Suspense } from "react";
@@ -79,6 +79,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
     console.error(e);
   }
   // 一覧の構造化データは、検索結果に出す「全件」と「カテゴリ1つ」のときだけ。ほかの絞り込みは画面と一致しないので出さない
+  const popularTags = await getPopularTags().catch((): string[] => []);
   const isListing = category !== null || Object.keys(params).length === 0;
   const listed = category ? posts.filter((p) => p.category === category) : posts;
   return (
@@ -90,7 +91,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         />
       )}
       <Suspense fallback={<div>読み込み中...</div>}>
-        <SearchClient posts={posts} />
+        <SearchClient posts={posts} popularTags={popularTags} />
       </Suspense>
     </>
   );

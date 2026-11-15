@@ -2,7 +2,6 @@
 
 import { useState, useMemo, Suspense, useEffect, useRef, useCallback, type CSSProperties } from "react";
 import { prefersReducedMotion, readDurationToken, usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
-import CloseButton from "@/app/components/CloseButton";
 import { LINE_BUTTON_CLASS, NAVY_ACTION_BUTTON_CLASS } from "@/constants/buttons";
 import LineIcon from "../components/LineIcon";
 import { useSearchParams } from "next/navigation";
@@ -12,11 +11,13 @@ import Footer from "../components/Footer";
 import LoadingIndicator from "../components/LoadingIndicator";
 import Navbar from "../components/Navbar";
 import ActivityCard from "../components/ActivityCard";
-import { FAB_BASE_CLASS } from "../components/MobileSearchFab";
-import SearchField from "../components/SearchField";
+import MobileSearchOverlay from "../components/MobileSearchOverlay";
+import SearchCapsule from "../components/SearchCapsule";
+import FilterOptions from "../components/FilterOptions";
+import TagChip from "../components/TagChip";
 import { LINE_URL } from "@/lib/site-links";
 import { CATEGORY_NAMES, CATEGORY_TAG_CLASS, GRADES, FORMATS } from "@/constants/categories";
-import { isFree } from "@/lib/fee";
+import { readSearchFilters, buildSearchUrl, filterPosts, type SearchFilters } from "@/lib/search-filters";
 import { categoryListingHeading, isListingCategory } from "@/lib/seo";
 import { track, trackSearch } from "@/lib/track";
 
@@ -58,116 +59,103 @@ const PAGE_SIZE = 12;
 // 入力がこれだけ止まったら、その語で検索したとみなして記録する
 const SEARCH_IDLE_MS = 1500;
 
-type FilterState = { categories: string[]; grades: string[]; formats: string[]; freeOnly: boolean; tag: string };
-// 前回記録した絞り込みと同じかを比べるための文字列（URL からの復元やキーワード入力では記録しない）
-const filterKey = (state: FilterState) => JSON.stringify(state);
+const filterMetadata = ({ categories, grades, formats, freeOnly, tag }: SearchFilters) => ({ categories, grades, formats, freeOnly, tag });
 
-function SearchInner({ posts, keyword, setKeyword }: {
+type FilterPanelProps = {
+  selectedCategories: string[]; selectedGrades: string[]; selectedFormats: string[]; freeOnly: boolean;
+  setSelectedCategories: (value: string[]) => void; setSelectedGrades: (value: string[]) => void;
+  setSelectedFormats: (value: string[]) => void; setFreeOnly: (value: boolean) => void; setPage: (value: number) => void;
+};
+function FilterPanel({ selectedCategories, selectedGrades, selectedFormats, freeOnly, setSelectedCategories, setSelectedGrades, setSelectedFormats, setFreeOnly, setPage }: FilterPanelProps) {
+  return (
+    <div className="bg-[#FFFFF0] p-5">
+      <h2 className="font-bold text-navy text-lg mb-4">絞り込み検索</h2>
+      <div className="mb-5"><FilterOptions label="カテゴリ" options={CATEGORY_NAMES} selected={selectedCategories} onChange={setSelectedCategories} /></div>
+      <div className="mb-5"><FilterOptions label="対象学年" options={GRADES} selected={selectedGrades} onChange={setSelectedGrades} /></div>
+      <div className="mb-5"><FilterOptions label="形式" options={FORMATS} selected={selectedFormats} onChange={setSelectedFormats} multiple={false} /></div>
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-bold text-[#092040]">無料のみ</span>
+        <button onClick={() => { setFreeOnly(!freeOnly); setPage(1); }} role="switch" aria-checked={freeOnly} aria-label="無料のみ"
+          className={`w-12 h-6 rounded-full transition-colors relative ${freeOnly ? "bg-[#092040]" : "bg-[#092040]/30"}`}>
+          <span className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-[left] ${freeOnly ? "left-7" : "left-1"}`} />
+        </button>
+      </div>
+    </div>
+  );
+
+}
+
+function SearchInner({ posts, popularTags, keyword, setKeyword }: {
   posts: Post[];
+  popularTags: string[];
   keyword: string;
   setKeyword: (v: string) => void;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(
-    searchParams.get("category")?.split(",").filter(Boolean) ?? []
-  );
-  const [selectedGrades, setSelectedGrades] = useState<string[]>(
-    searchParams.get("grade")?.split(",").filter(Boolean) ?? []
-  );
-  const [selectedFormats, setSelectedFormats] = useState<string[]>(
-    searchParams.get("format") ? [searchParams.get("format")!] : []
-  );
-  const [freeOnly, setFreeOnly] = useState(searchParams.get("free") === "1");
-  // タグの完全一致絞り込み（詳細ページ・人気のタグから遷移）。キーワード検索（q）とは別
-  const [selectedTag, setSelectedTag] = useState(searchParams.get("tag") ?? "");
-  const [page, setPage] = useState(Number(searchParams.get("page")) || 1);
-  const [filterOpen, setFilterOpen] = useState(false);
-  /* ⑦ ページ切替トランジション */
-  const [cardsVisible, setCardsVisible] = useState(true);
-  const skipUrlToStateRef = useRef(false);
-  const lastFilterKeyRef = useRef(filterKey({
-    categories: selectedCategories, grades: selectedGrades, formats: selectedFormats, freeOnly, tag: selectedTag,
-  }));
-  // URL（直接開いた・トップから検索した・戻る）から復元した検索語。結果の件数が出てから1回記録する
+  const filters = useMemo(() => readSearchFilters(searchParams), [searchParams]);
+  const { categories: selectedCategories, grades: selectedGrades, formats: selectedFormats,
+    freeOnly, tag: selectedTag, page } = filters;
   const pendingRestoredSearchRef = useRef<string | null>(null);
   const composingRef = useRef(false);
   const searchTimerRef = useRef<number | undefined>(undefined);
   const latestSearchRef = useRef({ keyword, resultCount: 0 });
-  const goToPage = useCallback((p: number) => {
-    setCardsVisible(false);
-    // 一覧を一度消してから次のページを出す。消える時間は --dur-fast。動きを減らす設定では待たない
+  const urlUpdateQueuedRef = useRef(false);
+  const pendingFiltersRef = useRef(filters);
+  pendingFiltersRef.current = { ...filters, keyword };
+  const updateFilters = (patch: Partial<SearchFilters>) => {
+    const next = { ...pendingFiltersRef.current, page: 1, ...patch };
+    pendingFiltersRef.current = next;
+    if (!urlUpdateQueuedRef.current) {
+      urlUpdateQueuedRef.current = true;
+      queueMicrotask(() => {
+        urlUpdateQueuedRef.current = false;
+        const state = filterMetadata(pendingFiltersRef.current);
+        if (JSON.stringify(state) !== JSON.stringify(filterMetadata(filters))) {
+          void track("filter_apply", { metadata: { ...state, source: "search_ui" } });
+        }
+        router.replace(buildSearchUrl(pendingFiltersRef.current), { scroll: false });
+      });
+    }
+  };
+  const setSelectedCategories = (categories: string[]) => updateFilters({ categories });
+  const setSelectedGrades = (grades: string[]) => updateFilters({ grades });
+  const setSelectedFormats = (formats: string[]) => updateFilters({ formats });
+  const setFreeOnly = (freeOnly: boolean) => updateFilters({ freeOnly });
+  const setSelectedTag = (tag: string) => updateFilters({ tag });
+  const setPage = (page: number) => updateFilters({ page });
+  const [cardsVisible, setCardsVisible] = useState(true);
+  const pageTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(pageTimerRef.current), []);
+  const goToPage = (page: number) => {
+    clearTimeout(pageTimerRef.current);
     if (prefersReducedMotion()) {
-      setPage(p);
+      setPage(page);
+      setCardsVisible(true);
       return;
     }
-    setTimeout(() => { setPage(p); setCardsVisible(true); }, readDurationToken("--dur-fast"));
-  }, []);
-  /* ⑨ Pull-to-refresh */
+    setCardsVisible(false);
+    pageTimerRef.current = setTimeout(() => {
+      setPage(page);
+      setCardsVisible(true);
+    }, readDurationToken("--dur-fast"));
+  };
   const pullStartY = useRef(0);
   const pullDistRef = useRef(0);
   const [pullDist, setPullDist] = useState(0);
   const reducedMotion = usePrefersReducedMotion();
   const [isRefreshing, setIsRefreshing] = useState(false);
-
-  // 現在のフィルター状態から検索クエリ（q〜free）を組み立てる。URL同期・検索実行で共通利用。
-  const buildBaseParams = () => {
-    const params = new URLSearchParams();
-    if (keyword.trim()) params.set("q", keyword.trim());
-    if (selectedCategories.length) params.set("category", selectedCategories.join(","));
-    if (selectedGrades.length) params.set("grade", selectedGrades.join(","));
-    if (selectedFormats.length) params.set("format", selectedFormats[0]);
-    if (freeOnly) params.set("free", "1");
-    if (selectedTag) params.set("tag", selectedTag);
-    return params;
-  };
-
-  // URL → 状態（シェアURLや戻るボタンで状態を復元）
+  // 共有URL・戻る操作を含め、確定した条件はURLだけから読む。
   useEffect(() => {
-    if (skipUrlToStateRef.current) {
-      skipUrlToStateRef.current = false;
-      return;
-    }
-    const restoredKeyword = searchParams.get("q") ?? "";
-    const restoredCategories = searchParams.get("category")?.split(",").filter(Boolean) ?? [];
-    const restoredGrades = searchParams.get("grade")?.split(",").filter(Boolean) ?? [];
-    const restoredFormats = searchParams.get("format") ? [searchParams.get("format")!] : [];
-    const restoredFreeOnly = searchParams.get("free") === "1";
-    const restoredTag = searchParams.get("tag") ?? "";
-    lastFilterKeyRef.current = filterKey({
-      categories: restoredCategories, grades: restoredGrades, formats: restoredFormats, freeOnly: restoredFreeOnly, tag: restoredTag,
-    });
-    pendingRestoredSearchRef.current = restoredKeyword.trim() || null;
-    setKeyword(restoredKeyword);
-    setSelectedCategories(restoredCategories);
-    setSelectedGrades(restoredGrades);
-    setSelectedFormats(restoredFormats);
-    setFreeOnly(restoredFreeOnly);
-    setSelectedTag(restoredTag);
-    setPage(Number(searchParams.get("page")) || 1);
+    pendingRestoredSearchRef.current = filters.keyword.trim() || null;
+    setKeyword(filters.keyword);
     window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
-  }, [searchParams]);
-
-  // 状態 → URL（フィルター変更時にURLを更新。keyword入力中はURLを書き換えない＝depsに含めない）
-  useEffect(() => {
-    const params = buildBaseParams();
-    if (page > 1) params.set("page", String(page));
-    skipUrlToStateRef.current = true;
-    router.replace(`/search?${params.toString()}`, { scroll: false });
-  }, [selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag, page]);
-
-  // 絞り込み条件をユーザーが変えたときだけ記録する（キーワードは search で別に記録）
-  useEffect(() => {
-    const state = { categories: selectedCategories, grades: selectedGrades, formats: selectedFormats, freeOnly, tag: selectedTag };
-    const key = filterKey(state);
-    if (key === lastFilterKeyRef.current) return;
-    lastFilterKeyRef.current = key;
-    void track("filter_apply", { metadata: { ...state, source: "search_ui" } });
-  }, [selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag]);
+  }, [filters, setKeyword]);
 
   /* ⑨ Pull-to-refresh イベント */
   useEffect(() => {
     const THRESHOLD = 70;
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     const onStart = (e: TouchEvent) => {
       if (window.scrollY === 0) pullStartY.current = e.touches[0].clientY;
     };
@@ -183,7 +171,8 @@ function SearchInner({ posts, keyword, setKeyword }: {
       if (pullDistRef.current >= THRESHOLD) {
         setIsRefreshing(true);
         router.refresh();
-        setTimeout(() => {
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => {
           setIsRefreshing(false);
           setPullDist(0);
           pullDistRef.current = 0;
@@ -199,6 +188,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
     window.addEventListener("touchmove", onMove, { passive: true });
     window.addEventListener("touchend", onEnd);
     return () => {
+      clearTimeout(refreshTimer);
       window.removeEventListener("touchstart", onStart);
       window.removeEventListener("touchmove", onMove);
       window.removeEventListener("touchend", onEnd);
@@ -213,9 +203,9 @@ function SearchInner({ posts, keyword, setKeyword }: {
   const handleSearch = useCallback(() => {
     window.clearTimeout(searchTimerRef.current);
     trackSearch(latestSearchRef.current.keyword, latestSearchRef.current.resultCount);
-    router.push(`/search?${buildBaseParams().toString()}`);
+    router.push(buildSearchUrl({ ...filters, keyword, page: 1 }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keyword, selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag, router]);
+  }, [keyword, filters, router]);
 
   const activeFilterCount = selectedCategories.length + selectedGrades.length + selectedFormats.length + (freeOnly ? 1 : 0);
   // カテゴリ1つだけで絞っているときは、そのカテゴリの一覧として見出しを出す（page.tsx の metadata と同じ条件）
@@ -224,28 +214,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
       ? selectedCategories[0]
       : null;
 
-  const filtered = useMemo(() => {
-    let result = posts;
-    if (keyword.trim()) {
-      const kw = keyword.trim().toLowerCase();
-      result = result.filter((p) =>
-        p.title.toLowerCase().includes(kw) || p.summary.toLowerCase().includes(kw) ||
-        p.organizer.toLowerCase().includes(kw) || p.tags.some((t) => t.toLowerCase().includes(kw))
-      );
-    }
-    if (selectedCategories.length > 0) result = result.filter((p) => selectedCategories.includes(p.category));
-    if (selectedGrades.length > 0) result = result.filter((p) => selectedGrades.every((g) => p.targetGrade.includes(g)));
-    if (selectedFormats.length > 0) result = result.filter((p) => selectedFormats.includes(p.format));
-    if (freeOnly) result = result.filter((p) => isFree(p.fee));
-    if (selectedTag) result = result.filter((p) => p.tags.includes(selectedTag));
-    // 常に締切が近い順で表示（締切なしは末尾）
-    result = [...result].sort((a, b) => {
-      if (!a.deadline) return 1;
-      if (!b.deadline) return -1;
-      return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
-    });
-    return result;
-  }, [posts, keyword, selectedCategories, selectedGrades, selectedFormats, freeOnly, selectedTag]);
+  const filtered = useMemo(() => filterPosts(posts, { ...filters, keyword }), [posts, filters, keyword]);
 
   // 検索語の記録：Enter・検索ボタン（handleSearch）、入力が止まったとき、URL から開いたとき。
   // 日本語入力の変換中は記録しない（変換が確定してから止まったら記録）
@@ -287,50 +256,6 @@ function SearchInner({ posts, keyword, setKeyword }: {
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  const FilterPanel = () => (
-    <div className="bg-[#FFFFF0] p-5">
-      <h2 className="font-bold text-[#092040] text-lg mb-4">絞り込み検索</h2>
-      <div className="mb-5">
-        <h3 className="text-sm font-bold text-[#092040] mb-2">カテゴリ</h3>
-        {CATEGORY_NAMES.map((cat) => (
-          <label key={cat} className="flex items-center gap-2 mb-2 cursor-pointer">
-            <input type="checkbox" checked={selectedCategories.includes(cat)} onChange={() => toggleItem(selectedCategories, setSelectedCategories, cat)} className="relative appearance-none shrink-0 w-4 h-4 border-2 border-[#092040] rounded bg-[#FFFFF0] checked:bg-[#092040] checked:after:content-[''] checked:after:absolute checked:after:left-[4px] checked:after:top-[1px] checked:after:w-[4px] checked:after:h-[8px] checked:after:border-white checked:after:border-b-2 checked:after:border-r-2 checked:after:rotate-45 cursor-pointer" />
-            <span className="text-sm text-[#092040] font-medium">{cat}</span>
-          </label>
-        ))}
-      </div>
-      <div className="mb-5">
-        <h3 className="text-sm font-bold text-[#092040] mb-2">対象学年</h3>
-        <div className="flex flex-wrap gap-2">
-          {GRADES.map((grade) => (
-            <button key={grade} onClick={() => toggleItem(selectedGrades, setSelectedGrades, grade)}
-              className={`min-w-11 min-h-11 px-3 rounded-full text-sm font-medium border-2 transition-colors ${selectedGrades.includes(grade) ? "bg-[#092040] border-[#092040] text-white" : "border-[#092040] text-[#092040] hover:bg-[#092040]/10"}`}>
-              {grade}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="mb-5">
-        <h3 className="text-sm font-bold text-[#092040] mb-2">形式</h3>
-        {FORMATS.map((fmt) => (
-          <label key={fmt} className="flex items-center gap-2 mb-2 cursor-pointer">
-            <input type="radio" name="format" checked={selectedFormats.includes(fmt)}
-              onChange={() => setSelectedFormats(selectedFormats.includes(fmt) ? [] : [fmt])}
-              onClick={() => { if (selectedFormats.includes(fmt)) setSelectedFormats([]); }}
-              className="relative appearance-none shrink-0 w-4 h-4 border-2 border-[#092040] rounded-full bg-[#FFFFF0] checked:bg-[#092040] checked:after:content-[''] checked:after:absolute checked:after:inset-[3px] checked:after:rounded-full checked:after:bg-white cursor-pointer" />
-            <span className="text-sm text-[#092040] font-medium">{fmt}</span>
-          </label>
-        ))}
-      </div>
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-bold text-[#092040]">無料のみ</span>
-        <button onClick={() => { setFreeOnly(!freeOnly); setPage(1); }} role="switch" aria-checked={freeOnly} aria-label="無料のみ"
-          className={`w-12 h-6 rounded-full transition-colors relative ${freeOnly ? "bg-[#092040]" : "bg-[#092040]/30"}`}>
-          <span className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-[left] ${freeOnly ? "left-7" : "left-1"}`} />
-        </button>
-      </div>
-    </div>
-  );
 
   return (
     <div className="bg-[#FFFFF0] flex flex-col min-h-screen">
@@ -351,79 +276,32 @@ function SearchInner({ posts, keyword, setKeyword }: {
         </div>
       )}
 
-      {/* モバイル：絞り込みFAB(検索FABの上) */}
-      <button
-        type="button"
-        aria-label={filterOpen ? "絞り込みを閉じる" : "絞り込み"}
-        onClick={() => setFilterOpen((v) => !v)}
-        className={`${FAB_BASE_CLASS} mobile-fab fixed right-4 z-50 md:hidden bottom-[calc(env(safe-area-inset-bottom,0px)+7.5rem)]`}
-      >
-        {filterOpen ? (
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#092040" strokeWidth="2.5" strokeLinecap="round">
-            <line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" />
-          </svg>
-        ) : (
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#092040" strokeWidth="2.5" strokeLinecap="round">
-            <line x1="4" y1="6" x2="20" y2="6" /><line x1="8" y1="12" x2="16" y2="12" /><line x1="11" y1="18" x2="13" y2="18" />
-          </svg>
-        )}
-        {!filterOpen && activeFilterCount > 0 && (
-          <span className="absolute -top-1 -right-1 bg-[#EF4444] text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold border-2 border-[#FFFFF0]">
-            {activeFilterCount}
-          </span>
-        )}
-      </button>
-
-      {/* モバイル：絞り込みボトムシート */}
-      {filterOpen && (
-        <div className="fixed inset-0 z-40 md:hidden" onClick={() => setFilterOpen(false)}>
-          <div className="absolute inset-0 bg-black/30" />
-          <div
-            className="absolute bottom-0 left-0 right-0 bg-[#FFFFF0] border-t-2 border-[#092040] rounded-t-[24px] max-h-[80vh] overflow-y-auto animate-bottom-sheet-in"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-center pt-3 pb-1">
-              <div className="w-10 h-1 rounded-full bg-[rgba(9,32,64,0.2)]" />
-            </div>
-            <div className="px-4 pb-4">
-              <div className="flex items-center justify-between mb-4">
-                <span className="font-black text-[#092040] text-lg">絞り込み</span>
-                <CloseButton onClick={() => setFilterOpen(false)} label="フィルターを閉じる" />
-              </div>
-              <FilterPanel />
-              <button onClick={() => setFilterOpen(false)} className={`${NAVY_ACTION_BUTTON_CLASS} w-full mt-4`}>{filtered.length}件を表示</button>
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="flex flex-1 min-w-0 gap-6 px-[5vw] md:px-0 py-[4vw] md:py-0">
         <aside className="w-64 shrink-0 hidden md:block">
-          <div className="sticky top-[calc(var(--navbar-h,73px)+16px)] p-5">
-            <FilterPanel />
+          <div className="sticky top-sticky p-5">
+            <FilterPanel {...{ selectedCategories, selectedGrades, selectedFormats, freeOnly, setSelectedCategories, setSelectedGrades, setSelectedFormats, setFreeOnly, setPage }} />
           </div>
         </aside>
         <main className="flex-1 min-w-0 md:px-6 md:py-6">
           <h1 className="text-[#092040] text-xl md:text-2xl font-black mb-3 md:mb-4">{categoryListingHeading(listingCategory)}</h1>
 
           {/* PC：検索窓 */}
-          <SearchField
+          <SearchCapsule
             className="hidden md:flex mb-4"
             value={keyword}
-            onChange={(v) => { setKeyword(v); setPage(1); }}
+            onChange={(value) => { setKeyword(value); if (page !== 1) setPage(1); }}
             onComposingChange={handleComposingChange}
             onSubmit={handleSearch}
           />
 
-          {/* モバイル：検索窓（検索FABの表示判定に id を使う） */}
-          <SearchField
-            id="search-box"
-            className="md:hidden mb-[3vw]"
-            value={keyword}
-            onChange={(v) => { setKeyword(v); setPage(1); }}
-            onComposingChange={handleComposingChange}
-            onSubmit={handleSearch}
-          />
+          <MobileSearchOverlay posts={posts} filters={filters} advanced />
+
+          {popularTags.length > 0 && (
+            <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="人気のタグ">
+              <span className="text-xs font-bold text-navy-sub">人気のタグ</span>
+              {popularTags.map((tag) => <TagChip key={tag} tag={tag} />)}
+            </div>
+          )}
 
           {/* タグ絞り込み中の表示（絞り込みパネルにない条件なので、モバイルでも出す） */}
           {selectedTag && (
@@ -481,10 +359,10 @@ function SearchInner({ posts, keyword, setKeyword }: {
             <div className="bg-[#FFFFF0] rounded-2xl p-10 text-center">
               <div className="flex flex-col items-center gap-4">
                 <p className="font-bold text-[#092040]">その活動、まだ載ってないかも🐝</p>
-                <p className="text-sm text-gray-500">条件を変えて探してみよう</p>
+                <p className="text-sm text-navy-sub">条件を変えて探してみよう</p>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <button
-                    onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setKeyword(""); setPage(1); }}
+                    onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setKeyword(""); updateFilters({ keyword: "", page: 1 }); }}
                     className={NAVY_ACTION_BUTTON_CLASS}
                   >
                     絞り込みをリセット
@@ -501,12 +379,12 @@ function SearchInner({ posts, keyword, setKeyword }: {
                   </a>
                 </div>
                 <div className="mt-2 w-full">
-                  <p className="text-xs text-gray-500 mb-3">他のカテゴリも見てみよう</p>
+                  <p className="text-xs text-navy-sub mb-3">他のカテゴリも見てみよう</p>
                   <div className="flex flex-wrap justify-center gap-2">
                     {CATEGORY_NAMES.map((cat) => (
                       <button
                         key={cat}
-                        onClick={() => { setSelectedCategories([cat]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setKeyword(""); setPage(1); }}
+                        onClick={() => { setSelectedCategories([cat]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedTag(""); setKeyword(""); updateFilters({ keyword: "", page: 1 }); }}
                         className={`${CATEGORY_TAG_CLASS} transition-colors hover:bg-[#FCBC2A]`}
                       >
                         {cat}
@@ -517,10 +395,11 @@ function SearchInner({ posts, keyword, setKeyword }: {
               </div>
             </div>
           ) : (
-            <ul className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-6 transition-opacity ${cardsVisible ? "opacity-100" : "opacity-0"}`}>
+            // 横長のB型カード。スマホは1列、PC は2列。左の絞り込みがある md〜lg は1枚の幅が足りないので1列のまま
+            <ul className={`grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6 transition-opacity ${cardsVisible ? "opacity-100" : "opacity-0"}`}>
               {paginated.map((post, i) => (
                 <FadeInCard key={post.id} index={i}>
-                  <ActivityCard post={post} />
+                  <ActivityCard post={post} layout="wide" />
                 </FadeInCard>
               ))}
             </ul>
@@ -572,7 +451,7 @@ function SearchInner({ posts, keyword, setKeyword }: {
   );
 }
 
-export default function SearchClient({ posts }: { posts: Post[] }) {
+export default function SearchClient({ posts, popularTags }: { posts: Post[]; popularTags: string[] }) {
   const searchParams = useSearchParams();
   const [keyword, setKeyword] = useState(searchParams.get("q") ?? "");
 
@@ -590,7 +469,7 @@ export default function SearchClient({ posts }: { posts: Post[] }) {
           <LoadingIndicator />
         </div>
       }>
-        <SearchInner posts={posts} keyword={keyword} setKeyword={setKeyword} />
+        <SearchInner posts={posts} popularTags={popularTags} keyword={keyword} setKeyword={setKeyword} />
       </Suspense>
     </>
   );

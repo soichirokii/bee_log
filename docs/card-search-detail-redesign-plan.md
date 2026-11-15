@@ -6,6 +6,89 @@
 - 動きと装飾の整理（#42：矢印カプセル `ArrowCapsule`、主ボタン `PRIMARY_BUTTON_CLASS` ほか、`CloseButton`、`GlassButton`、`.text-link`、動きのトークン）は入っている前提。その部品とトークンを使う。
 - 文字リンクの hover は「帯」ではなく、不透明度70%の `.text-link`（5b70344 で戻した）。
 
+## 引き継ぎメモ（2026-11-12）
+
+ステップ1〜15の実装は済み。ブランチ `feat/card-search-detail-redesign` を継続し、新しいブランチは作っていない。ステップ6〜15も1ステップ1コミット。実機や一部の手動確認は下記のとおり未実施で、実装完了と検証完了は区別する。
+
+### 済んだステップ
+
+| # | コミット | 内容 |
+|---|---|---|
+| 1 | e950c3e | 色と面のトークン |
+| 2 | 92869a8 | 画像URLの組み立て |
+| 3 | ef5b53b | 締切バッジ |
+| 4 | c4324fd | カードA型 |
+| 5 | 349f504 | カードB型と探すページの一覧 |
+| 6 | 63ca990 | 絞り込み・URL・件数の共通化、学年OR、形式名修正 |
+| 7 | 9ad1747 | 探すページの検索カプセル、選択肢、人気タグ |
+| 8 | 452d9bc | トップPCの区切った検索窓 |
+| 9 | faee5ed | 共通のモバイル全画面検索 |
+| 10 | 9c88afc | sticky位置の共通化 |
+| 11 | 07c7980 | 詳細上部、ポスター拡大、参加条件アイコン |
+| 12 | e7e05a7 | 締切カレンダーと応募カード |
+| 13 | 5430167 | 詳細の見出しと本文色 |
+| 14 | b786350 | 未使用部品・アイコン削除 |
+| 15 | 本コミット | 残りの文字・線・背景色を共通トークンへ |
+
+
+「0. 始める前に」は済んでいる（`search/page.tsx` と `seo.ts` の変更は #45 で main に入った）。
+
+### 行番号について
+
+この文書の行番号は実装前の main（738b492）のもの。ステップ1〜5で次のファイルを触ったので、行番号はずれている。名前で探すこと。
+`ActivityCard.tsx`、`DeadlineBadge.tsx`、`DeadlineBlock.tsx`、`MobileApplyButton.tsx`、`SearchClient.tsx`（一覧の ul だけ）、`TopPageClient.tsx`（`ScrollRow` と画像の指定）、`globals.css`、`cloudinary-url.ts`、`deadline.ts`、`posts/[slug]/page.tsx`（画像の指定だけ）、`api/notion-image/route.ts`、`search/page.tsx`（#45）。
+
+### もうある部品（作り直さない）
+
+- **色と面**（正は `globals.css` の `:root`、Tailwind の名前は `tailwind.config.js`）
+  `bg-persimmon`、`text-navy-sub`、`border-line` / `border-line-strong`、`rounded-card`、`shadow-card`、`top-sticky`（＝ `--sticky-top`。ステップ10で使う）。紺と蜜色は `text-navy` / `bg-yellow`。
+  不透明度つきの値なので `text-navy-sub/50` のような指定は重ねない。
+- **画像**（`src/lib/cloudinary-url.ts`）
+  `cloudinaryImage(url, "wide" | "square" | "full", 幅)`、`coverImageSrc(imageUrl, pageId, 形, 幅)`、`cloudinaryOgpImage`、`cloudinaryBodyImage`、`isCloudinaryUrl`、`IMAGE_WIDTH`（card 800 / thumb 400 / large 1600）。
+  `toCloudinaryUrl`、`CARD_TRANSFORM`、`DETAIL_IMAGE_FULL_TRANSFORM` はもうない。
+  ステップ11の「ポスター全体を見る」の元画像は `cloudinaryImage(url, "full", 2000)`。
+- **締切**（`src/lib/deadline.ts`、`DeadlineBadge.tsx`）
+  `getDeadlineStatus`、`hasDeadlineBadge`、`deadlineBadgeLabel`、`<DeadlineBadge status>`。8日以上先と締切なしは `null` を返す。
+  `isDeadlineUrgent`、`deadlineCountLabel`、`DEADLINE_BADGE_*_CLASS` はもうない。
+- **カード**（`ActivityCard.tsx`）
+  `<ActivityCard post layout="tall" | "wide" imagePriority />`。tall が A型、wide が B型。
+  画像の箱には `data-card-image` が付いている（`ScrollRow` の矢印の位置がこれを測っている。消さない）。
+
+### この文書と違う作りにした点（戻さない）
+
+- **探すページの2列は 1024px 以上から。** 768〜1023px は左の絞り込みで1枚が212pxしかなくなるので1列。
+- **カードのキーボードフォーカスでは影を出さない。** 全体共通のフォーカス枠（紺の線＋蜜色の輪）が box-shadow で出るので、影を重ねると枠が消える。線が濃くなるのと画像の寄りは hover と同じ。
+- **トップの横スクロール列**は、影が切れないよう `pt-4 -mt-3 pb-8 -mb-4 px-6 -mx-6` にしてある。余白を詰めると影とフォーカス枠が切れる。
+- **スマホの固定バー**は、8日以上先だとバッジがなくボタンだけになる。日付は足さず、このままとする（持ち主に確認済み）。
+- **本文中の画像**は、これまでの切り方（自動寄せ・幅1200）のまま変えていない。
+- **カードの下の締切の行**は「締切 11月21日（土）」＋右にバッジ。締切なしは「随時募集」。
+
+### 追加で確定したこと（2026-11-12、持ち主に確認済み）
+
+1. **カードの影の濃さ。** `0 8px 24px 紺12%`（`--shadow-card`）で確定。
+2. **B型サムネの切り方。** 正方形のままで確定。
+3. **トップのスライダーの「おすすめ」と緑の「無料」バッジ。** 今回は残す。この作り直しの終了後、別で決める。
+4. **スマホの固定応募バー。** 8日以上先は現状どおり、日付を足さず応募ボタンだけ。
+
+### 確かめ方で分かったこと
+
+- 本番ビルドの確認は `npm run build` のあと `npx next start -p 3100`（`.claude/launch.json` の `beelog-prod`）。
+- ブラウザが裏に回っていると CSS の transition と IntersectionObserver が進まない。探すページのカードはフェードイン（`.fade-in-card`）が終わるまで見えないので、空に見えても壊れているとは限らない。
+- 締切済みと締切なしの記事、本文に画像のある記事は、2026-11-12 時点の実データにない。この3つは画面で確かめられていない。
+- ステップ1〜5で確かめられなかったこと：実機のスマホ、「動きを減らす」設定での動き。
+
+### ステップ6〜15の確認記録
+
+- 各ステップで `npx tsc --noEmit` と `npm run build` が通った。通信制約内のビルドでは `ENOTFOUND api.notion.com` が出たため、最後に通信制約外でも本番ビルドを実行し、Notion通信エラーなしで完了した。
+- 375px・768px・1280pxで検索・詳細画面を確認。ステップ10は1280pxでナビ下端96px、締切カード上端116px（影の下端100pxから16px）を実測。
+- ハイブリット12件、中学生のみ6件、中学生＋高校生のORで12件。URLの7種類のキー、往復変換、OR検索と件数の一致を一時的な検証コードで確認。
+- トップで複数カテゴリと学年を選び、検索先に同じ条件が復元されることを確認。入力した検索語を絞り込み時もURLに含める。履歴からキーワード・学年・形式の復元と、Enterによる選択を確認。
+- 全画面検索は探すページのみ4枚、トップは3枚。形式の変更で12件から4件に更新。キーワードの初期フォーカス、背景のinert化、閉じた後のフォーカス・スクロール復帰を確認。
+- ポスター拡大、閉じるボタンへのフォーカス、Esc・×で閉じる、元リンクへのフォーカス復帰を確認。JSなしでも元画像のリンクになるHTMLを維持したが、JSを無効にしたブラウザでの動作は未確認。
+- 締切なし・締切済み・来年の日付、応募URLなし、本文内応募ボタンのidはHTML生成の検証で確認。画面では来年の日付と、本文内応募ボタンの表示中に固定バーが隠れることを確認。
+- 最終版の探すページで375px・768px・1280pxの画面幅と文書幅が一致し、横にはみ出さないことを確認。フッターの文字色は `rgba(9, 32, 64, 0.7)`。色の残存箇所は対象外のDだけで、DのAbout・お問い合わせ・グラフ定数は差分なし。
+- **未確認**：iOS実機／シミュレータのキーボード表示、実機のタップ、OSの「動きを減らす」を有効にした動作、Spaceでの選択、すべてのTab移動とフォーカストラップ、開閉連打、IMEでの検索・記録タイミング、記録のサーバー到達、JS無効時の遷移、一部の欠損・長文・Notion本文（表・引用・トグル・コールアウト）の画面、管理画面の実データ表示。各コミットの説明にも未確認範囲を記載。
+
 ## 0. 始める前に
 
 - origin/main から新しいブランチを切る。`content/about-faq` には #42 が入っていない。

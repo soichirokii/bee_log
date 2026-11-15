@@ -4,7 +4,6 @@ import { useState, useMemo, Suspense, useEffect, useRef } from "react";
 import { Post } from "@/types/notion";
 import Link from "next/link";
 import FallbackImage from "@/components/FallbackImage";
-import { useRouter } from "next/navigation";
 import Footer from "@/app/components/Footer";
 import Navbar from "@/app/components/Navbar";
 import ActivityCard from "@/app/components/ActivityCard";
@@ -12,11 +11,11 @@ import ViewMoreButton from "@/app/components/ViewMoreButton";
 import ArrowCapsule from "@/app/components/ArrowCapsule";
 import GlassButton from "@/app/components/GlassButton";
 import TagChip from "@/app/components/TagChip";
-import SearchField from "@/app/components/SearchField";
-import { buildSearchUrl } from "@/lib/search-url";
+import SegmentedSearch from "@/app/components/SegmentedSearch";
+import MobileSearchOverlay from "@/app/components/MobileSearchOverlay";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { isFree } from "@/lib/fee";
-import { coverImageSrc } from "@/lib/cloudinary-url";
+import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 // 自動送りの間隔と、スマホ版スライドのフェード時間（--dur-base と同じ 280ms）
@@ -118,7 +117,7 @@ function MobileSlider({ posts }: { posts: Post[] }) {
       <div className="relative w-full aspect-video overflow-hidden">
         <div aria-live={auto.playing ? "off" : "polite"} className={`absolute inset-0 transition-opacity duration-base ${animating ? "opacity-0" : "opacity-100"}`}>
           <Link href={`/posts/${current.slug}`} className="absolute inset-0 block focus-visible:outline-offset-[-4px]">
-            {current.imageUrl ? <FallbackImage src={coverImageSrc(current.imageUrl, current.id)} alt={current.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" /> : <div className="w-full h-full bg-gradient-to-br from-[#FCBC2A] to-[#092040]" />}
+            {current.imageUrl ? <FallbackImage src={coverImageSrc(current.imageUrl, current.id, "wide", IMAGE_WIDTH.large)} alt={current.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" /> : <div className="w-full h-full bg-gradient-to-br from-[#FCBC2A] to-[#092040]" />}
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
             <div className="absolute top-[2vw] left-[2vw] flex gap-[1.5vw]">
               {current.isFeatured && <span className="bg-white text-[#092040] text-[2.5vw] font-bold px-[2.5vw] py-[1vw] rounded-full">おすすめ</span>}
@@ -172,7 +171,7 @@ function HeroSlider({ posts }: { posts: Post[] }) {
     <div role="region" aria-roledescription="カルーセル" aria-label="おすすめの活動" className="group relative w-full aspect-video overflow-hidden" {...auto.regionProps}>
       <div aria-live={auto.playing ? "off" : "polite"}>
         <Link href={`/posts/${current.slug}`} className="absolute inset-0 block focus-visible:outline-offset-[-4px]">
-          {current.imageUrl ? <FallbackImage src={coverImageSrc(current.imageUrl, current.id)} alt={current.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" /> : <div className="w-full h-full bg-gray-100" />}
+          {current.imageUrl ? <FallbackImage src={coverImageSrc(current.imageUrl, current.id, "wide", IMAGE_WIDTH.large)} alt={current.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" /> : <div className="w-full h-full bg-gray-100" />}
           {/* テキスト可読性のためのボトムグラデ（写真は極力そのまま、下だけ軽く暗く。紺のかぶせは廃止） */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
 
@@ -256,9 +255,13 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
     const update = () => {
       setCanLeft(el.scrollLeft > 1);
       setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
-      const first = el.firstElementChild as HTMLElement | null;
-      // カード画像は aspect-video（16:9）なので、その縦中央に矢印（44px）を合わせる
-      if (first) setArrowTop(first.offsetTop + (first.offsetWidth * 9) / 32 - 22);
+      // 矢印（44px）をカード画像の縦中央に合わせる。画像の位置と高さを実測する（カードの線や余白が変わってもずれない）
+      const image = el.querySelector<HTMLElement>("[data-card-image]");
+      const wrap = el.parentElement;
+      if (image && wrap) {
+        const imageRect = image.getBoundingClientRect();
+        setArrowTop(imageRect.top - wrap.getBoundingClientRect().top + imageRect.height / 2 - 22);
+      }
     };
     update();
     el.addEventListener("scroll", update, { passive: true });
@@ -281,7 +284,9 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative">
-      <ul ref={ref} className="flex gap-4 overflow-x-auto pt-1 pb-4 px-1 -mx-1 scrollbar-hide">
+      {/* 横スクロールの箱は上下もはみ出しを切るので、カードの影（上16px・左右24px・下32px）とフォーカス枠の分だけ
+          内側に余白を取り、同じだけ外側へ負の余白で広げる。上は見出しとのすき間（16px）に収めて、見出しのリンクに重ねない */}
+      <ul ref={ref} className="flex gap-4 overflow-x-auto pt-4 -mt-3 pb-8 -mb-4 px-6 -mx-6 scrollbar-hide">
         {children}
       </ul>
       {canLeft && (
@@ -319,7 +324,6 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
   setKeyword: (v: string) => void;
   popularTags: string[];
 }) {
-  const router = useRouter();
   const featuredPosts = useMemo(() => posts.filter((p) => p.isFeatured), [posts]);
   // 記事ありカテゴリのみ抽出（ステッカーの回転を可視セクション順で互い違いにするため）
   const categorySections = useMemo(
@@ -337,13 +341,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
 
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
-        <SearchField
-          id="search-box"
-          className="mb-[5vw]"
-          value={keyword}
-          onChange={setKeyword}
-          onSubmit={() => router.push(buildSearchUrl(keyword))}
-        />
+        <MobileSearchOverlay posts={posts} />
         <div className="mb-[6vw]">
           <div className="flex items-center justify-between mb-[3vw]">
             <h2 className="text-[#092040] text-[5vw] font-black">おすすめの活動</h2>
@@ -362,20 +360,15 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
 
       {/* PC */}
       <div className="hidden md:block">
-        <div className="bg-[#FFFFF0] px-16 pb-10 border-b border-gray-100">
+        <div className="bg-[#FFFFF0] px-16 pb-10 border-b border-line">
           <div className="max-w-3xl mx-auto">
             <HeroSlider posts={posts} />
           </div>
         </div>
 
-        <div className="px-16 py-8 bg-[#FFFFF0] border-b border-gray-100">
+        <div className="px-16 py-8 bg-[#FFFFF0] border-b border-line">
           <div className="max-w-3xl mx-auto">
-            <SearchField
-              className="mb-4"
-              value={keyword}
-              onChange={setKeyword}
-              onSubmit={() => router.push(buildSearchUrl(keyword))}
-            />
+            <SegmentedSearch keyword={keyword} onKeywordChange={setKeyword} />
             <div className="flex items-center justify-center gap-3 flex-wrap">
               <span className="text-[#092040] font-bold text-sm">人気のタグ:</span>
               {popularTags.map((tag) => (

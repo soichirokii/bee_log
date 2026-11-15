@@ -14,6 +14,17 @@
   /* 上の 2 本を時間反転したもの。開いた動きをそのまま巻き戻して閉じるときに使う */
   --ease-enter-reverse: cubic-bezier(0.64, 0, 0.78, 0);
   --ease-spring-reverse: cubic-bezier(0.36, 0, 0.66, -0.56);
+
+  /* 色と面のトークン。Tailwind の text-navy-sub / border-line / rounded-card などからも参照する */
+  --color-surface: #F7F5E8;
+  --color-persimmon: #D2452E;                 /* 「本日締切」だけ。上の文字は白（4.53:1）。明るくしない */
+  --color-navy-sub: rgb(9 32 64 / 0.7);       /* 補助の文字。グレーの代わり（クリーム地で 6.1:1） */
+  --color-line: rgb(9 32 64 / 0.08);          /* カードの線・区切り線 */
+  --color-line-strong: rgb(9 32 64 / 0.35);   /* 線の hover */
+  --radius-card: 16px;
+  --shadow-card: 0 8px 24px rgb(9 32 64 / 0.12); /* カードの hover・締切カード */
+  /* 画面上部に貼りつく要素の top。ナビの高さ ＋ ナビの影 4px ＋ すき間 16px */
+  --sticky-top: calc(var(--navbar-h, 80px) + 4px + 16px);
 }
 
 /* 0 にすると transitionend が発火しないため 1ms にとどめる */
@@ -32,15 +43,18 @@
   box-sizing: border-box;
 }
 
-/* マウス操作時はフォーカスリングを非表示、キーボード操作時のみ表示 */
-/* マウスのクリックではブラウザが :focus-visible を付けないので、JS なしでもキーボード操作のときだけ出る。
-   紺の線（アイボリー地で 16:1）の外側に黄色を重ね、紺地の上でも見えるようにする（WCAG 1.4.11）。
-   :where() で詳細度を 0 にし、個別の outline-offset などで上書きできるようにする */
+/* 細い二色の輪郭で、明るい面と写真の上の両方で位置を示す。 */
 :focus:not(:focus-visible) { outline: none; }
 :where(:focus-visible) {
   outline: 2px solid #092040;
   outline-offset: 2px;
-  box-shadow: 0 0 0 6px #FCBC2A;
+  box-shadow: 0 0 0 3px #FFFFF0;
+}
+
+/* 入力欄は外枠を重ねず、下線で入力位置を示す。 */
+:where(input:not([type="checkbox"]):not([type="radio"]), textarea):focus-visible {
+  outline: none;
+  box-shadow: inset 0 -2px 0 #092040;
 }
 
 .scrollbar-hide::-webkit-scrollbar {
@@ -109,36 +123,6 @@
   .fade-in-card {
     transform: none;
     transition-delay: 0s;
-  }
-}
-
-/* 活動カード：右上を起点にした円形リビール＋VIEW MORE。
-   clip-pathの初期値・hover値は「必ず」CSSクラスで定義する。
-   初期値をインラインstyleにするとhover側クラスを上書きできず動かなくなるため。 */
-.card-reveal {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(9, 32, 64, 0.42);
-  clip-path: circle(0% at 100% 0%);
-  transition: clip-path 0.45s ease;
-}
-/* hoverはマウス環境だけ（スマホでタップ後に円が残らないように）。キーボードはfocus-visibleで同じ見た目にする */
-@media (hover: hover) {
-  .activity-card:hover .card-reveal {
-    clip-path: circle(150% at 100% 0%);
-  }
-}
-.activity-card:focus-visible .card-reveal {
-  clip-path: circle(150% at 100% 0%);
-}
-
-/* 動きを減らす設定では円を広げず、すぐに切り替える（0 にすると transitionend が来ないので 1ms） */
-@media (prefers-reduced-motion: reduce) {
-  .card-reveal {
-    transition-duration: 1ms;
   }
 }
 
@@ -341,4 +325,50 @@ input[type="search"]::-webkit-search-results-decoration {
 /* Safari は上記だけでは内部の装飾コンテナに縦線を描画し続けることがあるため個別に無効化 */
 input[type="search"]::-webkit-textfield-decoration-container {
   -webkit-appearance: none;
+}
+
+/* 検索窓の選択肢：閉じるときも同じトークンで戻す。 */
+.search-popover {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity var(--dur-fast) var(--ease-exit), transform var(--dur-fast) var(--ease-exit), visibility var(--dur-fast);
+}
+.search-popover--open {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+  transition-timing-function: var(--ease-enter);
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-popover { transition: none; transform: none; }
+}
+
+.mobile-search-overlay {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-exit), transform var(--dur-base) var(--ease-exit), visibility var(--dur-base);
+}
+.mobile-search-overlay--open {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  transition-timing-function: var(--ease-enter);
+}
+.search-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows var(--dur-base) var(--ease-exit), visibility var(--dur-base);
+}
+.search-accordion--open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition-timing-function: var(--ease-enter);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-search-overlay, .search-accordion { transition: none; transform: none; }
 }

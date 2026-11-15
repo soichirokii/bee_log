@@ -4,91 +4,143 @@ import Link from "next/link";
 import FallbackImage from "@/components/FallbackImage";
 import { Post } from "@/types/notion";
 import { CATEGORY_TAG_CLASS, SEASON_TAGS } from "@/constants/categories";
-import { deadlineCountLabel, getDeadlineStatus, isDeadlineUrgent } from "@/lib/deadline";
-import { DEADLINE_BADGE_URGENT_CLASS } from "./DeadlineBadge";
+import { getDeadlineStatus } from "@/lib/deadline";
+import { formatJstDateWithWeekday } from "@/lib/date";
+import DeadlineBadge from "./DeadlineBadge";
 import { isFree } from "@/lib/fee";
-import { coverImageSrc } from "@/lib/cloudinary-url";
+import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { track } from "@/lib/track";
 
-// 全ページ共通の活動カード。
-// 【影が切れないための構造】
-//   - 外側ラッパー(Link)には overflow-hidden を付けない。box-shadow と浮き上がりtransformはここに効かせる。
-//   - overflow-hidden は画像を包む内側のdivのみ。角丸も上2つ(12px 12px 0 0)だけそこで付ける。
+// 面：温かいアイボリー、線は紺8%、角丸16px。hover と キーボードのフォーカスで線が濃くなり、画像が少し寄る。影は hover だけ
+// （フォーカスは全体共通のフォーカス枠が影の位置に出るため、重ねない）。
+// h-full で親（li など）の高さいっぱいに伸びるので、行の中でいちばん高いカードに合う。
+const CARD_CLASS =
+  "group flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface transition-[border-color,box-shadow] duration-slow ease-enter hover:border-line-strong hover:shadow-card focus-visible:border-line-strong";
+// 画像の寄り。拡大は外枠にかける（FallbackImage が画像自体に opacity の transition を持つため）
+const IMAGE_ZOOM_CLASS =
+  "absolute inset-0 transition-transform duration-slow ease-enter group-hover:scale-[1.04] group-focus-visible:scale-[1.04]";
+// ラベル（対象学年・形式・無料・季節）。色で目立たせず、線と補助の文字色だけで並べる
+const LABEL_CLASS = "border border-line rounded-full px-2 py-0.5 text-xs text-navy-sub whitespace-nowrap";
+
+/** カードに並べるラベル。対象学年は1つにまとめる */
+function activityLabels(post: Post): string[] {
+  const season = post.tags.find((tag) => SEASON_TAGS.includes(tag));
+  return [
+    post.targetGrade.join("・"),
+    post.format,
+    isFree(post.fee) ? "無料" : "",
+    season ?? "",
+  ].filter((label) => label !== "");
+}
+
+// カテゴリ・タイトル・主催者・ラベル。A型とB型で同じ並び。
+// 横に並べたときにそろうよう、タイトルは2行分・主催者は1行分の高さを常に取る（titleClass で指定）
+function CardText({ post, titleClass }: { post: Post; titleClass: string }) {
+  const labels = activityLabels(post);
+  return (
+    <>
+      {post.category && (
+        <div className="mb-2 flex">
+          <span className={CATEGORY_TAG_CLASS}>{post.category}</span>
+        </div>
+      )}
+      <h3 className={`text-navy font-bold leading-snug line-clamp-2 ${titleClass}`}>{post.title}</h3>
+      <p className="mt-1 text-sm text-navy-sub line-clamp-1 min-h-[1lh]">{post.organizer}</p>
+      {labels.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-1.5">
+          {labels.map((label) => (
+            <li key={label} className={LABEL_CLASS}>{label}</li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+// 締切の行。カードの下端に固定する。8日以上先は日付だけ、7日前からバッジが付く（DeadlineBadge）
+function CardDeadline({ post }: { post: Post }) {
+  const status = getDeadlineStatus(post.deadline);
+  return (
+    <div className="mt-auto pt-4">
+      {/* min-h はバッジの高さ。バッジのあるなしでカードの高さが変わらないようにする */}
+      <div className="flex min-h-[calc(theme(spacing.6)+theme(spacing.3)+1px)] items-center justify-between gap-2 border-t border-line pt-3">
+        <p className={`text-sm font-bold ${status.kind === "closed" ? "text-navy-sub" : "text-navy"}`}>
+          <span className="mr-2 text-xs font-normal text-navy-sub">締切</span>
+          {post.deadline ? formatJstDateWithWeekday(post.deadline) : "随時募集"}
+        </p>
+        <DeadlineBadge status={status} />
+      </div>
+    </div>
+  );
+}
+
+// 活動カード。同じ情報から2つの形を作る。
+//   - tall（A型）：16:9の画像が上、情報が下。トップの各列、詳細ページの「関連する活動」など
+//   - wide（B型）：文字が左、正方形のサムネが右。探すページの一覧
 export default function ActivityCard({
   post,
+  layout = "tall",
   imagePriority = false,
 }: {
   post: Post;
+  layout?: "tall" | "wide";
   imagePriority?: boolean;
 }) {
-  const status = getDeadlineStatus(post.deadline);
-  const urgent = isDeadlineUrgent(status);
-  const countLabel = deadlineCountLabel(status);
-  const seasonTag = post.tags.find((t) => SEASON_TAGS.includes(t));
-  const free = isFree(post.fee);
+  const linkProps = {
+    href: `/posts/${post.slug}`,
+    onClick: () => track("card_click", {
+      activity_id: post.id,
+      slug: post.slug,
+      metadata: { category: post.category, tags: post.tags },
+    }),
+  };
+  // 画像のないカードは alt を空にする（タイトルは見出しで読まれる）
+  const alt = post.imageUrl ? post.title : "";
+
+  if (layout === "wide") {
+    return (
+      <Link {...linkProps} className={`${CARD_CLASS} p-4`}>
+        <div className="flex items-start gap-4">
+          <div className="flex min-w-0 flex-1 flex-col">
+            {/* 2列で並ぶ幅（lg 以上）のときだけ、タイトルの高さを2行分そろえる */}
+            <CardText post={post} titleClass="text-base lg:min-h-[2lh]" />
+          </div>
+          {/* shrink-0 と固定の幅で、長いタイトルや主催者名に押されてもつぶれない */}
+          <div data-card-image className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-lg bg-[#FFFFF0] xl:w-32">
+            <div className={IMAGE_ZOOM_CLASS}>
+              <FallbackImage
+                src={post.imageUrl ? coverImageSrc(post.imageUrl, post.id, "square", IMAGE_WIDTH.thumb) : "/noimage.svg"}
+                alt={alt}
+                fill
+                sizes="128px"
+                priority={imagePriority}
+                className="object-cover"
+              />
+            </div>
+          </div>
+        </div>
+        <CardDeadline post={post} />
+      </Link>
+    );
+  }
 
   return (
-    <Link
-      href={`/posts/${post.slug}`}
-      className="activity-card group relative block bg-[#FFFFF0]"
-      onClick={() => track("card_click", {
-        activity_id: post.id,
-        slug: post.slug,
-        metadata: { category: post.category, tags: post.tags },
-      })}
-    >
-      {/* 画像コンテナ：overflow-hidden はここだけ（角丸なし・常に直角） */}
-      <div className="relative w-full aspect-video overflow-hidden bg-[#FFFFF0]">
-        {post.imageUrl ? (
+    <Link {...linkProps} className={CARD_CLASS}>
+      <div data-card-image className="relative w-full aspect-video shrink-0 overflow-hidden bg-[#FFFFF0]">
+        <div className={IMAGE_ZOOM_CLASS}>
           <FallbackImage
-            src={coverImageSrc(post.imageUrl, post.id)}
-            alt={post.title}
+            src={post.imageUrl ? coverImageSrc(post.imageUrl, post.id) : "/noimage.svg"}
+            alt={alt}
             fill
             sizes="(max-width: 768px) 100vw, 33vw"
             priority={imagePriority}
             className="object-cover"
           />
-        ) : (
-          <FallbackImage
-            src="/noimage.svg"
-            alt="No Image"
-            fill
-            sizes="(max-width: 768px) 100vw, 33vw"
-            priority={imagePriority}
-            className="object-cover"
-          />
-        )}
-
-        {/* 右上起点の円形リビール＋VIEW MORE。clip-pathは .card-reveal / .activity-card:hover で定義 */}
-        <div className="card-reveal z-10" aria-hidden="true">
-          <span className="text-[#FFFFF0] text-[13px] font-semibold tracking-[0.2em]">VIEW MORE</span>
-        </div>
-
-        {/* 左上バッジ */}
-        <div className="absolute top-2 left-2 z-20 flex gap-1 flex-wrap max-w-[70%] transition-opacity duration-150 motion-reduce:transition-none [@media(hover:hover)]:group-hover:opacity-0 group-focus-visible:opacity-0">
-          {post.isFeatured && <span className="bg-white text-[#092040] text-xs font-bold px-2 py-1 rounded-full border border-gray-200">おすすめ</span>}
-          {seasonTag && <span className="bg-[#F59E0B] text-[#092040] text-xs font-bold px-2 py-1 rounded-full">{seasonTag}</span>}
-        </div>
-
-        {/* 右上バッジ */}
-        <div className="absolute top-2 right-2 z-20 flex flex-col gap-1 items-end transition-opacity duration-150 motion-reduce:transition-none [@media(hover:hover)]:group-hover:opacity-0 group-focus-visible:opacity-0">
-          {free && <span className="bg-[#4ADE80] text-[#092040] text-xs font-bold px-2 py-1 rounded-full">無料</span>}
-          {urgent && <span className={DEADLINE_BADGE_URGENT_CLASS}>締切間近</span>}
         </div>
       </div>
-
-      {/* 本文 */}
-      <div className="p-4 bg-[#FFFFF0]">
-        <div className="flex items-center gap-2 text-xs mb-2 flex-wrap">
-          {post.category && <span className={CATEGORY_TAG_CLASS}>{post.category}</span>}
-          {post.organizer && <span className="text-gray-500">{post.organizer}</span>}
-        </div>
-        <h3 className="text-[#092040] text-xl font-bold line-clamp-2">{post.title}</h3>
-        {countLabel !== null && (
-          <p className={`text-xs mt-1.5 font-bold ${urgent ? "text-[#EF4444]" : "text-gray-500"}`}>
-            {countLabel}
-          </p>
-        )}
+      <div className="flex flex-1 flex-col p-4">
+        <CardText post={post} titleClass="text-lg min-h-[2lh]" />
+        <CardDeadline post={post} />
       </div>
     </Link>
   );
