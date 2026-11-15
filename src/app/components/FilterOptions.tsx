@@ -16,7 +16,7 @@ export default function FilterOptions({ label, options, selected, onChange, mult
         {options.map((option) => (
           <button key={option} type="button" aria-pressed={selected.includes(option)}
             onClick={() => onChange(selected.includes(option) ? selected.filter((value) => value !== option) : multiple ? [...selected, option] : [option])}
-            className={`min-h-11 rounded-full border px-3 py-2 text-sm font-medium transition-colors ${selected.includes(option) ? "border-navy bg-navy text-white" : "border-line bg-white text-navy hover:border-line-strong"}`}>
+            className={`min-h-11 rounded-full border px-3 py-2 text-sm font-medium transition-colors ${selected.includes(option) ? "border-navy bg-navy text-white" : "border-line bg-surface text-navy hover:border-line-strong"}`}>
             {option}
           </button>
         ))}

@@ -20,7 +20,7 @@ export default function SearchCapsule({ value, onChange, onSubmit, onComposingCh
         event.preventDefault();
         if (!composingRef.current) onSubmit();
       }}
-      className={`flex items-center gap-3 rounded-full border border-line bg-white p-2 pl-5 ${className}`}>
+      className={`flex items-center gap-3 rounded-full border border-line bg-surface p-2 pl-5 ${className}`}>
       <input type="search" name="q" enterKeyHint="search" aria-label="活動を検索"
         placeholder="活動名、スキル、主催者などで検索..." value={value}
         onChange={(event) => onChange(event.target.value)}

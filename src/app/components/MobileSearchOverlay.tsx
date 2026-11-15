@@ -88,7 +88,7 @@ export default function MobileSearchOverlay({ posts, filters = EMPTY, advanced =
 
   return <>
     <button id="search-box" ref={capsuleRef} type="button" onClick={(event) => show(event.currentTarget)} aria-haspopup="dialog" aria-expanded={open}
-      className="mb-4 flex w-full items-center gap-3 rounded-full border border-line bg-white p-4 text-left text-navy md:hidden">
+      className="mb-4 flex w-full items-center gap-3 rounded-full border border-line bg-surface p-4 text-left text-navy md:hidden">
       <SearchIcon size={22} />
       <span className="min-w-0 flex-1"><span className="block font-bold">活動を探す</span><span className="block truncate text-xs text-navy-sub">キーワード・カテゴリ・学年</span></span>
       {activeCount > 0 && <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-navy px-2 text-xs font-bold text-white" aria-label={`選択中の条件${activeCount}件`}>{activeCount}</span>}
@@ -109,7 +109,7 @@ export default function MobileSearchOverlay({ posts, filters = EMPTY, advanced =
           close();
         }}>
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-2">
-            {sections.map(({ key, title, summary }) => <section key={key} className="rounded-card border border-line bg-white p-4">
+            {sections.map(({ key, title, summary }) => <section key={key} className="rounded-card border border-line bg-surface p-4">
               <button type="button" className="flex min-h-11 w-full items-center justify-between gap-3 text-left" aria-expanded={section === key} aria-controls={`mobile-search-${key}`} onClick={() => setSection(section === key ? null : key)}>
                 <span className="font-bold">{title}</span><span className="max-w-[50%] truncate text-xs text-navy-sub">{summary}</span>
               </button>

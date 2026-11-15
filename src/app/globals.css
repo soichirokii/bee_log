@@ -16,6 +16,7 @@
   --ease-spring-reverse: cubic-bezier(0.36, 0, 0.66, -0.56);
 
   /* 色と面のトークン。Tailwind の text-navy-sub / border-line / rounded-card などからも参照する */
+  --color-surface: #F7F5E8;
   --color-persimmon: #D2452E;                 /* 「本日締切」だけ。上の文字は白（4.53:1）。明るくしない */
   --color-navy-sub: rgb(9 32 64 / 0.7);       /* 補助の文字。グレーの代わり（クリーム地で 6.1:1） */
   --color-line: rgb(9 32 64 / 0.08);          /* カードの線・区切り線 */
@@ -42,15 +43,18 @@
   box-sizing: border-box;
 }
 
-/* マウス操作時はフォーカスリングを非表示、キーボード操作時のみ表示 */
-/* マウスのクリックではブラウザが :focus-visible を付けないので、JS なしでもキーボード操作のときだけ出る。
-   紺の線（アイボリー地で 16:1）の外側に黄色を重ね、紺地の上でも見えるようにする（WCAG 1.4.11）。
-   :where() で詳細度を 0 にし、個別の outline-offset などで上書きできるようにする */
+/* 細い二色の輪郭で、明るい面と写真の上の両方で位置を示す。 */
 :focus:not(:focus-visible) { outline: none; }
 :where(:focus-visible) {
   outline: 2px solid #092040;
   outline-offset: 2px;
-  box-shadow: 0 0 0 6px #FCBC2A;
+  box-shadow: 0 0 0 3px #FFFFF0;
+}
+
+/* 入力欄は外枠を重ねず、下線で入力位置を示す。 */
+:where(input:not([type="checkbox"]):not([type="radio"]), textarea):focus-visible {
+  outline: none;
+  box-shadow: inset 0 -2px 0 #092040;
 }
 
 .scrollbar-hide::-webkit-scrollbar {

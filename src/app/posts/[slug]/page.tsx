@@ -314,7 +314,7 @@ function ConditionList({ conditions, className }: { conditions: Condition[]; cla
   return (
     <dl className={className}>
       {conditions.map(({ label, value, icon }) => (
-        <div key={label} className="min-w-0 rounded-card border border-line bg-white p-3 md:p-4">
+        <div key={label} className="min-w-0 rounded-card border border-line bg-surface p-3 md:p-4">
           <dt className="flex flex-wrap items-center gap-1.5 text-xs text-navy-sub mb-2">
             <ConditionIcon name={icon} />
             {label}
@@ -549,7 +549,7 @@ export default async function PostDetailPage({
 
       <header className="px-[5vw] md:px-16 pt-4 md:pt-8">
         {post.imageUrl && (
-          <div className="relative mb-6 aspect-video w-full overflow-hidden rounded-card bg-white">
+          <div className="relative mb-6 aspect-video w-full overflow-hidden rounded-card bg-surface">
             <FallbackImage src={coverImageSrc(post.imageUrl, post.id, "wide", IMAGE_WIDTH.large)} alt={post.title} fill sizes="(max-width: 767px) 90vw, calc(100vw - 128px)" priority className="object-cover" />
             <PosterLink src={isCloudinaryUrl(post.imageUrl) ? cloudinaryImage(post.imageUrl, "full", 2000) : coverImageSrc(post.imageUrl, post.id, "full", 2000)} title={post.title} />
           </div>
@@ -569,7 +569,7 @@ export default async function PostDetailPage({
           {/* 左：本文 */}
           <div className="flex-1 min-w-0">
             {/* モバイルのみ：締切ブロック（PC は右の sticky 枠に出す） */}
-            <div className="md:hidden rounded-card border border-line bg-white shadow-card p-4 mb-6 space-y-5">
+            <div className="md:hidden rounded-card border border-line bg-surface shadow-card p-4 mb-6 space-y-5">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
               <ApplyActions id={INLINE_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="body" />
             </div>
@@ -654,7 +654,7 @@ export default async function PostDetailPage({
 
           {/* 右：締切と応募の sticky 枠（PC のみ） */}
           <aside className="hidden md:block md:w-[clamp(320px,42%,480px)] shrink-0 md:sticky md:top-sticky">
-            <div className="rounded-card border border-line bg-white shadow-card p-6 flex flex-col gap-6">
+            <div className="rounded-card border border-line bg-surface shadow-card p-6 flex flex-col gap-6">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
               <ApplyActions id={SIDEBAR_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="sidebar" />
             </div>

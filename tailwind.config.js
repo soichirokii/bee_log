@@ -23,6 +23,7 @@ module.exports = {
         spring: "var(--ease-spring)",
       },
       colors: {
+        surface: "var(--color-surface)",
         navy: "#092040",
         yellow: "#FCBC2A",
         // 以下は globals.css の :root が正。不透明度つきの値なので /70 などの指定は重ねない

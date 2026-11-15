@@ -63,7 +63,7 @@ export default function LinePopup() {
         shown ? "opacity-100 translate-y-0 ease-enter" : "opacity-0 translate-y-4 ease-exit pointer-events-none"
       }`}
     >
-      <div className="bg-white shadow-2xl w-52 md:w-64 overflow-hidden rounded-2xl">
+      <div className="bg-surface shadow-2xl w-52 md:w-64 overflow-hidden rounded-2xl">
         {/* 閉じるボタン。紺の帯の上なのでクリームの×だけ（丸なし）。押せる範囲は 44px で、×が帯の中に収まる位置に置く */}
         <CloseButton onClick={dismiss} label="閉じる" tone="cream" size="sm" circle={false} className="absolute -top-1.5 -right-1.5 md:-top-0.5 md:-right-0.5 z-10" />
 

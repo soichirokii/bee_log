@@ -8,7 +8,7 @@ export default function DeadlineBlock({ deadline, status }: { deadline: string |
     <div className="flex items-center gap-4">
       {parts && <div aria-hidden="true" className="w-20 shrink-0 overflow-hidden rounded-card border border-line text-center text-navy">
         <div className="bg-yellow py-1 text-sm font-bold">{parts[1]}月</div>
-        <div className="bg-white py-2 text-3xl font-black">{parts[2]}</div>
+        <div className="bg-surface py-2 text-3xl font-black">{parts[2]}</div>
       </div>}
       <div className="min-w-0">
         <p className="mb-2 text-sm font-bold text-navy-sub">応募締切</p>
