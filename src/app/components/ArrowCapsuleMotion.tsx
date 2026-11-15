@@ -2,22 +2,27 @@
 
 import { useEffect } from "react";
 
-// 矢印カプセルの入れ替わり（hover / キーボードのフォーカスで、矢印が進む向きへ抜けて反対側から次が入る）。
-// CSS の transition だと、途中で hover を外したときに逆向きへ戻ってしまう。ここでは
-//   - 入るときも出るときも、毎回「進む向きへ抜けて、反対側から入る」を最後まで再生する
-//   - 再生中に状態が変わったら、終わってから最新の状態に合わせてもう1回だけ再生する
-// ことで、素早く出入りしても矢印が止まる・2つ重なって止まる・消えたままになる、を起こさない。
+// 矢印カプセルの入れ替わり（矢印が進む向きへ抜けて、反対側から次が入る）。
+//   - マウスが乗っている間は、ひと休みを挟みながらずっと繰り返す。離れたら、再生中の1回を最後まで見せて止まる
+//   - キーボードのフォーカスでは、入るときと出るときに1回ずつだけ再生する（フォーカスは長く残るので繰り返さない）
+// CSS の transition / animation だと、途中で hover を外したときに逆向きへ戻る・途中で切れる。ここでは
+// 1回分を必ず最後まで再生し、終わってから最新の状態を見て次を決めることで、素早く出入りしても
+// 矢印が止まる・2つ重なって止まる・消えたままになる、を起こさない。
 // ページ全体で1つだけ置き、親の a / button へのイベントをまとめて拾う（部品ごとの hooks は不要）。
 
 const HOST_SELECTOR = "a, button";
 const CAPSULE_SELECTOR = ".arrow-capsule";
 
 type HostState = {
-  // いまポインタかフォーカスが乗っているか
-  active: boolean;
+  // マウスが乗っているか
+  hover: boolean;
+  // キーボードのフォーカスが乗っているか
+  focus: boolean;
   // 最後に再生したのが「乗った」側か
   shown: boolean;
   running: boolean;
+  // 繰り返しの合間のひと休みを、いますぐ終わらせる（休んでいないときは undefined）
+  endRest?: () => void;
 };
 
 const states = new WeakMap<Element, HostState>();
@@ -25,7 +30,7 @@ const states = new WeakMap<Element, HostState>();
 function getState(host: Element): HostState {
   let state = states.get(host);
   if (!state) {
-    state = { active: false, shown: false, running: false };
+    state = { hover: false, focus: false, shown: false, running: false };
     states.set(host, state);
   }
   return state;
@@ -35,16 +40,22 @@ function readTokens() {
   const style = getComputedStyle(document.documentElement);
   return {
     duration: parseFloat(style.getPropertyValue("--dur-base")) || 280,
+    // 繰り返しの2回目から先は、1回をゆっくり流す
+    repeatDuration: parseFloat(style.getPropertyValue("--dur-slow")) || 450,
+    // 繰り返すときに、矢印が中央で止まって見える時間（--dur-slow の2倍）
+    rest: (parseFloat(style.getPropertyValue("--dur-slow")) || 450) * 2,
     easing: style.getPropertyValue("--ease-enter").trim() || "ease-out",
   };
 }
 
-function isDisabled(host: Element): boolean {
-  return host.matches(":disabled, [aria-disabled='true']");
+// 動きを減らす設定・無効のボタンでは入れ替えない
+function canAnimate(host: Element): boolean {
+  if (host.matches(":disabled, [aria-disabled='true']")) return false;
+  return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 // 1回分の入れ替わりを再生し、終わったら Promise を解決する
-function playPass(capsule: HTMLElement): Promise<void> {
+function playPass(capsule: HTMLElement, repeat: boolean): Promise<void> {
   const current = capsule.querySelector<HTMLElement>('[data-role="current"]');
   const next = capsule.querySelector<HTMLElement>('[data-role="next"]');
   if (!current || !next) return Promise.resolve();
@@ -56,7 +67,9 @@ function playPass(capsule: HTMLElement): Promise<void> {
   // カプセルの外まで完全に出る距離（端から少し余分に）
   const dx = diagonal ? height / 2 + icon / 2 + 2 : width / 2 + icon / 2 + 2;
   const dy = diagonal ? -dx : 0;
-  const { duration, easing } = readTokens();
+  const tokens = readTokens();
+  const duration = repeat ? tokens.repeatDuration : tokens.duration;
+  const easing = tokens.easing;
   const options: KeyframeAnimationOptions = { duration, easing, fill: "none" };
 
   // fill: none なので、終わった瞬間に current は中央へ、next は待機位置へ戻る。
@@ -75,26 +88,50 @@ function playPass(capsule: HTMLElement): Promise<void> {
   );
 }
 
+// 繰り返しの合間のひと休み。マウスが出入りしたら endRest で切り上げる
+function rest(state: HostState, ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      window.clearTimeout(timer);
+      state.endRest = undefined;
+      resolve();
+    };
+    const timer = window.setTimeout(done, ms);
+    state.endRest = done;
+  });
+}
+
 function sync(host: Element) {
   const state = getState(host);
-  if (state.running || state.active === state.shown) return;
+  if (state.running) return;
+  // スクロールなどで、pointerout が来ないままマウスの下から外れたとき
+  if (state.hover && !host.matches(":hover")) state.hover = false;
+  const active = state.hover || state.focus;
   const capsule = host.querySelector<HTMLElement>(CAPSULE_SELECTOR);
-  if (!capsule || !capsule.isConnected) {
-    state.shown = state.active;
+  // ページ遷移で消えたボタン・動かさない条件のときは、状態だけ合わせて止まる
+  if (!capsule || !capsule.isConnected || !canAnimate(host)) {
+    state.shown = active;
     return;
   }
-  state.shown = state.active;
+  const loop = state.hover;
+  if (!loop && active === state.shown) return;
+  // 乗った瞬間の1回は速く応え、乗ったまま続く2回目からゆっくりにする
+  const repeat = loop && state.shown;
+  state.shown = loop || active;
   state.running = true;
-  void playPass(capsule).then(() => {
-    state.running = false;
-    sync(host);
-  });
+  void playPass(capsule, repeat)
+    .then(() => (loop && state.hover ? rest(state, readTokens().rest) : undefined))
+    .then(() => {
+      state.running = false;
+      // 繰り返しはマウスが離れたらそのまま止まる（出るときの1回は足さない）
+      if (loop) state.shown = state.hover || state.focus;
+      sync(host);
+    });
 }
 
 export default function ArrowCapsuleMotion() {
   useEffect(() => {
     const canHover = window.matchMedia("(hover: hover)");
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const hostOf = (target: EventTarget | null): Element | null => {
       if (!(target instanceof Element)) return null;
@@ -102,14 +139,11 @@ export default function ArrowCapsuleMotion() {
       return host && host.querySelector(CAPSULE_SELECTOR) ? host : null;
     };
 
-    const set = (host: Element, active: boolean) => {
+    const set = (host: Element, change: Partial<Pick<HostState, "hover" | "focus">>) => {
       const state = getState(host);
-      state.active = active;
-      // 動きを減らす設定・無効のボタンでは入れ替えない（状態だけ合わせておく）
-      if (reduce.matches || isDisabled(host)) {
-        if (!state.running) state.shown = active;
-        return;
-      }
+      Object.assign(state, change);
+      // ひと休み中に出入りしたら待たせない（入り直しはすぐ動き、離れたらすぐ止まる）
+      if (change.hover !== undefined) state.endRest?.();
       sync(host);
     };
 
@@ -117,22 +151,20 @@ export default function ArrowCapsuleMotion() {
       if (e.pointerType === "touch" || !canHover.matches) return;
       const host = hostOf(e.target);
       if (!host || (e.relatedTarget instanceof Node && host.contains(e.relatedTarget))) return;
-      set(host, true);
+      set(host, { hover: true });
     };
     const onPointerOut = (e: PointerEvent) => {
       const host = hostOf(e.target);
       if (!host || (e.relatedTarget instanceof Node && host.contains(e.relatedTarget))) return;
-      // フォーカスが残っている間は「乗ったまま」とみなす
-      if (host.matches(":focus-visible")) return;
-      set(host, false);
+      set(host, { hover: false });
     };
     const onFocusIn = (e: FocusEvent) => {
       const host = hostOf(e.target);
-      if (host && host === e.target && host.matches(":focus-visible")) set(host, true);
+      if (host && host === e.target && host.matches(":focus-visible")) set(host, { focus: true });
     };
     const onFocusOut = (e: FocusEvent) => {
       const host = hostOf(e.target);
-      if (host && host === e.target && !host.matches(":hover")) set(host, false);
+      if (host && host === e.target) set(host, { focus: false });
     };
 
     document.addEventListener("pointerover", onPointerOver);
