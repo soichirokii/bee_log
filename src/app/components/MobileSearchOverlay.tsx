@@ -22,6 +22,7 @@ export default function MobileSearchOverlay({ posts, filters = EMPTY, advanced =
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
+  const [viewport, setViewport] = useState<{ height: number; top: number } | null>(null);
   const [section, setSection] = useState<Section | null>("keyword");
   const [draft, setDraft] = useState<SearchFilters>(filters);
   const [capsuleVisible, setCapsuleVisible] = useState(true);
@@ -79,6 +80,21 @@ export default function MobileSearchOverlay({ posts, filters = EMPTY, advanced =
     };
   }, [open, close]);
 
+  // ソフトキーボード表示中も、検索結果ボタンを可視領域の内側に保つ。
+  useEffect(() => {
+    const visualViewport = window.visualViewport;
+    if (!open || !visualViewport) return;
+    const updateViewport = () => setViewport({ height: visualViewport.height, top: visualViewport.offsetTop });
+    updateViewport();
+    visualViewport.addEventListener("resize", updateViewport);
+    visualViewport.addEventListener("scroll", updateViewport);
+    return () => {
+      visualViewport.removeEventListener("resize", updateViewport);
+      visualViewport.removeEventListener("scroll", updateViewport);
+      setViewport(null);
+    };
+  }, [open]);
+
   const sections: { key: Section; title: string; summary: string }[] = [
     { key: "keyword", title: "何を探す？", summary: draft.keyword || "キーワード" },
     { key: "categories", title: "どんな活動？", summary: draft.categories.join("・") || "カテゴリ" },
@@ -97,6 +113,7 @@ export default function MobileSearchOverlay({ posts, filters = EMPTY, advanced =
       className={`${FAB_BASE_CLASS} mobile-fab fixed bottom-[calc(env(safe-area-inset-bottom,0px)+3.5rem)] right-4 z-50 md:hidden`}><SearchIcon size={22} /></button>}
     {mounted && createPortal(
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="mobile-search-title" aria-hidden={!open} inert={!open}
+        style={open && viewport ? { height: viewport.height, top: viewport.top, bottom: "auto" } : undefined}
         className={`mobile-search-overlay fixed inset-0 z-[100] flex flex-col bg-[#FFFFF0] text-navy ${open ? "mobile-search-overlay--open" : ""}`}>
         <div className="flex shrink-0 items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
           <h2 id="mobile-search-title" className="text-xl font-black">活動を探す</h2><CloseButton label="検索を閉じる" onClick={close} />

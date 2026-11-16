@@ -20,6 +20,7 @@ export default function MobileSearchFab() {
   const isPostPage = pathname.startsWith("/posts/");
   const [open, setOpen] = useState(false);
   const [keyword, setKeyword] = useState("");
+  const [footerVisible, setFooterVisible] = useState(false);
   // ソフトキーボードの高さ（visualViewportで検知）。0 = 閉じている。
   const [keyboardInset, setKeyboardInset] = useState(0);
 
@@ -51,7 +52,20 @@ export default function MobileSearchFab() {
     };
   }, []);
 
-  const visible = isPostPage;
+  // フッターのリンクに固定ボタンを重ねない。検索へはフッターから移動できる。
+  useEffect(() => {
+    if (!isPostPage) return;
+    const footer = document.querySelector("footer");
+    if (!footer) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setFooterVisible(entry.isIntersecting);
+      if (entry.isIntersecting) setOpen(false);
+    });
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, [isPostPage, pathname]);
+
+  const visible = isPostPage && !footerVisible;
   if (!visible) return null;
 
   const submit = () => {
@@ -97,7 +111,10 @@ export default function MobileSearchFab() {
             placeholder="検索"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Escape") closeQuickSearch(); }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229)) e.preventDefault();
+              if (e.key === "Escape") closeQuickSearch();
+            }}
             className="flex-1 min-w-0 text-base text-[#092040] placeholder-[#092040]/50 bg-transparent"
           />
         </form>

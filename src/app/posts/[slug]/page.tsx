@@ -369,7 +369,7 @@ function PostCardSection({ title, href, posts }: { title: string; href: string; 
     <section className="px-[5vw] md:px-16 py-8">
       <div className="flex items-center justify-between mb-6">
         <h2 className="font-black text-xl text-[#092040]">{title}</h2>
-        <div className="hidden md:block">
+        <div className="shrink-0">
           <ViewMoreButton href={href} />
         </div>
       </div>
@@ -557,7 +557,7 @@ export default async function PostDetailPage({
         )}
         <h1 className="text-navy text-2xl md:text-4xl font-black leading-tight">{post.title}</h1>
         {post.organizer && <p className="text-navy-sub text-sm mt-2">{post.organizer}</p>}
-        <ConditionList conditions={conditions} className="mt-6 grid grid-cols-4 gap-2 md:gap-4" />
+        <ConditionList conditions={conditions} className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4" />
       </header>
 
       {/* メインコンテンツ */}
@@ -666,12 +666,10 @@ export default async function PostDetailPage({
       <PostCardSection title="締切が近い活動" href="/search" posts={deadlineSoonPosts} />
 
       {showMobileApplyBar && (
-        <>
-          <MobileApplyButton applyUrl={applyUrl} deadlineStatus={deadlineStatus} activityId={post.id} activityTitle={post.title} slug={post.slug} />
-          <div className="md:hidden h-24" />
-        </>
+        <MobileApplyButton applyUrl={applyUrl} deadlineStatus={deadlineStatus} activityId={post.id} activityTitle={post.title} slug={post.slug} />
       )}
       <Footer />
+      {showMobileApplyBar && <div aria-hidden="true" className="md:hidden h-[calc(6rem+env(safe-area-inset-bottom,0px))]" />}
     </div>
   );
 }
