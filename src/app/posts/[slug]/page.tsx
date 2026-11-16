@@ -2,7 +2,6 @@ import { getPostWithContentBySlug, getPostBySlug, getAllPublishedSlugs, getPubli
 import { Post, PostWithContent, NotionBlock, RichText } from "@/types/notion";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import PosterLink from "@/app/components/PosterLink";
 import ConditionIcon, { type ConditionIconName } from "@/app/components/ConditionIcon";
 import FallbackImage from "@/components/FallbackImage";
 import Link from "next/link";
@@ -551,7 +550,6 @@ export default async function PostDetailPage({
         {post.imageUrl && (
           <div className="relative mb-6 aspect-video w-full overflow-hidden rounded-card bg-surface">
             <FallbackImage src={coverImageSrc(post.imageUrl, post.id, "wide", IMAGE_WIDTH.large)} alt={post.title} fill sizes="(max-width: 767px) 90vw, calc(100vw - 128px)" priority className="object-cover" />
-            <PosterLink src={isCloudinaryUrl(post.imageUrl) ? cloudinaryImage(post.imageUrl, "full", 2000) : coverImageSrc(post.imageUrl, post.id, "full", 2000)} title={post.title} />
           </div>
         )}
         {post.category && (
