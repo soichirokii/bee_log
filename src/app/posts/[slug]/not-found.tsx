@@ -52,7 +52,7 @@ export default async function PostNotFound() {
         <section className="px-[5vw] md:px-16 py-8">
           <div className="flex items-center justify-between mb-6">
             <h2 className="font-black text-xl text-[#092040]">募集中の活動</h2>
-            <div className="hidden md:block">
+            <div className="shrink-0">
               <ViewMoreButton href="/search" />
             </div>
           </div>

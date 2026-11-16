@@ -14,7 +14,6 @@ import TagChip from "@/app/components/TagChip";
 import SegmentedSearch from "@/app/components/SegmentedSearch";
 import MobileSearchOverlay from "@/app/components/MobileSearchOverlay";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
-import { isFree } from "@/lib/fee";
 import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
@@ -119,11 +118,10 @@ function MobileSlider({ posts }: { posts: Post[] }) {
           <Link href={`/posts/${current.slug}`} className="absolute inset-0 block focus-visible:outline-offset-[-4px]">
             {current.imageUrl ? <FallbackImage src={coverImageSrc(current.imageUrl, current.id, "wide", IMAGE_WIDTH.large)} alt={current.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" /> : <div className="w-full h-full bg-gradient-to-br from-[#FCBC2A] to-[#092040]" />}
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-            <div className="absolute top-[2vw] left-[2vw] flex gap-[1.5vw]">
-              {current.isFeatured && <span className="bg-white text-[#092040] text-[2.5vw] font-bold px-[2.5vw] py-[1vw] rounded-full">おすすめ</span>}
-              {isFree(current.fee) && <span className="bg-[#4ADE80] text-white text-[2.5vw] font-bold px-[2.5vw] py-[1vw] rounded-full">無料</span>}
-            </div>
             <div className="absolute bottom-[3vw] left-[3vw] right-[3vw]">
+              {categoryToEnglishLabel(current.category) && (
+                <span className="mb-2 block text-[#FCBC2A] text-xs font-bold uppercase tracking-[0.2em]">{categoryToEnglishLabel(current.category)}</span>
+              )}
               <p className="text-white text-[4vw] font-black leading-tight drop-shadow line-clamp-2">{current.title}</p>
               {current.organizer && <p className="text-white/70 text-[3vw] mt-[1vw]">{current.organizer}</p>}
             </div>
@@ -131,10 +129,10 @@ function MobileSlider({ posts }: { posts: Post[] }) {
         </div>
         {count > 1 && (
           <>
-            <GlassButton onClick={() => goTo((index - 1 + count) % count)} label="前のスライド" className="absolute left-[2vw] top-[calc(50%-18px)] h-9 w-9">
+            <GlassButton onClick={() => goTo((index - 1 + count) % count)} label="前のスライド" className="absolute left-[2vw] top-[calc(30%-18px)] h-9 w-9">
               <ChevronIcon direction="prev" size={16} />
             </GlassButton>
-            <GlassButton onClick={() => goTo((index + 1) % count)} label="次のスライド" className="absolute right-[2vw] top-[calc(50%-18px)] h-9 w-9">
+            <GlassButton onClick={() => goTo((index + 1) % count)} label="次のスライド" className="absolute right-[2vw] top-[calc(30%-18px)] h-9 w-9">
               <ChevronIcon direction="next" size={16} />
             </GlassButton>
           </>
@@ -303,15 +301,15 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
   );
 }
 
-// トップの h1。英語のキャッチコピーを主役に、何のサイトかを日本語で添えて1つの見出しにする。
-// モバイルと PC で別々に置くと h1 が2つになるので、1つを両方で使う（スマホは英語を2行に折る）
+// トップの h1。コピーとメディアの説明を、PC・スマホ共通の1つの見出しにする。
+// スマホでは意味の切れ目で2行に分け、PCでは1行で表示する。
 function HeroHeading() {
   return (
     <h1 className="text-[#092040] text-center px-[5vw] pt-[6vw] pb-[4vw] md:px-16 md:pt-12 md:pb-8">
-      <span className="block text-[8vw] md:text-5xl font-black leading-tight">
-        Unlock Your <br className="md:hidden" />Potential
+      <span className="block text-[clamp(26px,7vw,32px)] md:text-[clamp(30px,3.5vw,48px)] font-black leading-[1.5] md:leading-[1.35]">
+        まだ知らない自分に<br className="md:hidden" />会いに行こう
       </span>
-      {/* 見出しの文字列として読んだときに英語と日本語がつながらないよう、区切りの空白を入れる */}
+      {/* メインコピーとメディアの説明の間に、見出しとして読むための区切りを入れる */}
       {" "}
       <span className="block text-[4vw] md:text-xl font-bold mt-[2vw] md:mt-3">10代のための探究メディア</span>
     </h1>

@@ -72,12 +72,8 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
 export default async function SearchPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const category = pickListingCategory(params);
-  let posts: Post[] = [];
-  try {
-    posts = await getPublishedPosts();
-  } catch (e) {
-    console.error(e);
-  }
+  // 取得失敗はエラー境界で再試行する。実際の検索0件と区別する。
+  const posts = await getPublishedPosts();
   // 一覧の構造化データは、検索結果に出す「全件」と「カテゴリ1つ」のときだけ。ほかの絞り込みは画面と一致しないので出さない
   const popularTags = await getPopularTags().catch((): string[] => []);
   const isListing = category !== null || Object.keys(params).length === 0;

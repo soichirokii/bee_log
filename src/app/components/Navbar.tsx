@@ -303,6 +303,7 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
                 value={quickKeyword}
                 onChange={(e) => setQuickKeyword(e.target.value)}
                 onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229)) e.preventDefault();
                   if (e.key === "Escape") closeQuickSearch();
                 }}
                 className="w-[190px] shrink-0 text-sm text-[#092040] placeholder-[#092040]/50 bg-transparent border-0 border-b-2 border-[#092040] py-1"

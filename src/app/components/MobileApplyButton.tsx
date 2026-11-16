@@ -39,7 +39,7 @@ export default function MobileApplyButton({ applyUrl, deadlineStatus, activityId
   if (!canApply) return null;
 
   return (
-    <div className={`md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FFFFF0]/90 backdrop-blur-sm border-t border-[#092040] px-5 py-3 transition-[opacity,transform] duration-base ${hidden ? "opacity-0 pointer-events-none translate-y-4" : "opacity-100 translate-y-0"}`}>
+    <div inert={hidden} className={`md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FFFFF0]/90 backdrop-blur-sm border-t border-[#092040] px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] transition-[opacity,transform] duration-base ${hidden ? "opacity-0 pointer-events-none translate-y-4" : "opacity-100 translate-y-0"}`}>
       <div className="flex gap-3 items-center">
         {/* バッジのない状態（8日以上先・締切なし）では、空の箱とすき間を残さずボタンを幅いっぱいにする */}
         {hasDeadlineBadge(deadlineStatus) && (
