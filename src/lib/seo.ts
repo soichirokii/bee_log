@@ -11,8 +11,17 @@ export const SITE_TITLE = "BEE log｜中学生・高校生向けの課外活動�
 /** 検索結果の説明文の目安（日本語で120字前後を超えると切れて表示される） */
 const META_DESCRIPTION_MAX = 120;
 
-/** 概要文を検索結果用の説明文にする。長ければ120字以内の最後の文で切り、文がなければ省略記号を付ける */
+/** 1段落目をそのまま説明文にする最短の長さ（短すぎる段落は、続きの文も足して120字まで使う） */
+const META_FIRST_PARAGRAPH_MIN = 60;
+
+/** 概要文を検索結果用の説明文にする。
+ *  概要が段落に分かれていて、1段落目が60〜120字ならその段落だけを使う（段落の途中の文や「」の途中で切らないため）。
+ *  それ以外は120字以内の最後の文で切り、文がなければ省略記号を付ける */
 export function toMetaDescription(text: string): string {
+  const firstParagraph = text.trim().split(/\n\s*\n|\n/)[0]?.replace(/\s+/g, " ").trim() ?? "";
+  if (firstParagraph.length >= META_FIRST_PARAGRAPH_MIN && firstParagraph.length <= META_DESCRIPTION_MAX && firstParagraph !== text.trim()) {
+    return firstParagraph;
+  }
   const oneLine = text.replace(/\s+/g, " ").trim();
   if (oneLine.length <= META_DESCRIPTION_MAX) return oneLine;
   const head = oneLine.slice(0, META_DESCRIPTION_MAX);

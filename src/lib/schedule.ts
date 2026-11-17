@@ -27,11 +27,14 @@ function splitTopLevel(text: string): string[] {
 const LABELED_STEP = /^([^：:]{1,20})([：:])\s*(.+)$/;
 // 日付や時刻の途中にあるコロンを、ラベルの区切りと誤認しないための条件。
 // "10:00〜16:30"（数字だけ）、"2026年12月10日（木）17:30開場"（日付を含む）、"午後1:30"（半角コロンの前が数字）、
-// "締切 12：00"（時刻の全角コロン）はラベルにしない。"一次審査" "第1次審査" "上位100件の発表" はラベルにする。
+// "締切 12：00"（時刻の全角コロン）はラベルにしない。"一次審査" "第1次審査" "上位100件の発表" "Day2" "2日目" はラベルにする。
 const DIGITS_ONLY = /^[\d\s]+$/;
-const DATE_LIKE = /\d\s*[年月日時分]|[〜~／/]/;
+// ラベル側に日付・時刻が入っていたらラベルにしない。"2日目" の「日」は日付ではないので除く
+const DATE_LIKE = /\d\s*(?:[年月時分]|日(?!目))|[〜~／/]/;
 const ENDS_WITH_DIGIT = /\d$/;
-const STARTS_LIKE_MINUTES = /^\d{2}(?!\d)/;
+// 「数字で終わるラベル：2桁の数字」は時刻の分（"締切 12：00"）とみなす。ただし "Day2：12月27日" のように
+// 2桁の後が年・月・日なら日付なのでラベルにする
+const STARTS_LIKE_MINUTES = /^\d{2}(?![\d年月日/])/;
 
 function isLabel(label: string, colon: string, value: string): boolean {
   if (!label || DIGITS_ONLY.test(label) || DATE_LIKE.test(label)) return false;
