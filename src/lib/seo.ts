@@ -20,10 +20,11 @@ export function toMetaDescription(text: string): string {
   return lastStop > 0 ? head.slice(0, lastStop + 1) : `${head.slice(0, META_DESCRIPTION_MAX - 1)}…`;
 }
 
-/** 記事の title。締切前は締切日を、締切後（毎年開催で残している記事）は次回情報であることを添える */
+/** 記事の title。締切前は締切日を、締切後（毎年開催で残している記事）は次回情報であることを添える。
+ *  記事に応募方法の説明はない（概要と条件だけ）ので、「応募方法」とは書かない */
 export function postTitle(post: Post, isClosed: boolean): string {
   if (isClosed) return `${post.title}｜受付終了・次回情報`;
-  return post.deadline ? `${post.title}｜${formatJstDate(post.deadline)}締切・応募方法` : post.title;
+  return post.deadline ? `${post.title}｜${formatJstDate(post.deadline)}締切` : post.title;
 }
 
 // ── /search（絞り込みなし） ──
