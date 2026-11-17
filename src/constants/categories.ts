@@ -29,4 +29,15 @@ export const CATEGORY_TAG_CLASS =
 
 export const SEASON_TAGS = ["夏休み", "冬休み", "春休み"];
 export const GRADES = ["中学生", "高校生", "大学生"];
-export const FORMATS = ["オンライン", "対面", "ハイブリット"];
+export const FORMAT_ONLINE = "オンライン";
+export const FORMAT_HYBRID = "ハイブリッド";
+export const FORMATS = [FORMAT_ONLINE, "対面", FORMAT_HYBRID];
+
+// Notion の選択肢と古い検索URLには誤記の「ハイブリット」が残っている。
+// 読み込むときに正しい表記へそろえ、表示・絞り込み・構造化データで食い違わないようにする。
+// Notion 側の選択肢名を直したあとも、そのまま動く。
+const FORMAT_ALIASES: Record<string, string> = { "ハイブリット": FORMAT_HYBRID };
+
+export function normalizeFormat(format: string): string {
+  return FORMAT_ALIASES[format] ?? format;
+}

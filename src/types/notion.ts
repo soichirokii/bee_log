@@ -8,6 +8,7 @@ export type Post = {
   category: string;
   deadline: string | null;
   eventStartDate?: string;
+  eventEndDate?: string; // 開催日が複数日にわたるときの最終日
   period: string;
   targetGrade: string[];
   format: string;

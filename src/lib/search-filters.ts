@@ -1,5 +1,6 @@
 import type { Post } from "@/types/notion";
 import { isFree } from "@/lib/fee";
+import { normalizeFormat } from "@/constants/categories";
 
 export type SearchFilters = {
   keyword: string;
@@ -17,7 +18,7 @@ export function readSearchFilters(params: Pick<URLSearchParams, "get">): SearchF
     keyword: params.get("q") ?? "",
     categories: params.get("category")?.split(",").filter(Boolean) ?? [],
     grades: params.get("grade")?.split(",").filter(Boolean) ?? [],
-    formats: params.get("format") ? [params.get("format")!] : [],
+    formats: params.get("format") ? [normalizeFormat(params.get("format")!)] : [],
     freeOnly: params.get("free") === "1",
     tag: params.get("tag") ?? "",
     page: Number.isInteger(page) && page > 0 ? page : 1,

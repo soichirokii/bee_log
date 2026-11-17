@@ -24,12 +24,36 @@ function splitTopLevel(text: string): string[] {
   return parts.map((p) => p.trim()).filter(Boolean);
 }
 
-// ラベルには数字を含めない。"10:00〜16:30" の ":" をラベルの区切りと誤認しないため
-const LABELED_STEP = /^([^：:\d]{1,20})[：:]\s*(.+)$/;
+const LABELED_STEP = /^([^：:]{1,20})([：:])\s*(.+)$/;
+// 日付や時刻の途中にあるコロンを、ラベルの区切りと誤認しないための条件。
+// "10:00〜16:30"（数字だけ）、"2026年12月10日（木）17:30開場"（日付を含む）、"午後1:30"（半角コロンの前が数字）、
+// "締切 12：00"（時刻の全角コロン）はラベルにしない。"一次審査" "第1次審査" "上位100件の発表" はラベルにする。
+const DIGITS_ONLY = /^[\d\s]+$/;
+const DATE_LIKE = /\d\s*[年月日時分]|[〜~／/]/;
+const ENDS_WITH_DIGIT = /\d$/;
+const STARTS_LIKE_MINUTES = /^\d{2}(?!\d)/;
+
+function isLabel(label: string, colon: string, value: string): boolean {
+  if (!label || DIGITS_ONLY.test(label) || DATE_LIKE.test(label)) return false;
+  if (!ENDS_WITH_DIGIT.test(label)) return true;
+  return colon === "：" && !STARTS_LIKE_MINUTES.test(value);
+}
 
 export function parseSchedule(period: string): ScheduleStep[] {
   return splitTopLevel(period.trim()).map((part) => {
     const match = LABELED_STEP.exec(part);
-    return match ? { label: match[1].trim(), value: match[2].trim() } : { label: null, value: part };
+    if (!match) return { label: null, value: part };
+    const label = match[1].trim();
+    const value = match[3].trim();
+    return isLabel(label, match[2], value) ? { label, value } : { label: null, value: part };
   });
+}
+
+// 「＠会場名」で書かれた会場を取り出す（複数あれば最後＝本選や最終審査の会場）。なければ null。
+// 例: "最終審査会：2027年3月13日（土）＠神奈川大学みなとみらいキャンパス" → "神奈川大学みなとみらいキャンパス"
+const VENUE = /＠\s*([^、（()）＠]+)/g;
+
+export function extractVenue(period: string): string | null {
+  const venues = [...period.matchAll(VENUE)].map((match) => match[1].trim()).filter(Boolean);
+  return venues.length > 0 ? venues[venues.length - 1] : null;
 }
