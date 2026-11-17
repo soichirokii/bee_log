@@ -9,6 +9,7 @@ import {
 } from "@/types/notion";
 import { todayJst } from "@/lib/date";
 import { getSupabase } from "@/lib/supabase";
+import { normalizeFormat } from "@/constants/categories";
 
 const NOTION_TOKEN = process.env.NOTION_TOKEN!;
 const DATABASE_ID = process.env.NOTION_DATABASE_ID!;
@@ -46,7 +47,7 @@ type RawPropertyValue = {
   rich_text?: RawRichTextItem[];
   select?: { name: string };
   multi_select?: { name: string }[];
-  date?: { start: string };
+  date?: { start: string; end?: string | null };
   checkbox?: boolean;
   url?: string | null;
   files?: RawFile[];
@@ -130,9 +131,10 @@ function pageToPost(page: RawPage): Post {
     category: props["カテゴリ"]?.select?.name ?? "",
     deadline: props["応募締切"]?.date?.start ?? null,
     eventStartDate: props["開催日"]?.date?.start,
+    eventEndDate: props["開催日"]?.date?.end ?? undefined,
     period: joinPlainText(props["活動期間"]?.rich_text),
     targetGrade: (props["対象学年"]?.multi_select ?? []).map((t) => t.name),
-    format: props["形式"]?.select?.name ?? "",
+    format: normalizeFormat(props["形式"]?.select?.name ?? ""),
     region: joinPlainText(props["地域"]?.rich_text),
     fee: joinPlainText(props["参加費"]?.rich_text),
     tags: (props["タグ"]?.multi_select ?? []).map((t) => t.name),
