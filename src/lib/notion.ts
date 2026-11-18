@@ -24,6 +24,9 @@ const notionHeaders = {
 // S3 URL有効期限（1時間）より十分短いため画像の期限切れは発生しない
 const REVALIDATE = 60;
 
+// 記事を公開した日。公開にチェックした夜に api/unpublish-expired が入れる
+const PUBLISHED_DATE_PROPERTY = "公開日";
+
 // Notion API raw response types
 type RawRichTextItem = {
   plain_text?: string;
@@ -147,6 +150,7 @@ function pageToPost(page: RawPage): Post {
     recruitSeason: joinPlainText(props["例年の募集時期"]?.rich_text),
     imageUrl,
     createdAt: page.created_time,
+    publishedAt: props[PUBLISHED_DATE_PROPERTY]?.date?.start ?? page.created_time,
     updatedAt: page.last_edited_time ?? page.created_time,
   };
 }
@@ -307,6 +311,32 @@ export async function getLatestSuccessor(post: Post): Promise<Post | null> {
     nextId = next.nextPostId;
   }
   return latest;
+}
+
+// 公開中で「公開日」が空の活動。公開日の自動記入（api/unpublish-expired）用なのでキャッシュしない
+export function getPublishedPostsWithoutPublishedDate(): Promise<Post[]> {
+  return queryAllPosts(
+    {
+      filter: {
+        and: [
+          { property: "公開", checkbox: { equals: true } },
+          { property: PUBLISHED_DATE_PROPERTY, date: { is_empty: true } },
+        ],
+      },
+    },
+    { cache: "no-store" },
+  );
+}
+
+// 活動の「公開日」を入れる（YYYY-MM-DD）
+export async function setPublishedDate(pageId: string, date: string): Promise<void> {
+  const res = await fetch(`https://api.notion.com/v1/pages/${pageId}`, {
+    method: "PATCH",
+    headers: notionHeaders,
+    body: JSON.stringify({ properties: { [PUBLISHED_DATE_PROPERTY]: { date: { start: date } } } }),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Notion API error: ${res.status} (${pageId})`);
 }
 
 // 活動の「公開」チェックを外す（Notion 上で非公開に戻す）

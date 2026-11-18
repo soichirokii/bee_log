@@ -443,7 +443,7 @@ export default async function PostDetailPage({
     headline: post.title,
     description: post.summary,
     image: imageUrl,
-    datePublished: post.createdAt,
+    datePublished: post.publishedAt,
     dateModified: post.updatedAt,
     // 記事を書いたのは BEE log。主催者は Event の organizer で表す
     author: { "@type": "Organization", name: "BEE log", url: BASE_URL },
@@ -463,8 +463,8 @@ export default async function PostDetailPage({
   const performer = organizerName && EVENT_PERFORMER_CATEGORIES.has(post.category)
     ? { "@type": "Organization", name: organizerName }
     : undefined;
-  // 応募開始日プロパティは無いため validFrom は公開日(createdAt)で代用する。
-  const offerValidFrom = isValidIsoDate(post.createdAt) ? post.createdAt : undefined;
+  // 応募開始日プロパティは無いため validFrom は公開日で代用する。
+  const offerValidFrom = isValidIsoDate(post.publishedAt) ? post.publishedAt : undefined;
   // 締切を過ぎていれば OutOfStock、それ以外（締切前・締切なし）は InStock。
   const offerAvailability = isClosed
     ? "https://schema.org/OutOfStock"
@@ -644,7 +644,7 @@ export default async function PostDetailPage({
             <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-navy-sub pt-4">
               <div className="flex gap-1.5">
                 <dt>掲載日</dt>
-                <dd><time dateTime={post.createdAt}>{formatJstDate(post.createdAt)}</time></dd>
+                <dd><time dateTime={post.publishedAt}>{formatJstDate(post.publishedAt)}</time></dd>
               </div>
               <div className="flex gap-1.5">
                 <dt>更新日</dt>

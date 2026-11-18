@@ -27,10 +27,11 @@ export async function GET(req: NextRequest) {
   const now = new Date();
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-  // ── 今週の新着（過去7日以内に追加、新しい順）───────────
+  // ── 今週の新着（過去7日以内に公開、新しい順）───────────
+  // 下書きで作ってから公開するので、作成日時ではなく公開日で数える
   const newPosts = posts
-    .filter((p) => new Date(p.createdAt) >= sevenDaysAgo)
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .filter((p) => new Date(p.publishedAt) >= sevenDaysAgo)
+    .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
     .slice(0, 3);
 
   // ── 締切間近（14日以内、締切昇順）───────────────────────

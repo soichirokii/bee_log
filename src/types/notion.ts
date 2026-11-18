@@ -24,6 +24,9 @@ export type Post = {
   recruitSeason: string; // 例年の募集時期（締切後の案内に出す）
   imageUrl: string | null;
   createdAt: string; // Notionページ作成日時（ISO 8601）
+  // 記事を公開した日（Notion「公開日」）。空のときは作成日時で代用する。
+  // 下書きで作ってから公開するので、作成日時のままだと掲載日が実際より古くなる
+  publishedAt: string;
   updatedAt: string; // Notionページ最終更新日時（ISO 8601）
 };
 
