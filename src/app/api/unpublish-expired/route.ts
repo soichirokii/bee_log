@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { getPublishedPostsWithDeadlineUpToToday, unpublishPost } from "@/lib/notion";
+import {
+  getPublishedPostsWithDeadlineUpToToday,
+  getPublishedPostsWithoutPublishedDate,
+  setPublishedDate,
+  unpublishPost,
+} from "@/lib/notion";
+import { toJstDateString } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { verifyCronAuth } from "@/lib/cron-auth";
 
@@ -11,6 +17,8 @@ import { verifyCronAuth } from "@/lib/cron-auth";
 // Notion「公開」チェックを外す。非公開になった記事ページは 404 になり、一覧・サイトマップからも外れる。
 // 「毎年開催」の活動は外さない。記事ページは締切済みの表示で残り（一覧からは締切で外れる）、
 // 次の年度の記事ができたら「次回の記事」で転送して評価を引き継ぐ。
+// あわせて、公開中で「公開日」が空の活動に公開日を入れる。公開にチェックした日の夜に入るよう、
+// その行を最後に編集した日（JST）を使う。一度入れた公開日は上書きしない。
 // ?dryRun=1 を付けると、Notion は変更せず対象の一覧だけ返す。
 
 export async function GET(req: NextRequest) {
@@ -25,23 +33,48 @@ export async function GET(req: NextRequest) {
   const targets = expired.map((p) => ({ title: p.title, slug: p.slug, deadline: p.deadline }));
   const keptAnnual = closed.filter((p) => p.isAnnual).map((p) => p.title);
 
-  if (dryRun || expired.length === 0) {
-    return NextResponse.json({ dryRun, unpublished: [], targets, keptAnnual });
-  }
-
-  const unpublished: string[] = [];
   const failed: string[] = [];
-  for (const post of expired) {
-    try {
-      await unpublishPost(post.id);
-      unpublished.push(post.title);
-    } catch (error) {
-      failed.push(`${post.title}: ${error instanceof Error ? error.message : String(error)}`);
+  const unpublished: string[] = [];
+  if (!dryRun) {
+    for (const post of expired) {
+      try {
+        await unpublishPost(post.id);
+        unpublished.push(post.title);
+      } catch (error) {
+        failed.push(`${post.title}: ${errorMessage(error)}`);
+      }
     }
   }
 
-  // 記事ページ・トップ・探す・サイトマップなど、公開記事を使うページをまとめて作り直す
-  if (unpublished.length > 0) revalidatePath("/", "layout");
+  // 公開日の記入。非公開にした記事は対象から外れる（公開中だけを読み直す）
+  const dated: string[] = [];
+  let datedTargets: { title: string; publishedDate: string }[] = [];
+  try {
+    const undated = await getPublishedPostsWithoutPublishedDate();
+    datedTargets = undated.map((p) => ({ title: p.title, publishedDate: toJstDateString(p.updatedAt) }));
+    if (!dryRun) {
+      for (const post of undated) {
+        try {
+          await setPublishedDate(post.id, toJstDateString(post.updatedAt));
+          dated.push(post.title);
+        } catch (error) {
+          failed.push(`${post.title}: ${errorMessage(error)}`);
+        }
+      }
+    }
+  } catch (error) {
+    failed.push(`公開日の読み込み: ${errorMessage(error)}`);
+  }
 
-  return NextResponse.json({ dryRun, unpublished, failed, keptAnnual }, { status: failed.length > 0 ? 500 : 200 });
+  // 記事ページ・トップ・探す・サイトマップなど、公開記事を使うページをまとめて作り直す
+  if (unpublished.length > 0 || dated.length > 0) revalidatePath("/", "layout");
+
+  return NextResponse.json(
+    { dryRun, unpublished, targets, keptAnnual, dated, datedTargets, failed },
+    { status: failed.length > 0 ? 500 : 200 },
+  );
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
