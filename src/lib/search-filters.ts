@@ -1,6 +1,6 @@
 import type { Post } from "@/types/notion";
 import { isFree } from "@/lib/fee";
-import { normalizeFormat } from "@/constants/categories";
+import { matchesFormat, normalizeFormat } from "@/constants/categories";
 
 export type SearchFilters = {
   keyword: string;
@@ -43,7 +43,7 @@ function matchesFilters(post: Post, filters: SearchFilters): boolean {
   return (!keyword || [post.title, post.summary, post.organizer, ...post.tags].some((value) => value.toLowerCase().includes(keyword)))
     && (!filters.categories.length || filters.categories.includes(post.category))
     && (!filters.grades.length || filters.grades.some((grade) => post.targetGrade.includes(grade)))
-    && (!filters.formats.length || filters.formats.includes(post.format))
+    && (!filters.formats.length || filters.formats.some((format) => matchesFormat(format, post.format)))
     && (!filters.freeOnly || isFree(post.fee))
     && (!filters.tag || post.tags.includes(filters.tag));
 }
