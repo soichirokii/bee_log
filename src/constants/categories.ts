@@ -31,7 +31,16 @@ export const SEASON_TAGS = ["夏休み", "冬休み", "春休み"];
 export const GRADES = ["中学生", "高校生", "大学生"];
 export const FORMAT_ONLINE = "オンライン";
 export const FORMAT_HYBRID = "ハイブリッド";
-export const FORMATS = [FORMAT_ONLINE, "対面", FORMAT_HYBRID];
+export const FORMAT_IN_PERSON = "対面";
+export const FORMATS = [FORMAT_ONLINE, FORMAT_IN_PERSON, FORMAT_HYBRID];
+
+// 絞り込みの形式に含める Notion の形式。「宿泊・キャンプ」は会場に行く活動なので「対面」で出す。
+// 絞り込みの項目には出さず、記事やカードの表示は Notion の値のまま。
+const FORMAT_FILTER_MEMBERS: Record<string, string[]> = { [FORMAT_IN_PERSON]: [FORMAT_IN_PERSON, "宿泊・キャンプ"] };
+
+export function matchesFormat(selected: string, format: string): boolean {
+  return (FORMAT_FILTER_MEMBERS[selected] ?? [selected]).includes(format);
+}
 
 // Notion の選択肢と古い検索URLには誤記の「ハイブリット」が残っている。
 // 読み込むときに正しい表記へそろえ、表示・絞り込み・構造化データで食い違わないようにする。
