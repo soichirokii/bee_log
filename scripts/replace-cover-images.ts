@@ -2,19 +2,23 @@
  * 指定した記事のカバー画像（Notion「ファイル&メディア」）を Cloudinary の画像に置き換えるスクリプト。
  * 置き換える記事と画像の取得元は、計画ファイル（JSON）で1件ずつ明示する。DB 全体は走査しない。
  *
- * 実行:
- *   PLAN=<plan.json> OUT=<作業フォルダ> RUN_MODE=dry npm run replace-cover-images   # 取得・検証だけ（アップロード・更新なし）
- *   PLAN=<plan.json> OUT=<作業フォルダ> npm run replace-cover-images                # Cloudinary へ保存し Notion を更新
+ * 実行（RUN_MODE は必須。書き忘れたら何もしない）:
+ *   PLAN=<plan.json> OUT=<作業フォルダ> RUN_MODE=dry npm run replace-cover-images     # 取得・検証だけ（アップロード・更新なし。Cloudinary の認証情報は不要）
+ *   PLAN=<plan.json> OUT=<作業フォルダ> RUN_MODE=apply npm run replace-cover-images   # Cloudinary へ保存し Notion を更新
  *
  * 計画ファイルの形:
- *   [{ "pageId": "...", "slug": "...", "sourceUrl": "https://..." | null, "note": "..." }]
+ *   [{ "pageId": "...", "slug": "...", "sourceUrl": "https://..." | null, "sha256": "...", "note": "..." }]
  *   sourceUrl が null のときは、いま Notion に入っている画像をそのまま移す（Notion S3 の署名付きURLなど）。
+ *   sha256 は apply で必須。DRY RUN で OUT に保存された画像を人が見て、年度・回数などの内容を確かめたら、
+ *   result-dry.json の sha256 を計画に写す。apply で取り直した画像がこれと違えば、その記事は更新しない
+ *   （確かめた画像と別の画像が上がるのを防ぐ）。
  *
  * 壊れたURLを Notion に入れないため、次の順で進め、どこかで失敗したらその記事は更新しない:
- *   1. ページを読み、slug が計画と一致し、画像がまだ Cloudinary でないことを確かめる
+ *   1. ページを読み、slug が計画と一致し、画像がまだ Cloudinary でなく、画像が1枚以下であることを確かめる
  *   2. 取得元の画像をダウンロードし、種類（jpeg/png/webp）・大きさ（5MB 以下）・横幅（600px 以上）を確かめる
- *   3. Cloudinary へ保存し、配信URLが画像として返ることを確かめる
- *   4. Notion を更新して読み直し、画像URLが入り、公開・注目・slug が変わっていないことを確かめる
+ *   3. （apply）画像の sha256 が計画と一致することを確かめる
+ *   4. （apply）Cloudinary へ保存し、配信URLが画像として返ることを確かめる
+ *   5. （apply）Notion を更新して読み直し、画像URLが入り、公開・注目・slug が変わっていないことを確かめる
  */
 
 import dotenv from "dotenv";
@@ -32,7 +36,8 @@ const MIN_WIDTH = 600;
 const ALLOWED_FORMATS = new Set(["jpeg", "png", "webp"]);
 const FETCH_TIMEOUT_MS = 15_000;
 
-const DRY_RUN = process.env.RUN_MODE === "dry";
+const RUN_MODE = process.env.RUN_MODE;
+const DRY_RUN = RUN_MODE === "dry";
 const PLAN_PATH = process.env.PLAN;
 const OUT_DIR = process.env.OUT;
 
@@ -42,7 +47,7 @@ const notionHeaders = {
   "Content-Type": "application/json",
 };
 
-type PlanEntry = { pageId: string; slug: string; sourceUrl: string | null; note?: string };
+type PlanEntry = { pageId: string; slug: string; sourceUrl: string | null; sha256?: string; note?: string };
 
 type NotionFile = { name?: string; file?: { url: string }; external?: { url: string } };
 type NotionPage = {
@@ -55,7 +60,7 @@ type NotionPage = {
   };
 };
 
-type Snapshot = { slug: string; published: boolean; featured: boolean; imageName: string | undefined; imageUrl: string | null };
+type Snapshot = { slug: string; published: boolean; featured: boolean; fileCount: number; imageName: string | undefined; imageUrl: string | null };
 
 type Result = {
   slug: string;
@@ -63,6 +68,7 @@ type Result = {
   reason?: string;
   source?: string;
   image?: { format: string; width: number; height: number; bytes: number };
+  sha256?: string;
   cloudinaryUrl?: string;
   before?: Snapshot;
   after?: Snapshot;
@@ -71,11 +77,13 @@ type Result = {
 class Stop extends Error {}
 
 function snapshot(page: NotionPage): Snapshot {
-  const file = page.properties[IMAGE_PROPERTY]?.files?.[0];
+  const files = page.properties[IMAGE_PROPERTY]?.files ?? [];
+  const file = files[0];
   return {
     slug: (page.properties.slug?.rich_text ?? []).map((t) => t.plain_text).join(""),
     published: page.properties.公開?.checkbox ?? false,
     featured: page.properties.注目?.checkbox ?? false,
+    fileCount: files.length,
     imageName: file?.name,
     imageUrl: file?.file?.url ?? file?.external?.url ?? null,
   };
@@ -125,10 +133,9 @@ async function writeImage(pageId: string, name: string, url: string) {
   if (!res.ok) throw new Stop(`Notion の更新に失敗（${res.status}）`);
 }
 
-async function processEntry(
-  entry: PlanEntry,
-  upload: (buffer: Buffer, publicId: string) => Promise<string>
-): Promise<Result> {
+type Upload = (buffer: Buffer, publicId: string) => Promise<string>;
+
+async function processEntry(entry: PlanEntry, upload: Upload | null): Promise<Result> {
   const page = await getPage(entry.pageId);
   const before = snapshot(page);
   const result: Result = { slug: entry.slug, status: "failed", before };
@@ -137,19 +144,27 @@ async function processEntry(
   if (before.imageUrl?.includes("res.cloudinary.com")) {
     return { ...result, status: "skipped", reason: "すでに Cloudinary" };
   }
+  // 書き込みは「ファイル&メディア」を1枚で丸ごと置き換えるので、2枚以上あると残りが消える
+  if (before.fileCount > 1) throw new Stop(`画像が ${before.fileCount} 枚ある（置き換えると残りが消えるため手作業で）`);
   const source = entry.sourceUrl ?? before.imageUrl;
   if (!source) throw new Stop("取得元の画像がない");
   result.source = source.split("?")[0];
 
   const buffer = await download(source);
   result.image = await inspect(buffer);
+  const sha256 = createHash("sha256").update(buffer).digest("hex");
+  result.sha256 = sha256;
 
   const extension = result.image.format === "jpeg" ? "jpg" : result.image.format;
   if (OUT_DIR) writeFileSync(path.join(OUT_DIR, `${entry.slug}.${extension}`), buffer);
-  if (DRY_RUN) return { ...result, status: "dry-ok" };
+  if (DRY_RUN || !upload) return { ...result, status: "dry-ok" };
+
+  // 人が DRY RUN で内容を確かめた画像と同じものだけを上げる
+  if (!entry.sha256) throw new Stop("計画に sha256 がない（DRY RUN で内容を確かめた画像の値を写す）");
+  if (entry.sha256.toLowerCase() !== sha256) throw new Stop(`取り直した画像が DRY RUN で確かめたものと違う（${sha256.slice(0, 12)}…）`);
 
   // 中身のハッシュを public_id にする。同じ画像は同じIDになり、overwrite: false なので二重に保存されない
-  const publicId = `cover-${createHash("sha256").update(buffer).digest("hex").slice(0, 32)}`;
+  const publicId = `cover-${sha256.slice(0, 32)}`;
   const cloudinaryUrl = await upload(buffer, publicId);
   await assertDeliverable(cloudinaryUrl);
   result.cloudinaryUrl = cloudinaryUrl;
@@ -165,13 +180,17 @@ async function processEntry(
 }
 
 async function main() {
-  const missing = ["NOTION_TOKEN", "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"].filter((k) => !process.env[k]);
+  // 書き忘れで本番実行にならないよう、モードは明示させる
+  if (RUN_MODE !== "dry" && RUN_MODE !== "apply") throw new Error("RUN_MODE=dry（確認だけ）か RUN_MODE=apply（反映）を指定してください");
+  // Cloudinary の認証情報は、アップロードする apply のときだけ求める
+  const required = DRY_RUN ? ["NOTION_TOKEN"] : ["NOTION_TOKEN", "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"];
+  const missing = required.filter((k) => !process.env[k]);
   if (missing.length) throw new Error(`環境変数が不足しています: ${missing.join(", ")}`);
   if (!PLAN_PATH) throw new Error("PLAN（計画ファイルのパス）を指定してください");
   if (OUT_DIR) mkdirSync(OUT_DIR, { recursive: true });
 
   const plan = JSON.parse(readFileSync(PLAN_PATH, "utf8")) as PlanEntry[];
-  const { uploadBufferToCloudinary } = await import("../src/lib/cloudinary");
+  const uploadBufferToCloudinary: Upload | null = DRY_RUN ? null : (await import("../src/lib/cloudinary")).uploadBufferToCloudinary;
 
   console.info(`=== カバー画像の置き換え ${DRY_RUN ? "[DRY RUN]" : "[本番実行]"} ${plan.length}件 ===`);
   const results: Result[] = [];
