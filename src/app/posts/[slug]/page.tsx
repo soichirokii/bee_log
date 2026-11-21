@@ -17,12 +17,13 @@ import TrackApplyView from "@/app/components/TrackApplyView";
 import Footer from "@/app/components/Footer";
 import Navbar from "@/app/components/Navbar";
 import ActivityCard from "@/app/components/ActivityCard";
-import { CATEGORY_TAG_CLASS, FORMAT_ONLINE, FORMAT_HYBRID } from "@/constants/categories";
+import { CATEGORY_TAG_CLASS } from "@/constants/categories";
 import { INLINE_APPLY_BUTTON_ID, SIDEBAR_APPLY_BUTTON_ID } from "@/constants/buttons";
 import { BASE_URL } from "@/constants/site";
 import { formatJstDate, formatJstDateWithWeekday } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
-import { parseSchedule, extractVenue, ScheduleStep } from "@/lib/schedule";
+import { parseSchedule, ScheduleStep } from "@/lib/schedule";
+import { getEventLocation } from "@/lib/event-location";
 import { cloudinaryImage, cloudinaryOgpImage, coverImageSrc, isCloudinaryUrl, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { isFree } from "@/lib/fee";
 import { safeJsonLd } from "@/lib/json-ld";
@@ -31,7 +32,6 @@ import { postTitle, toMetaDescription } from "@/lib/seo";
 export const revalidate = 1800;
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
-const ONLINE_REGION_PATTERN = /オンライン|online|virtual/i;
 
 // performer（出演者・登壇者）は、コンテスト・イベント系のカテゴリでのみ主催者を Organization として入れる。
 // インターン・留学・公開講座などには馴染まないため省略する。
@@ -51,28 +51,6 @@ function isValidIsoDate(value: string | null | undefined): value is string {
   return date.getUTCFullYear() === year
     && date.getUTCMonth() === month - 1
     && date.getUTCDate() === day;
-}
-
-// 開催のしかたは「形式」で決める（地域は参加できる人の範囲で、会場ではない）。
-// 会場は活動期間の「＠会場名」から取り、なければ地域で代用する。
-// 形式が空の古い記事だけ、これまでどおり地域の文字（オンライン など）で判定する。
-function getEventLocation(post: { format: string; region: string; period: string }, applyUrl: string, postUrl: string) {
-  const region = post.region.trim();
-  const placeName = extractVenue(post.period) ?? region;
-  const place = placeName ? { "@type": "Place", name: placeName, address: placeName } : null;
-  const virtual = { "@type": "VirtualLocation", url: applyUrl || postUrl };
-  const isOnline = post.format === FORMAT_ONLINE || (!post.format && ONLINE_REGION_PATTERN.test(region));
-
-  if (isOnline) {
-    return { location: virtual, eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode" };
-  }
-  if (post.format === FORMAT_HYBRID) {
-    return {
-      location: place ? [place, virtual] : virtual,
-      eventAttendanceMode: "https://schema.org/MixedEventAttendanceMode",
-    };
-  }
-  return place ? { location: place, eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode" } : null;
 }
 
 function getOfferPrice(fee: string) {
