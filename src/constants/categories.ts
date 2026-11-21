@@ -11,7 +11,10 @@ export const CATEGORIES: Category[] = [
   { name: "起業・ビジネス", slug: "business" },
   { name: "科学・テクノロジー", slug: "science-tech" },
   { name: "イベント", slug: "event" },
+  { name: "奨学金", slug: "scholarship" },
 ];
+// Notion にはほかに「ボランティア」「政治」があるが、公開記事がないので絞り込みには出さない。
+// 公開記事で使うときはここに足す（validate で一覧にないカテゴリを警告する）。
 
 // 後方互換: カテゴリ名だけの配列を参照している箇所（検索フィルタ等）向け
 export const CATEGORY_NAMES: string[] = CATEGORIES.map((c) => c.name);
