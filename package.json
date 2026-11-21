@@ -9,7 +9,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "migrate-images": "npx ts-node --project tsconfig.json scripts/migrate-images.ts"
+    "migrate-images": "npx ts-node --project tsconfig.json scripts/migrate-images.ts",
+    "replace-cover-images": "npx ts-node --project tsconfig.json scripts/replace-cover-images.ts"
   },
   "dependencies": {
     "@next/third-parties": "^15.5.28",
