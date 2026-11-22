@@ -24,6 +24,7 @@ import { formatJstDate, formatJstDateWithWeekday } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { parseSchedule, ScheduleStep } from "@/lib/schedule";
 import { getEventLocation } from "@/lib/event-location";
+import { closedOfficialUrl } from "@/lib/official-url";
 import { cloudinaryImage, cloudinaryOgpImage, coverImageSrc, isCloudinaryUrl, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { isFree } from "@/lib/fee";
 import { safeJsonLd } from "@/lib/json-ld";
@@ -556,7 +557,14 @@ export default async function PostDetailPage({
               <ApplyActions id={INLINE_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="body" />
             </div>
 
-            {isClosed && <ClosedNotice deadline={post.deadline} recruitSeason={post.recruitSeason} />}
+            {isClosed && (
+              <ClosedNotice
+                deadline={post.deadline}
+                recruitSeason={post.recruitSeason}
+                // 主催者のサイトへのリンクは毎年開催の記事だけ（応募URLがフォームや紹介サイトなら出さない）
+                officialUrl={post.isAnnual ? closedOfficialUrl(applyUrl) : null}
+              />
+            )}
 
             {/* 日程：モバイルは縦、PC は横のタイムライン。ステップが1つだけなら線は引かない */}
             {scheduleSteps.length > 0 && (
