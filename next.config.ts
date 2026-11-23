@@ -1,4 +1,23 @@
 import type { NextConfig } from "next";
+import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-bots";
+
+// Next.js 15.2 以降、動的なページ（/search）は title・description・canonical・robots を <head> の後ろへ
+// ストリーミングで出す。<head> に出すのは htmlLimitedBots に当たる UA だけで、既定の一覧に Googlebot は入っていない
+// （JS を実行するクローラーとして、わざと外されている）。Google は <body> の canonical を使わないので、
+// Googlebot と、JS を実行しない AI 検索のクローラーを既定の一覧に足す。人の閲覧は今までどおりストリーミングのまま。
+// 既定の一覧は Next.js から読み込むので、アップデートで増えた分もそのまま入る。
+const BLOCKING_METADATA_BOTS = [
+  "Googlebot",
+  "GPTBot",
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "ClaudeBot",
+  "Claude-SearchBot",
+  "Claude-User",
+  "PerplexityBot",
+  "Perplexity-User",
+];
+const htmlLimitedBots = new RegExp(`${HTML_LIMITED_BOT_UA_RE.source}|${BLOCKING_METADATA_BOTS.join("|")}`, "i");
 
 // Next.js の開発モードは HMR で eval を使うため、dev のみ 'unsafe-eval' を許可する。
 // 本番ビルドは eval を使わないので、production では付与しない（CSP を厳格に保つ）。
@@ -36,6 +55,7 @@ const ContentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  htmlLimitedBots,
   eslint: {
     ignoreDuringBuilds: true,
   },
