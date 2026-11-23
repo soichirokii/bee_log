@@ -1,7 +1,8 @@
 import type { Post } from "@/types/notion";
 import { CATEGORY_NAMES } from "@/constants/categories";
 import { BASE_URL } from "@/constants/site";
-import { formatJstDate } from "@/lib/date";
+import { formatJstDate, formatJstDateWithWeekday } from "@/lib/date";
+import { isFree } from "@/lib/fee";
 
 // 検索結果に出す文言（title・description・見出し）と構造化データの組み立てを1か所にまとめる。
 // サーバー（metadata・JSON-LD）とクライアント（/search の見出し）の両方から使う。
@@ -34,6 +35,62 @@ export function toMetaDescription(text: string): string {
 export function postTitle(post: Post, isClosed: boolean): string {
   if (isClosed) return `${post.title}｜受付終了・次回情報`;
   return post.deadline ? `${post.title}｜${formatJstDate(post.deadline)}締切` : post.title;
+}
+
+/** 記事の検索結果の説明文。活動名で検索した人が、開く前に締切・対象・参加費を確かめられるよう事実を先に置き、
+ *  残りの字数に概要の文を収まるだけ続ける。
+ *  締切後（毎年開催で残している記事）は、前回の募集が終わったことと次回の目安を先に書く。
+ *  参加費は無料と判定できるときだけ書く（空欄・有料・条件つきは書かない） */
+export function postMetaDescription(post: Post, isClosed: boolean): string {
+  const audience = post.targetGrade.length > 0 ? `${post.targetGrade.join("・")}向け` : "";
+  const facts = isClosed
+    ? [
+        post.deadline ? `前回（${formatJstDate(post.deadline)}締切）の募集は終了しました` : "前回の募集は終了しました",
+        post.recruitSeason ? `次回の目安：${post.recruitSeason}` : "",
+        audience,
+      ]
+    : [
+        post.deadline ? `締切${formatJstDateWithWeekday(post.deadline)}` : "",
+        audience,
+        isFree(post.fee) ? "参加費無料" : "",
+        post.format,
+      ];
+  const lead = `${facts.map((fact) => fact.trim()).filter(Boolean).join("｜")}。`;
+  return `${lead}${summarySentencesWithin(post.summary, META_DESCRIPTION_MAX - lead.length)}`;
+}
+
+/** 文の途中で切った説明文を出さないため、続きは最低これだけの字数が残るときだけ省略記号つきで足す */
+const META_TAIL_MIN = 30;
+
+/** 文の終わり。「！」は「トビタテ！」「中高生！」のように名前の中にも出てくるので、
+ *  ひらがなのすぐ後ろ（「見逃せません！」「みてください！」のような文末）のときだけ文の終わりとみなす */
+const SENTENCE_END = /[。？?]+|(?<=[ぁ-ゖ])[！!]+/g;
+
+/** 概要を文に分ける（区切りの記号は前の文に含める） */
+function splitSentences(text: string): string[] {
+  const sentences: string[] = [];
+  let start = 0;
+  for (const match of text.matchAll(SENTENCE_END)) {
+    const end = (match.index ?? 0) + match[0].length;
+    sentences.push(text.slice(start, end));
+    start = end;
+  }
+  if (start < text.length) sentences.push(text.slice(start));
+  return sentences.map((sentence) => sentence.trim()).filter(Boolean);
+}
+
+/** 概要の文を先頭から、字数の上限に収まるだけつなげる。1文目も入らないときは、余白が十分なら省略記号で切る */
+function summarySentencesWithin(summary: string, limit: number): string {
+  const oneLine = summary.replace(/\s+/g, " ").trim();
+  const sentences = splitSentences(oneLine);
+  let result = "";
+  for (const sentence of sentences) {
+    const next = result + sentence.trim();
+    if (next.length > limit) break;
+    result = next;
+  }
+  if (result || limit < META_TAIL_MIN || !oneLine) return result;
+  return `${oneLine.slice(0, limit - 1)}…`;
 }
 
 // ── /search（絞り込みなし） ──
