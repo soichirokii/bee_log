@@ -28,7 +28,7 @@ import { closedOfficialUrl } from "@/lib/official-url";
 import { cloudinaryImage, cloudinaryOgpImage, coverImageSrc, isCloudinaryUrl, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { isFree } from "@/lib/fee";
 import { safeJsonLd } from "@/lib/json-ld";
-import { postTitle, toMetaDescription } from "@/lib/seo";
+import { postMetaDescription, postTitle, toMetaDescription } from "@/lib/seo";
 
 export const revalidate = 1800;
 
@@ -84,14 +84,15 @@ export async function generateMetadata(props: {
     const ogImage = isCloudinaryUrl(post.imageUrl)
       ? cloudinaryOgpImage(post.imageUrl)
       : `${BASE_URL}/ogp.png`;
-    // 検索結果には締切日や次回情報を添えた title と、概要を120字に収めた説明文を出す。
-    // SNS のカードは画像が主役なので、title は活動名のままにする
-    const title = postTitle(post, getDeadlineStatus(post.deadline).kind === "closed");
+    // 検索結果には締切日や次回情報を添えた title と、締切・対象・参加費を先に置いた説明文を出す。
+    // SNS のカードは画像が主役なので、title は活動名のまま、説明文は概要を120字に収めたものにする
+    const isClosed = getDeadlineStatus(post.deadline).kind === "closed";
+    const title = postTitle(post, isClosed);
     const description = toMetaDescription(post.summary);
     const postUrl = `${BASE_URL}/posts/${post.slug}`;
     return {
       title,
-      description,
+      description: postMetaDescription(post, isClosed),
       alternates: {
         canonical: postUrl,
       },
