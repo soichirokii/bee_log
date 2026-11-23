@@ -18,7 +18,7 @@ import TagChip from "../components/TagChip";
 import { LINE_URL } from "@/lib/site-links";
 import { CATEGORY_NAMES, CATEGORY_TAG_CLASS, GRADES, FORMATS } from "@/constants/categories";
 import { readSearchFilters, buildSearchUrl, filterPosts, type SearchFilters } from "@/lib/search-filters";
-import { categoryListingHeading, isListingCategory } from "@/lib/seo";
+import { categoryListingHeading, categoryListingIntro, isListingCategory } from "@/lib/seo";
 import { track, trackSearch } from "@/lib/track";
 
 /* ⑥ スクロールfadeInラッパー */
@@ -213,6 +213,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
     selectedCategories.length === 1 && activeFilterCount === 1 && !keyword.trim() && !selectedTag && isListingCategory(selectedCategories[0])
       ? selectedCategories[0]
       : null;
+  const listingIntro = categoryListingIntro(listingCategory);
 
   const filtered = useMemo(() => filterPosts(posts, { ...filters, keyword }), [posts, filters, keyword]);
 
@@ -283,7 +284,9 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
           </div>
         </aside>
         <main className="flex-1 min-w-0 md:px-6 md:py-6">
-          <h1 className="text-[#092040] text-xl md:text-2xl font-black mb-3 md:mb-4">{categoryListingHeading(listingCategory)}</h1>
+          <h1 className={`text-[#092040] text-xl md:text-2xl font-black ${listingIntro ? "mb-2" : "mb-3 md:mb-4"}`}>{categoryListingHeading(listingCategory)}</h1>
+          {/* カテゴリ一覧の導入文（書き分けたカテゴリだけ）。見出しと検索窓の間隔は、導入文がないときと同じ */}
+          {listingIntro && <p className="text-navy-sub text-sm leading-relaxed mb-3 md:mb-4">{listingIntro}</p>}
 
           {/* PC：検索窓 */}
           <SearchCapsule

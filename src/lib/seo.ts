@@ -111,12 +111,47 @@ export function isListingCategory(category: string): boolean {
   return CATEGORY_NAMES.includes(category);
 }
 
+/** /search（絞り込みなし）へのリンクの行き先を言葉で伝えるとき（View more の読み上げなど）の文言 */
+export const ALL_OPEN_ACTIVITIES_LABEL = "募集中の活動をすべて見る";
+
 export function categoryListingHeading(category: string | null): string {
   return category ? `${category}の募集一覧` : "課外活動を探す";
 }
 
+/** カテゴリ一覧の title・説明文・h1 の下の導入文を、カテゴリごとに書き分ける。
+ *  載せている活動の種類と合う言い方にする（活動が入れ替わっても古くならないよう、件数や個別の活動名は書かない）。
+ *  書き分けていないカテゴリは、共通の言い方（下の関数）を使う */
+type CategoryListingCopy = { title: string; description: string; intro: string };
+
+const CATEGORY_LISTING_COPY: Record<string, CategoryListingCopy> = {
+  "コンテスト・大会": {
+    title: "中学生・高校生向けコンテスト・大会の募集一覧",
+    description:
+      "探究の発表、地域やSDGsのアイデア、動画・イラストなどの作品づくり。中学生・高校生がいま応募できるコンテスト・大会を、締切が近い順に紹介します。",
+    intro: "探究の発表、地域やSDGsのアイデア、動画・イラストなどの作品づくりまで、いま応募できるコンテストを締切が近い順に並べています。",
+  },
+  "起業・ビジネス": {
+    title: "中学生・高校生向けビジネスコンテスト・起業プログラムの募集一覧",
+    description:
+      "ビジネスプランを競う大会、企業のテーマに挑むコンテスト、起業を体験できるプログラムなど。中学生・高校生がいま応募できるものを、締切が近い順に紹介します。",
+    intro: "ビジネスプランを競う大会、企業のテーマに挑むコンテスト、起業を体験できるプログラムなど、いま応募できるものを締切が近い順に並べています。",
+  },
+};
+
+export function categoryListingTitle(category: string): string {
+  return CATEGORY_LISTING_COPY[category]?.title ?? `10代向け${categoryListingHeading(category)}`;
+}
+
 export function categoryListingDescription(category: string): string {
-  return `10代が今応募できる${category}を、締切が近い順にまとめています。対象学年・オンラインかどうか・参加費もひと目でわかります。`;
+  return (
+    CATEGORY_LISTING_COPY[category]?.description ??
+    `10代が今応募できる${category}を、締切が近い順にまとめています。対象学年・オンラインかどうか・参加費もひと目でわかります。`
+  );
+}
+
+/** h1 の下に出す導入文。書き分けていないカテゴリと、カテゴリ一覧でないときは出さない */
+export function categoryListingIntro(category: string | null): string | null {
+  return category ? (CATEGORY_LISTING_COPY[category]?.intro ?? null) : null;
 }
 
 export function categoryListingPath(category: string): string {
