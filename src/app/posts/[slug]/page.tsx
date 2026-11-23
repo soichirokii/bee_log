@@ -28,7 +28,7 @@ import { closedOfficialUrl } from "@/lib/official-url";
 import { cloudinaryImage, cloudinaryOgpImage, coverImageSrc, isCloudinaryUrl, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { isFree } from "@/lib/fee";
 import { safeJsonLd } from "@/lib/json-ld";
-import { postMetaDescription, postTitle, toMetaDescription } from "@/lib/seo";
+import { ALL_OPEN_ACTIVITIES_LABEL, categoryListingHeading, categoryListingPath, isListingCategory, postMetaDescription, postTitle, toMetaDescription } from "@/lib/seo";
 
 export const revalidate = 1800;
 
@@ -348,14 +348,14 @@ function getDeadlineSoonPosts(allPosts: Post[], excludeIds: Set<string>, count =
 }
 
 // 記事下の活動カード欄（関連する活動・締切が近い活動で共通）
-function PostCardSection({ title, href, posts }: { title: string; href: string; posts: Post[] }) {
+function PostCardSection({ title, href, linkLabel, posts }: { title: string; href: string; linkLabel: string; posts: Post[] }) {
   if (posts.length === 0) return null;
   return (
     <section className="px-[5vw] md:px-16 py-8">
       <div className="flex items-center justify-between mb-6">
         <h2 className="font-black text-xl text-[#092040]">{title}</h2>
         <div className="shrink-0">
-          <ViewMoreButton href={href} />
+          <ViewMoreButton href={href} label={linkLabel} />
         </div>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -415,7 +415,13 @@ export default async function PostDetailPage({
     ? cloudinaryImage(post.imageUrl, "wide", IMAGE_WIDTH.large)
     : `${BASE_URL}/ogp.png`;
   // カテゴリ絞り込みは検索ページで行う
-  const categoryHref = `/search?category=${encodeURIComponent(post.category)}`;
+  const categoryHref = categoryListingPath(post.category);
+  // 「関連する活動」の View more と、募集が終わった記事の案内のリンクは、同じカテゴリに募集中の活動があればそのカテゴリの一覧へ。
+  // なければ（一覧が0件で noindex になるので）探すページ全体へ
+  const hasOpenInCategory = isListingCategory(post.category) && allPosts.some((p) => p.category === post.category);
+  const openListing = hasOpenInCategory
+    ? { href: categoryHref, label: `${categoryListingHeading(post.category)}を見る` }
+    : { href: "/search", label: "募集中の活動を探す" };
 
   const articleJsonLd = {
     "@context": "https://schema.org",
@@ -564,6 +570,7 @@ export default async function PostDetailPage({
                 recruitSeason={post.recruitSeason}
                 // 主催者のサイトへのリンクは毎年開催の記事だけ（応募URLがフォームや紹介サイトなら出さない）
                 officialUrl={post.isAnnual ? closedOfficialUrl(applyUrl) : null}
+                openListing={openListing}
               />
             )}
 
@@ -655,8 +662,13 @@ export default async function PostDetailPage({
       </div>
 
       {/* 関連する活動・締切が近い活動（探すページと同じカード） */}
-      <PostCardSection title="関連する活動" href={post.category ? categoryHref : "/search"} posts={relatedPosts} />
-      <PostCardSection title="締切が近い活動" href="/search" posts={deadlineSoonPosts} />
+      <PostCardSection
+        title="関連する活動"
+        href={hasOpenInCategory ? categoryHref : "/search"}
+        linkLabel={hasOpenInCategory ? categoryListingHeading(post.category) : ALL_OPEN_ACTIVITIES_LABEL}
+        posts={relatedPosts}
+      />
+      <PostCardSection title="締切が近い活動" href="/search" linkLabel={ALL_OPEN_ACTIVITIES_LABEL} posts={deadlineSoonPosts} />
 
       {showMobileApplyBar && (
         <MobileApplyButton applyUrl={applyUrl} deadlineStatus={deadlineStatus} activityId={post.id} activityTitle={post.title} slug={post.slug} />

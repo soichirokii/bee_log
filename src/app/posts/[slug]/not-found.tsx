@@ -5,6 +5,7 @@ import Navbar from "@/app/components/Navbar";
 import Footer from "@/app/components/Footer";
 import ActivityCard from "@/app/components/ActivityCard";
 import ViewMoreButton from "@/app/components/ViewMoreButton";
+import { ALL_OPEN_ACTIVITIES_LABEL } from "@/lib/seo";
 import { getPublishedPosts } from "@/lib/notion";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { Post } from "@/types/notion";
@@ -53,7 +54,7 @@ export default async function PostNotFound() {
           <div className="flex items-center justify-between mb-6">
             <h2 className="font-black text-xl text-[#092040]">募集中の活動</h2>
             <div className="shrink-0">
-              <ViewMoreButton href="/search" />
+              <ViewMoreButton href="/search" label={ALL_OPEN_ACTIVITIES_LABEL} />
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

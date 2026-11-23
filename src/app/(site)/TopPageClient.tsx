@@ -14,6 +14,7 @@ import TagChip from "@/app/components/TagChip";
 import SegmentedSearch from "@/app/components/SegmentedSearch";
 import MobileSearchOverlay from "@/app/components/MobileSearchOverlay";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
+import { ALL_OPEN_ACTIVITIES_LABEL, categoryListingHeading, categoryListingPath } from "@/lib/seo";
 import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
@@ -343,7 +344,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
         <div className="mb-[6vw]">
           <div className="flex items-center justify-between mb-[3vw]">
             <h2 className="text-[#092040] text-[5vw] font-black">おすすめの活動</h2>
-            <ViewMoreButton href="/search" />
+            <ViewMoreButton href="/search" label={ALL_OPEN_ACTIVITIES_LABEL} />
           </div>
           <MobileSlider posts={featuredPosts} />
           <ul className="flex flex-col gap-[4vw] mt-[4vw]">
@@ -381,7 +382,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
             <section className="mb-10">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-[#092040] text-2xl font-black">おすすめ</h2>
-                <ViewMoreButton href="/search" />
+                <ViewMoreButton href="/search" label={ALL_OPEN_ACTIVITIES_LABEL} />
               </div>
               <ScrollRow>
                 {featuredPosts.map((post, index) => (
@@ -397,9 +398,9 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
               <div className="flex items-center justify-between mb-4">
                 {/* h2 は flex にして Link をフレックスアイテムのまま保ち、行ボックス由来の高さ変化を防ぐ */}
                 <h2 className="flex">
-                  <Link href={`/search?category=${encodeURIComponent(cat.name)}`} className="text-[#092040] text-2xl font-black text-link">{cat.name}</Link>
+                  <Link href={categoryListingPath(cat.name)} className="text-[#092040] text-2xl font-black text-link">{cat.name}</Link>
                 </h2>
-                <ViewMoreButton href={`/search?category=${encodeURIComponent(cat.name)}`} />
+                <ViewMoreButton href={categoryListingPath(cat.name)} label={categoryListingHeading(cat.name)} />
               </div>
               <ScrollRow>
                 {filtered.map((post, postIndex) => (

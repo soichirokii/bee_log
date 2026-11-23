@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CATEGORIES } from "@/constants/categories";
+import { categoryListingPath } from "@/lib/seo";
 import { INSTAGRAM_URL, LINE_URL, NAV_LINKS, X_URL } from "@/lib/site-links";
 import LineIcon from "./LineIcon";
 
@@ -71,7 +72,7 @@ export default function Footer() {
               <ul className="grid grid-cols-2 gap-x-6 gap-y-2">
                 {CATEGORIES.map((cat) => (
                   <li key={cat.slug} className="flex flex-col">
-                    <Link href={`/search?category=${encodeURIComponent(cat.name)}`}
+                    <Link href={categoryListingPath(cat.name)}
                       className="self-start text-[#092040]/80 text-xs text-link">
                       {cat.name}
                     </Link>

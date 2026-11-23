@@ -4,7 +4,7 @@ import { LINE_BUTTON_CLASS } from "@/constants/buttons";
 import { formatJstDate } from "@/lib/date";
 import LineIcon from "./LineIcon";
 
-// 案内の下に並ぶ文字リンク（募集中の活動を探す・主催者のサイトを見る）
+// 案内の下に並ぶ文字リンク（募集中の活動・主催者のサイト）
 const TEXT_LINK_CLASS = "text-sm font-bold text-[#092040] underline underline-offset-4 text-center text-link";
 
 type Props = {
@@ -12,11 +12,13 @@ type Props = {
   recruitSeason: string;
   // 主催者のサイト（毎年開催の記事で、応募URLをそのまま使えるときだけ渡す。official-url.ts）
   officialUrl?: string | null;
+  // 募集中の活動への導線（同じカテゴリに募集中の活動があればそのカテゴリの一覧、なければ探すページ）
+  openListing: { href: string; label: string };
 };
 
 // 締切後も残す記事（毎年開催）の案内。検索から来た人が「もう応募できない」で行き止まりにならないよう、
 // 前回の情報であることを先に伝え、次回の通知（LINE）・募集中の活動・主催者のサイト（結果や次回の発表）へつなぐ
-export default function ClosedNotice({ deadline, recruitSeason, officialUrl }: Props) {
+export default function ClosedNotice({ deadline, recruitSeason, officialUrl, openListing }: Props) {
   return (
     <section aria-labelledby="closed-notice-heading" className="border-2 border-[#092040] rounded-2xl p-5 md:p-6 mb-8">
       <h2 id="closed-notice-heading" className="text-[#092040] font-black text-lg mb-2">
@@ -38,8 +40,8 @@ export default function ClosedNotice({ deadline, recruitSeason, officialUrl }: P
         </a>
         {/* 文字リンクはまとめて折り返す（LINE ボタンの横に入りきらないときは2つそろって次の行へ） */}
         <div className="self-center sm:self-auto flex flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-3">
-          <Link href="/search" className={TEXT_LINK_CLASS}>
-            募集中の活動を探す
+          <Link href={openListing.href} className={TEXT_LINK_CLASS}>
+            {openListing.label}
           </Link>
           {officialUrl && (
             <a href={officialUrl} target="_blank" rel="noopener noreferrer" className={TEXT_LINK_CLASS}>
