@@ -9,6 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "check:bot-metadata": "node scripts/check-bot-metadata.mts",
     "migrate-images": "npx ts-node --project tsconfig.json scripts/migrate-images.ts",
     "replace-cover-images": "npx ts-node --project tsconfig.json scripts/replace-cover-images.ts"
   },

@@ -1,5 +1,27 @@
 import type { NextConfig } from "next";
 
+// Next.js 15.2 以降、動的なページ（/search）は title・description・canonical・robots を <head> の後ろへ
+// ストリーミングで出す。<head> に出すのは htmlLimitedBots に当たる UA だけで、既定の一覧に Googlebot は入っていない
+// （JS を実行するクローラーとして、わざと外されている）。Google は <body> の canonical を使わないので、
+// Googlebot と、JS を実行しない AI 検索のクローラーを既定の一覧に足す。人の閲覧は今までどおりストリーミングのまま。
+// htmlLimitedBots を設定すると既定の一覧は置き換わるため、既定の一覧もここに書く（Next.js の内部モジュールは読み込まない）。
+// Next.js を更新したら `npm run check:bot-metadata` で、Googlebot に <head> で返っているか確かめる。
+
+// Next.js の既定の一覧（next/dist/shared/lib/router/utils/html-bots.js、15.5.28 と 16.4.6 で同じ）
+const NEXT_DEFAULT_HTML_LIMITED_BOTS = String.raw`[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight`;
+const BLOCKING_METADATA_BOTS = [
+  "Googlebot",
+  "GPTBot",
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "ClaudeBot",
+  "Claude-SearchBot",
+  "Claude-User",
+  "PerplexityBot",
+  "Perplexity-User",
+];
+const htmlLimitedBots = new RegExp(`${NEXT_DEFAULT_HTML_LIMITED_BOTS}|${BLOCKING_METADATA_BOTS.join("|")}`, "i");
+
 // Next.js の開発モードは HMR で eval を使うため、dev のみ 'unsafe-eval' を許可する。
 // 本番ビルドは eval を使わないので、production では付与しない（CSP を厳格に保つ）。
 const isDev = process.env.NODE_ENV !== "production";
@@ -36,6 +58,7 @@ const ContentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  htmlLimitedBots,
   eslint: {
     ignoreDuringBuilds: true,
   },
