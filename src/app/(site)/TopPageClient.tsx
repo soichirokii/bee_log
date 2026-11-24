@@ -276,21 +276,6 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
         <MobileSearchOverlay posts={posts} />
-        {categorySections.length > 0 && (
-          <section aria-labelledby="mobile-categories-heading" className="mt-6 mb-8">
-            <h2 id="mobile-categories-heading" className="text-navy text-lg font-black mb-2">カテゴリから探す</h2>
-            <p className="text-sm text-navy-sub mb-3">まだやりたいことが決まっていなくても、気になる分野から。</p>
-            <ul className="grid grid-cols-2 gap-2">
-              {categorySections.map(({ cat, filtered }) => (
-                <li key={cat.slug}>
-                  <Link href={categoryListingPath(cat.name)} className="flex h-full min-h-[72px] flex-col items-start justify-center gap-1 rounded-card border border-line bg-surface px-3 py-3 text-sm font-bold text-navy transition-colors hover:bg-yellow/20">
-                    <span className="text-[13px] break-keep">{cat.name}</span><span className="text-xs font-normal text-navy-sub">{filtered.length}件<span aria-hidden="true" className="ml-1">→</span></span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
         {featuredPosts.length > 0 && (
           <section aria-labelledby="mobile-featured-heading" className="mb-8">
             <h2 id="mobile-featured-heading" className="text-navy text-lg font-black mb-2">おすすめの活動</h2>
