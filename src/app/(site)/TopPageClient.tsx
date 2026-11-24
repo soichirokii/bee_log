@@ -13,14 +13,14 @@ import GlassButton from "@/app/components/GlassButton";
 import TagChip from "@/app/components/TagChip";
 import SegmentedSearch from "@/app/components/SegmentedSearch";
 import MobileSearchOverlay from "@/app/components/MobileSearchOverlay";
+import LineInlineCta from "@/app/components/LineInlineCta";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { ALL_OPEN_ACTIVITIES_LABEL, categoryListingHeading, categoryListingPath } from "@/lib/seo";
 import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
-// 自動送りの間隔と、スマホ版スライドのフェード時間（--dur-base と同じ 280ms）
+// PC版カルーセルの自動送りの間隔
 const AUTO_ADVANCE_MS = 4000;
-const SLIDE_FADE_MS = 280;
 
 // カルーセルの自動送り（WCAG 2.2.2 対応）。
 //   - 一時停止ボタンで止められる
@@ -83,76 +83,6 @@ function ChevronIcon({ direction, size }: { direction: "prev" | "next"; size: nu
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <polyline points={direction === "prev" ? "15 6 9 12 15 18" : "9 6 15 12 9 18"} />
     </svg>
-  );
-}
-
-function MobileSlider({ posts }: { posts: Post[] }) {
-  const [index, setIndex] = useState(0);
-  const [animating, setAnimating] = useState(false);
-  const fadeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const featured = posts.slice(0, 5);
-  const count = featured.length;
-
-  const auto = useAutoAdvance({ count, index, onAdvance: () => goTo((index + 1) % count) });
-
-  const goTo = (next: number) => {
-    if (animating || next === index) return;
-    if (auto.reducedMotion) {
-      setIndex(next);
-      return;
-    }
-    setAnimating(true);
-    fadeTimer.current = setTimeout(() => { setIndex(next); setAnimating(false); }, SLIDE_FADE_MS);
-  };
-
-  useEffect(() => () => {
-    if (fadeTimer.current) clearTimeout(fadeTimer.current);
-  }, []);
-
-  if (count === 0) return null;
-  const current = featured[index];
-
-  return (
-    <div role="region" aria-roledescription="カルーセル" aria-label="おすすめの活動" {...auto.regionProps}>
-      <div className="relative w-full aspect-video overflow-hidden">
-        <div aria-live={auto.playing ? "off" : "polite"} className={`absolute inset-0 transition-opacity duration-base ${animating ? "opacity-0" : "opacity-100"}`}>
-          <Link href={`/posts/${current.slug}`} className="absolute inset-0 block focus-visible:outline-offset-[-4px]">
-            {current.imageUrl ? <FallbackImage src={coverImageSrc(current.imageUrl, current.id, "wide", IMAGE_WIDTH.large)} alt={current.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" /> : <div className="w-full h-full bg-gradient-to-br from-[#FCBC2A] to-[#092040]" />}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-            <div className="absolute bottom-[3vw] left-[3vw] right-[3vw]">
-              {categoryToEnglishLabel(current.category) && (
-                <span className="mb-2 block text-[#FCBC2A] text-xs font-bold uppercase tracking-[0.2em]">{categoryToEnglishLabel(current.category)}</span>
-              )}
-              <p className="text-white text-[4vw] font-black leading-tight drop-shadow line-clamp-2">{current.title}</p>
-              {current.organizer && <p className="text-white/70 text-[3vw] mt-[1vw]">{current.organizer}</p>}
-            </div>
-          </Link>
-        </div>
-        {count > 1 && (
-          <>
-            <GlassButton onClick={() => goTo((index - 1 + count) % count)} label="前のスライド" className="absolute left-[2vw] top-[calc(30%-18px)] h-9 w-9">
-              <ChevronIcon direction="prev" size={16} />
-            </GlassButton>
-            <GlassButton onClick={() => goTo((index + 1) % count)} label="次のスライド" className="absolute right-[2vw] top-[calc(30%-18px)] h-9 w-9">
-              <ChevronIcon direction="next" size={16} />
-            </GlassButton>
-          </>
-        )}
-      </div>
-      {count > 1 && (
-        <div className="flex justify-center items-center mt-[1.5vw]">
-          {/* 見た目の点は小さいまま、押せる範囲を 24px 角にする（WCAG 2.5.8） */}
-          {featured.map((post, i) => (
-            <button key={post.id} type="button" onClick={() => goTo(i)} aria-label={`${i + 1}枚目を表示`} aria-current={i === index ? "true" : undefined} className="h-6 min-w-6 flex items-center justify-center">
-              <span className={`block rounded-full transition-all duration-base ${i === index ? "bg-[#092040] w-[4vw] h-[2vw]" : "bg-[#092040]/30 w-[2vw] h-[2vw]"}`} />
-            </button>
-          ))}
-          {auto.canAutoplay && (
-            <AutoplayToggle paused={auto.userPaused} onToggle={auto.togglePaused} className="ml-1 h-6 w-6 flex items-center justify-center rounded-full text-[#092040]" />
-          )}
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -331,30 +261,63 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
         .filter((s) => s.filtered.length > 0),
     [posts]
   );
+  // postsはサーバーで募集終了を除外済み。描画時刻で再選択してSSRと食い違わせない。
+  const deadlineSoonPosts = posts
+    .filter((post) => post.deadline)
+    .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
+    .slice(0, 3);
   const priorityFeaturedCount = Math.min(featuredPosts.length, 3);
   const priorityFirstCategoryCount = Math.max(0, 3 - priorityFeaturedCount);
 
   return (
     <div className="min-h-screen bg-[#FFFFF0]">
       <HeroHeading />
+      <p className="mx-auto max-w-2xl px-[5vw] pb-6 text-center text-sm leading-relaxed text-navy-sub md:pb-8">
+        中学生・高校生が参加できる、コンテストや国際交流、探究活動を紹介。気になる分野から、次の挑戦を見つけよう。
+      </p>
 
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
         <MobileSearchOverlay posts={posts} />
-        <div className="mb-[6vw]">
-          <div className="flex items-center justify-between mb-[3vw]">
-            <h2 className="text-[#092040] text-[5vw] font-black">おすすめの活動</h2>
-            <ViewMoreButton href="/search" label={ALL_OPEN_ACTIVITIES_LABEL} />
-          </div>
-          <MobileSlider posts={featuredPosts} />
-          <ul className="flex flex-col gap-[4vw] mt-[4vw]">
-            {posts.slice(0, 4).map((post) => (
-              <li key={post.id}>
-                <ActivityCard post={post} imagePriority={post === posts[0]} />
-              </li>
-            ))}
-          </ul>
-        </div>
+        {categorySections.length > 0 && (
+          <section aria-labelledby="mobile-categories-heading" className="mt-6 mb-8">
+            <h2 id="mobile-categories-heading" className="text-navy text-lg font-black mb-2">カテゴリから探す</h2>
+            <p className="text-sm text-navy-sub mb-3">まだやりたいことが決まっていなくても、気になる分野から。</p>
+            <ul className="grid grid-cols-2 gap-2">
+              {categorySections.map(({ cat, filtered }) => (
+                <li key={cat.slug}>
+                  <Link href={categoryListingPath(cat.name)} className="flex h-full min-h-[72px] flex-col items-start justify-center gap-1 rounded-card border border-line bg-surface px-3 py-3 text-sm font-bold text-navy transition-colors hover:bg-yellow/20">
+                    <span className="text-[13px] break-keep">{cat.name}</span><span className="text-xs font-normal text-navy-sub">{filtered.length}件<span aria-hidden="true" className="ml-1">→</span></span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {featuredPosts.length > 0 && (
+          <section aria-labelledby="mobile-featured-heading" className="mb-8">
+            <h2 id="mobile-featured-heading" className="text-navy text-lg font-black mb-2">おすすめの活動</h2>
+            <p className="text-sm text-navy-sub mb-4">BEE logが注目する活動をピックアップ。</p>
+            <ul className="flex flex-col gap-4">
+              {featuredPosts.slice(0, 3).map((post, index) => (
+                <li key={post.id}><ActivityCard post={post} layout="wide" imagePriority={index === 0} /></li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {deadlineSoonPosts.length > 0 && (
+          <section aria-labelledby="mobile-deadlines-heading" className="mb-6">
+            <h2 id="mobile-deadlines-heading" className="text-navy text-lg font-black mb-2">締切が近い活動</h2>
+            <p className="text-sm text-navy-sub mb-4">応募に必要な準備も、詳細ページで確認しよう。</p>
+            <ul className="flex flex-col gap-4">
+              {deadlineSoonPosts.map((post) => (
+                <li key={post.id}><ActivityCard post={post} layout="wide" /></li>
+              ))}
+            </ul>
+            <Link href="/search" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-navy text-link">締切順ですべての活動を見る<span aria-hidden="true">→</span></Link>
+          </section>
+        )}
+        {posts.length === 0 && <p className="py-6 text-sm text-navy-sub">いま募集中の活動はありません。新しい募集をお待ちください。</p>}
       </div>
 
       {/* PC */}
@@ -428,6 +391,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
         </Link>
       </section>
 
+      <div className="px-[5vw] pb-8 md:px-16"><LineInlineCta mobileOnly={false} /></div>
       <Footer />
     </div>
   );

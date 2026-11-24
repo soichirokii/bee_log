@@ -2,10 +2,10 @@ import { LINE_URL } from "@/lib/site-links";
 import { LINE_BUTTON_CLASS } from "@/constants/buttons";
 import LineIcon from "./LineIcon";
 
-// スマホの記事ページ用の LINE 案内。ポップアップの代わりに本文の流れの中に置く。
-export default function LineInlineCta() {
+// 本文の流れに置く LINE 案内。記事ではスマホのみ、トップ・検索では全幅で使う。
+export default function LineInlineCta({ mobileOnly = true }: { mobileOnly?: boolean }) {
   return (
-    <section aria-labelledby="line-cta-heading" className="md:hidden mt-10 border-2 border-[#092040] rounded-2xl p-5">
+    <section aria-labelledby="line-cta-heading" className={`${mobileOnly ? "md:hidden" : ""} mt-10 border-2 border-[#092040] rounded-2xl p-5`}>
       <h2 id="line-cta-heading" className="text-[#092040] font-black text-base mb-1">
         締切と新着をLINEで受け取る
       </h2>
