@@ -67,7 +67,9 @@ export async function generateStaticParams() {
   try {
     const slugs = await getAllPublishedSlugs();
     return slugs.map((slug) => ({ slug }));
-  } catch {
+  } catch (error) {
+    // 一覧が取れなくても、記事はアクセス時に作られるのでビルドは止めない。ただし黙って0件にせず、理由を残す
+    console.error("[notion] generateStaticParams: 記事一覧を取得できず、記事を事前生成しません", error);
     return [];
   }
 }

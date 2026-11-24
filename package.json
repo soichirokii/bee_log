@@ -13,7 +13,8 @@
     "migrate-images": "npx ts-node --project tsconfig.json scripts/migrate-images.ts",
     "replace-cover-images": "npx ts-node --project tsconfig.json scripts/replace-cover-images.ts",
     "check:deadline": "node scripts/check-deadline.mts",
-    "check:apply-button": "node scripts/check-apply-button.mjs"
+    "check:apply-button": "node scripts/check-apply-button.mjs",
+    "check:notion-fetch": "node scripts/check-notion-fetch.mts"
   },
   "dependencies": {
     "@next/third-parties": "^15.5.28",
