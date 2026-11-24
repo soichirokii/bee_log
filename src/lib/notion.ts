@@ -11,15 +11,9 @@ import { shiftJstDate, todayJst } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { getSupabase } from "@/lib/supabase";
 import { normalizeFormat } from "@/constants/categories";
+import { NotionApiError, notionRead, notionWrite } from "@/lib/notion-fetch";
 
-const NOTION_TOKEN = process.env.NOTION_TOKEN!;
 const DATABASE_ID = process.env.NOTION_DATABASE_ID!;
-
-const notionHeaders = {
-  Authorization: `Bearer ${NOTION_TOKEN}`,
-  "Notion-Version": "2022-06-28",
-  "Content-Type": "application/json",
-};
 
 // Notion S3画像URLは約1時間で期限切れになるため、60秒でリバリデートする
 // S3 URL有効期限（1時間）より十分短いため画像の期限切れは発生しない
@@ -248,14 +242,11 @@ async function queryAllPosts(
   const posts: Post[] = [];
   let cursor: string | null = null;
   do {
-    const res = await fetch(`https://api.notion.com/v1/databases/${DATABASE_ID}/query`, {
+    const data: NotionQueryResult = await notionRead<NotionQueryResult>(`/v1/databases/${DATABASE_ID}/query`, {
       method: "POST",
-      headers: notionHeaders,
-      body: JSON.stringify({ ...query, ...(cursor ? { start_cursor: cursor } : {}) }),
+      body: { ...query, ...(cursor ? { start_cursor: cursor } : {}) },
       ...cacheInit,
     });
-    if (!res.ok) throw new Error(`Notion API error: ${res.status}`);
-    const data = await res.json() as NotionQueryResult;
     posts.push(...data.results.map(pageToPost));
     cursor = data.has_more ? data.next_cursor : null;
   } while (cursor);
@@ -326,25 +317,22 @@ export function getPublishedPostsWithoutPublishedDate(): Promise<Post[]> {
 }
 
 // 活動の「公開日」を入れる（YYYY-MM-DD）
+// 書き込みは二重に送らないよう再試行しない（失敗は呼び出し側が記録する）
 export async function setPublishedDate(pageId: string, date: string): Promise<void> {
-  const res = await fetch(`https://api.notion.com/v1/pages/${pageId}`, {
+  await notionWrite<unknown>(`/v1/pages/${pageId}`, {
     method: "PATCH",
-    headers: notionHeaders,
-    body: JSON.stringify({ properties: { [PUBLISHED_DATE_PROPERTY]: { date: { start: date } } } }),
+    body: { properties: { [PUBLISHED_DATE_PROPERTY]: { date: { start: date } } } },
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Notion API error: ${res.status} (${pageId})`);
 }
 
 // 活動の「公開」チェックを外す（Notion 上で非公開に戻す）
 export async function unpublishPost(pageId: string): Promise<void> {
-  const res = await fetch(`https://api.notion.com/v1/pages/${pageId}`, {
+  await notionWrite<unknown>(`/v1/pages/${pageId}`, {
     method: "PATCH",
-    headers: notionHeaders,
-    body: JSON.stringify({ properties: { "公開": { checkbox: false } } }),
+    body: { properties: { "公開": { checkbox: false } } },
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Notion API error: ${res.status} (${pageId})`);
 }
 
 // 人気のタグ（公開中の全活動のタグ出現数トップN）。リアルタイム性は不要なため6時間キャッシュ。
@@ -413,13 +401,15 @@ export async function getPopularTags(limit: number = 5): Promise<string[]> {
   }
 }
 
+// ページが無い（404）・ID の形が違う（400）ときだけ null。429 などの一時的な失敗は null にせず例外にする
+// （null にすると、次回の記事への転送が黙って消えたり、記事が 404 になったりするため）
 export const getPostById = cache(async (id: string): Promise<Post | null> => {
-  const res = await fetch(`https://api.notion.com/v1/pages/${id}`, {
-    headers: notionHeaders,
-    next: { revalidate: REVALIDATE },
-  });
-  if (!res.ok) return null;
-  return pageToPost(await res.json() as RawPage);
+  try {
+    return pageToPost(await notionRead<RawPage>(`/v1/pages/${id}`, { next: { revalidate: REVALIDATE } }));
+  } catch (error) {
+    if (error instanceof NotionApiError && (error.status === 404 || error.status === 400)) return null;
+    throw error;
+  }
 });
 
 async function fetchBlockChildren(blockId: string, depth: number): Promise<NotionBlock[]> {
@@ -427,15 +417,10 @@ async function fetchBlockChildren(blockId: string, depth: number): Promise<Notio
   let cursor: string | undefined;
 
   do {
-    const url = `https://api.notion.com/v1/blocks/${blockId}/children?page_size=100${
-      cursor ? `&start_cursor=${cursor}` : ""
+    const path = `/v1/blocks/${blockId}/children?page_size=100${
+      cursor ? `&start_cursor=${encodeURIComponent(cursor)}` : ""
     }`;
-    const res = await fetch(url, {
-      headers: notionHeaders,
-      next: { revalidate: REVALIDATE },
-    });
-    if (!res.ok) throw new Error(`Notion API error: ${res.status}`);
-    const data = await res.json() as NotionBlockResult;
+    const data: NotionBlockResult = await notionRead<NotionBlockResult>(path, { next: { revalidate: REVALIDATE } });
     rawBlocks.push(...data.results);
     cursor = data.has_more ? (data.next_cursor ?? undefined) : undefined;
   } while (cursor);
@@ -467,28 +452,13 @@ export async function getAllPublishedSlugs(): Promise<string[]> {
 }
 
 // slugで1件取得。締切経過後も記事ページが404にならないよう、締切では絞らない。
+// 記事ごとに slug で問い合わせると、ビルドで記事の数だけ通信が増える（429 の一因）。
+// 公開中の全記事の一覧（sitemap・generateStaticParams と同じ問い合わせで、Next.js の Data Cache を共有する）から探す。
+// slug 未設定の記事は一覧でもページIDが slug になっているので、そのまま見つかる
 export const getPostBySlug = cache(async (slug: string): Promise<Post | null> => {
-  const res = await fetch(
-    `https://api.notion.com/v1/databases/${DATABASE_ID}/query`,
-    {
-      method: "POST",
-      headers: notionHeaders,
-      body: JSON.stringify({
-        page_size: 1,
-        filter: {
-          and: [
-            { property: "公開", checkbox: { equals: true } },
-            { property: "slug", rich_text: { equals: slug } },
-          ],
-        },
-      }),
-      next: { revalidate: REVALIDATE },
-    }
-  );
-
-  if (!res.ok) throw new Error(`Notion API error: ${res.status}`);
-  const data = await res.json() as NotionQueryResult;
-  if (data.results[0]) return pageToPost(data.results[0]);
+  const posts = await getAllPublishedPosts();
+  const found = posts.find((post) => post.slug === slug);
+  if (found) return found;
 
   // slug未設定の記事はページIDをslugとして配信しているため、ID形式ならフォールバック
   if (/^[0-9a-f]{32}$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(slug)) {
