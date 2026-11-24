@@ -63,15 +63,12 @@ function getOfferPrice(fee: string) {
   return Number.isFinite(price) && price >= 0 ? { price, priceCurrency: "JPY" } : {};
 }
 
+// 一覧が取れなかったときは空にせず、例外のままビルドを止める（一時的な 429 は notion-fetch.ts が再試行済み）。
+// 空で続けるとビルドは成功し、記事を1件も事前生成しないまま本番に出てしまう（全記事が初回アクセスで Notion に集中する）。
+// 止めれば直前の本番がそのまま残る。ビルド後に公開した記事は、これまでどおりアクセス時に生成される（dynamicParams は既定の true）
 export async function generateStaticParams() {
-  try {
-    const slugs = await getAllPublishedSlugs();
-    return slugs.map((slug) => ({ slug }));
-  } catch (error) {
-    // 一覧が取れなくても、記事はアクセス時に作られるのでビルドは止めない。ただし黙って0件にせず、理由を残す
-    console.error("[notion] generateStaticParams: 記事一覧を取得できず、記事を事前生成しません", error);
-    return [];
-  }
+  const slugs = await getAllPublishedSlugs();
+  return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata(props: {
