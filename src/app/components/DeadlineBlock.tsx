@@ -1,5 +1,5 @@
 import DeadlineBadge from "@/app/components/DeadlineBadge";
-import { formatJstDateWithWeekday, toJstDateString } from "@/lib/date";
+import { formatDeadline, toJstDateString } from "@/lib/date";
 import type { DeadlineStatus } from "@/lib/deadline";
 
 export default function DeadlineBlock({ deadline, status }: { deadline: string | null; status: DeadlineStatus }) {
@@ -13,7 +13,7 @@ export default function DeadlineBlock({ deadline, status }: { deadline: string |
       <div className="min-w-0">
         <p className="mb-2 text-sm font-bold text-navy-sub">応募締切</p>
         <p className={`mb-2 text-xl font-black ${status.kind === "closed" ? "text-navy-sub" : "text-navy"}`}>
-          {deadline ? <time dateTime={deadline}>{formatJstDateWithWeekday(deadline)}</time> : "随時募集"}
+          {deadline ? <time dateTime={deadline}>{formatDeadline(deadline)}</time> : "随時募集"}
         </p>
         <DeadlineBadge status={status} />
       </div>

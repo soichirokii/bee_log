@@ -2,9 +2,20 @@
 // サーバー（Vercel = UTC）とブラウザで結果が一致するよう、実行環境のタイムゾーンに依存しない。
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
-/** JSTでの今日の日付文字列（YYYY-MM-DD） */
-export function todayJst(): string {
-  return new Date(Date.now() + JST_OFFSET_MS).toISOString().split("T")[0];
+/** JSTでの今日の日付文字列（YYYY-MM-DD）。now は判定の基準時刻（テスト用、省略時は現在） */
+export function todayJst(now: number = Date.now()): string {
+  return new Date(now + JST_OFFSET_MS).toISOString().split("T")[0];
+}
+
+/** JSTの日付文字列（YYYY-MM-DD）を days 日ずらす */
+export function shiftJstDate(dateStr: string, days: number): string {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().split("T")[0];
+}
+
+/** Notionのdateに時刻が入っているか（"YYYY-MM-DD" だけなら false） */
+export function hasTimeOfDay(dateStr: string): boolean {
+  return /T\d{2}:\d{2}/.test(dateStr);
 }
 
 /**
@@ -29,9 +40,9 @@ export function formatJstDate(dateStr: string): string {
  * 締切当日までは応募可能、負の値（翌日以降）で締切済みとして扱う。
  * Notionのdate（"YYYY-MM-DD" または ISO形式）を受け取る。
  */
-export function daysUntilJst(dateStr: string): number {
+export function daysUntilJst(dateStr: string, now: number = Date.now()): number {
   const deadline = new Date(toJstDateString(dateStr));
-  const today = new Date(todayJst());
+  const today = new Date(todayJst(now));
   return Math.round((deadline.getTime() - today.getTime()) / 86400000);
 }
 
@@ -47,4 +58,22 @@ export function formatJstDateWithWeekday(dateStr: string): string {
   const currentYear = Number(todayJst().split("-")[0]);
   const yearPrefix = year === currentYear ? "" : `${year}年`;
   return `${yearPrefix}${month}月${day}日（${weekday}）`;
+}
+
+/** 時刻付きのdateを、JSTの "16:59" 形式にする。時刻がない・読めないときは null */
+export function formatJstTime(dateStr: string): string | null {
+  if (!hasTimeOfDay(dateStr)) return null;
+  const time = Date.parse(dateStr);
+  if (Number.isNaN(time)) return null;
+  return new Date(time + JST_OFFSET_MS).toISOString().slice(11, 16);
+}
+
+/**
+ * 締切の表示。時刻があれば JST の時刻も付ける（"1月1日（金）16:59"）。
+ * 海外の時間帯で登録した締切も、日付・時刻ともに JST に直して出す。
+ */
+export function formatDeadline(dateStr: string): string {
+  const time = formatJstTime(dateStr);
+  const date = formatJstDateWithWeekday(dateStr);
+  return time ? `${date}${time}` : date;
 }

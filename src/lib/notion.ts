@@ -7,7 +7,8 @@ import {
   NotionBlockType,
   RichText,
 } from "@/types/notion";
-import { todayJst } from "@/lib/date";
+import { shiftJstDate, todayJst } from "@/lib/date";
+import { getDeadlineStatus } from "@/lib/deadline";
 import { getSupabase } from "@/lib/supabase";
 import { normalizeFormat } from "@/constants/categories";
 
@@ -212,6 +213,8 @@ function rawBlockToNotionBlock(block: RawBlock): NotionBlock {
 }
 
 // 公開中かつ締切未経過（または締切なし）の活動を取得。revalidate は呼び出し側の要件で切り替える。
+// Notion の日付の絞り込みは時刻付きの締切をどの時間帯の日付で比べるかが読み切れないため、1日広めに取り、
+// 締切済みかどうかは deadline.ts で判定する（時刻付きの締切は、その時刻を過ぎたら一覧から外れる）
 async function fetchOpenPublishedPosts(revalidate: number): Promise<Post[]> {
   const res = await fetch(
     `https://api.notion.com/v1/databases/${DATABASE_ID}/query`,
@@ -225,7 +228,7 @@ async function fetchOpenPublishedPosts(revalidate: number): Promise<Post[]> {
             { property: "公開", checkbox: { equals: true } },
             {
               or: [
-                { property: "応募締切", date: { on_or_after: todayJst() } },
+                { property: "応募締切", date: { on_or_after: shiftJstDate(todayJst(), -1) } },
                 { property: "応募締切", date: { is_empty: true } },
               ],
             },
@@ -238,7 +241,7 @@ async function fetchOpenPublishedPosts(revalidate: number): Promise<Post[]> {
 
   if (!res.ok) throw new Error(`Notion API error: ${res.status}`);
   const data = await res.json() as NotionQueryResult;
-  return data.results.map(pageToPost);
+  return data.results.map(pageToPost).filter((post) => getDeadlineStatus(post.deadline).kind !== "closed");
 }
 
 // cache(): 同一リクエスト内（generateMetadata とページ本体など）の重複呼び出しを1回にまとめる
@@ -278,7 +281,8 @@ export const getAllPublishedPosts = cache((): Promise<Post[]> =>
   ),
 );
 
-// 公開中で、応募締切が今日（JST）以前の活動。締切済みかどうかの最終判定は呼び出し側で deadline.ts を使う。
+// 公開中で、応募締切が明日（JST）以前の活動。締切済みかどうかの最終判定は呼び出し側で deadline.ts を使う。
+// 時刻付きの締切（海外の時間帯を含む）を取りこぼさないよう、Notion の絞り込みは1日広めにする
 // 自動非公開（api/unpublish-expired）用なのでキャッシュしない
 export function getPublishedPostsWithDeadlineUpToToday(): Promise<Post[]> {
   return queryAllPosts(
@@ -286,7 +290,7 @@ export function getPublishedPostsWithDeadlineUpToToday(): Promise<Post[]> {
       filter: {
         and: [
           { property: "公開", checkbox: { equals: true } },
-          { property: "応募締切", date: { on_or_before: todayJst() } },
+          { property: "応募締切", date: { on_or_before: shiftJstDate(todayJst(), 1) } },
         ],
       },
     },

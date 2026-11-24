@@ -5,7 +5,7 @@ import FallbackImage from "@/components/FallbackImage";
 import { Post } from "@/types/notion";
 import { CATEGORY_TAG_CLASS, SEASON_TAGS } from "@/constants/categories";
 import { getDeadlineStatus } from "@/lib/deadline";
-import { formatJstDateWithWeekday } from "@/lib/date";
+import { formatDeadline } from "@/lib/date";
 import DeadlineBadge from "./DeadlineBadge";
 import { isFree } from "@/lib/fee";
 import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
@@ -66,7 +66,7 @@ function CardDeadline({ post }: { post: Post }) {
       <div className="flex min-h-[calc(theme(spacing.6)+theme(spacing.3)+1px)] items-center justify-between gap-2 border-t border-line pt-3">
         <p className={`text-sm font-bold ${status.kind === "closed" ? "text-navy-sub" : "text-navy"}`}>
           <span className="mr-2 text-xs font-normal text-navy-sub">締切</span>
-          {post.deadline ? formatJstDateWithWeekday(post.deadline) : "随時募集"}
+          {post.deadline ? formatDeadline(post.deadline) : "随時募集"}
         </p>
         <DeadlineBadge status={status} />
       </div>
