@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getPublishedPosts } from "@/lib/notion";
 import { BASE_URL } from "@/constants/site";
 import { daysUntilJst } from "@/lib/date";
+import { getDeadlineStatus } from "@/lib/deadline";
 import { verifyCronAuth } from "@/lib/cron-auth";
 import { broadcastLineText, LineApiError } from "@/lib/line";
 
@@ -11,6 +12,10 @@ import { broadcastLineText, LineApiError } from "@/lib/line";
 //
 // 毎週金曜 JST 9:00（UTC 0:00）に自動送信。
 // 今週の新着活動（最大3件）と締切間近の活動（最大3件）を1通にまとめる。
+// 日付はサーバーの時間帯（UTC）ではなく JST で出す。締切済みかどうかはサイトと同じ deadline.ts で判定する。
+
+// 「12月4日」の形（JST）
+const JST_MONTH_DAY: Intl.DateTimeFormatOptions = { timeZone: "Asia/Tokyo", month: "long", day: "numeric" };
 
 export async function GET(req: NextRequest) {
   // ── セキュリティ検証 ──────────────────────────────────────
@@ -38,8 +43,9 @@ export async function GET(req: NextRequest) {
   const deadlineSoon = posts
     .filter((p) => {
       if (!p.deadline) return false;
-      const d = daysUntilJst(p.deadline);
-      return d >= 0 && d <= 14;
+      // 送る時点で締切を過ぎたもの（時刻付きで当日の朝までの締切など）は載せない
+      if (getDeadlineStatus(p.deadline).kind === "closed") return false;
+      return daysUntilJst(p.deadline) <= 14;
     })
     .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
     .slice(0, 3);
@@ -50,7 +56,7 @@ export async function GET(req: NextRequest) {
 
   // ── メッセージ組み立て（1通）────────────────────────────
   const lines: string[] = [];
-  const weekStr = `${sevenDaysAgo.toLocaleDateString("ja-JP", { month: "long", day: "numeric" })}〜${now.toLocaleDateString("ja-JP", { month: "long", day: "numeric" })}`;
+  const weekStr = `${sevenDaysAgo.toLocaleDateString("ja-JP", JST_MONTH_DAY)}〜${now.toLocaleDateString("ja-JP", JST_MONTH_DAY)}`;
 
   lines.push(`🐝 BEE log 週間まとめ（${weekStr}）`);
 
@@ -60,7 +66,7 @@ export async function GET(req: NextRequest) {
       lines.push(`・${p.title}`);
       if (p.deadline) {
         const dl = new Date(p.deadline);
-        lines.push(`  締切: ${dl.toLocaleDateString("ja-JP", { month: "long", day: "numeric" })}`);
+        lines.push(`  締切: ${dl.toLocaleDateString("ja-JP", JST_MONTH_DAY)}`);
       }
       lines.push(`  ${BASE_URL}/posts/${p.slug}`);
     });
@@ -71,9 +77,9 @@ export async function GET(req: NextRequest) {
     deadlineSoon.forEach((p) => {
       const dl = new Date(p.deadline!);
       const daysLeft = daysUntilJst(p.deadline!);
-      const dlStr = dl.toLocaleDateString("ja-JP", { month: "long", day: "numeric" });
+      const dlStr = dl.toLocaleDateString("ja-JP", JST_MONTH_DAY);
       lines.push(`・${p.title}`);
-      lines.push(`  締切: ${dlStr}（あと${daysLeft}日）`);
+      lines.push(`  締切: ${dlStr}（${daysLeft === 0 ? "本日締切" : `あと${daysLeft}日`}）`);
       lines.push(`  ${BASE_URL}/posts/${p.slug}`);
     });
   }
