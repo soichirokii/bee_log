@@ -272,9 +272,6 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
   return (
     <div className="min-h-screen bg-[#FFFFF0]">
       <HeroHeading />
-      <p className="mx-auto max-w-2xl px-[5vw] pb-6 text-center text-sm leading-relaxed text-navy-sub md:pb-8">
-        中学生・高校生が参加できる、コンテストや国際交流、探究活動を紹介。気になる分野から、次の挑戦を見つけよう。
-      </p>
 
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
