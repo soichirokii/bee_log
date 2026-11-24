@@ -216,32 +216,25 @@ function rawBlockToNotionBlock(block: RawBlock): NotionBlock {
 // Notion の日付の絞り込みは時刻付きの締切をどの時間帯の日付で比べるかが読み切れないため、1日広めに取り、
 // 締切済みかどうかは deadline.ts で判定する（時刻付きの締切は、その時刻を過ぎたら一覧から外れる）
 async function fetchOpenPublishedPosts(revalidate: number): Promise<Post[]> {
-  const res = await fetch(
-    `https://api.notion.com/v1/databases/${DATABASE_ID}/query`,
+  // 1回の問い合わせは100件まで。絞り込みを広げた分や、募集中の活動が100件を超えても取りこぼさないよう最後のページまでたどる
+  const posts = await queryAllPosts(
     {
-      method: "POST",
-      headers: notionHeaders,
-      body: JSON.stringify({
-        sorts: [{ property: "応募締切", direction: "ascending" }],
-        filter: {
-          and: [
-            { property: "公開", checkbox: { equals: true } },
-            {
-              or: [
-                { property: "応募締切", date: { on_or_after: shiftJstDate(todayJst(), -1) } },
-                { property: "応募締切", date: { is_empty: true } },
-              ],
-            },
-          ],
-        },
-      }),
-      next: { revalidate },
-    }
+      sorts: [{ property: "応募締切", direction: "ascending" }],
+      filter: {
+        and: [
+          { property: "公開", checkbox: { equals: true } },
+          {
+            or: [
+              { property: "応募締切", date: { on_or_after: shiftJstDate(todayJst(), -1) } },
+              { property: "応募締切", date: { is_empty: true } },
+            ],
+          },
+        ],
+      },
+    },
+    { next: { revalidate } },
   );
-
-  if (!res.ok) throw new Error(`Notion API error: ${res.status}`);
-  const data = await res.json() as NotionQueryResult;
-  return data.results.map(pageToPost).filter((post) => getDeadlineStatus(post.deadline).kind !== "closed");
+  return posts.filter((post) => getDeadlineStatus(post.deadline).kind !== "closed");
 }
 
 // cache(): 同一リクエスト内（generateMetadata とページ本体など）の重複呼び出しを1回にまとめる

@@ -4,7 +4,7 @@ import Link from "next/link";
 import FallbackImage from "@/components/FallbackImage";
 import { Post } from "@/types/notion";
 import { CATEGORY_TAG_CLASS, SEASON_TAGS } from "@/constants/categories";
-import { getDeadlineStatus } from "@/lib/deadline";
+import { useDeadlineStatus } from "@/lib/use-deadline-status";
 import { formatDeadline } from "@/lib/date";
 import DeadlineBadge from "./DeadlineBadge";
 import { isFree } from "@/lib/fee";
@@ -59,7 +59,8 @@ function CardText({ post, titleClass }: { post: Post; titleClass: string }) {
 
 // 締切の行。カードの下端に固定する。8日以上先は日付だけ、7日前からバッジが付く（DeadlineBadge）
 function CardDeadline({ post }: { post: Post }) {
-  const status = getDeadlineStatus(post.deadline);
+  // 一覧のHTMLが少し古くても、表示したあと現在時刻で判定し直す（締切後に「本日締切」のまま残らないように）
+  const { status } = useDeadlineStatus(post.deadline);
   return (
     <div className="mt-auto pt-4">
       {/* min-h はバッジの高さ。バッジのあるなしでカードの高さが変わらないようにする */}

@@ -11,7 +11,8 @@
     "start": "next start",
     "check:bot-metadata": "node scripts/check-bot-metadata.mts",
     "migrate-images": "npx ts-node --project tsconfig.json scripts/migrate-images.ts",
-    "replace-cover-images": "npx ts-node --project tsconfig.json scripts/replace-cover-images.ts"
+    "replace-cover-images": "npx ts-node --project tsconfig.json scripts/replace-cover-images.ts",
+    "check:deadline": "node scripts/check-deadline.mts"
   },
   "dependencies": {
     "@next/third-parties": "^15.5.28",

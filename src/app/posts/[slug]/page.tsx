@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import ConditionIcon, { type ConditionIconName } from "@/app/components/ConditionIcon";
 import FallbackImage from "@/components/FallbackImage";
 import Link from "next/link";
-import MobileApplyButton from "@/app/components/MobileApplyButton";
+import MobileApplyButton, { MobileApplyBarSpacer } from "@/app/components/MobileApplyButton";
 import LineInlineCta from "@/app/components/LineInlineCta";
 import ClosedNotice from "@/app/components/ClosedNotice";
 import ApplyActions from "@/app/components/ApplyActions";
@@ -561,7 +561,7 @@ export default async function PostDetailPage({
             {/* モバイルのみ：締切ブロック（PC は右の sticky 枠に出す） */}
             <div className="md:hidden rounded-card border border-line bg-surface shadow-card p-4 mb-6 space-y-5">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
-              <ApplyActions id={INLINE_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="body" />
+              <ApplyActions id={INLINE_APPLY_BUTTON_ID} applyUrl={applyUrl} deadline={post.deadline} initialStatus={deadlineStatus} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="body" />
             </div>
 
             {isClosed && (
@@ -654,7 +654,7 @@ export default async function PostDetailPage({
           <aside className="hidden md:block md:w-[clamp(320px,42%,480px)] shrink-0 md:sticky md:top-sticky">
             <div className="rounded-card border border-line bg-surface shadow-card p-6 flex flex-col gap-6">
               <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
-              <ApplyActions id={SIDEBAR_APPLY_BUTTON_ID} applyUrl={applyUrl} isClosed={isClosed} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="sidebar" />
+              <ApplyActions id={SIDEBAR_APPLY_BUTTON_ID} applyUrl={applyUrl} deadline={post.deadline} initialStatus={deadlineStatus} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="sidebar" />
             </div>
           </aside>
 
@@ -671,10 +671,10 @@ export default async function PostDetailPage({
       <PostCardSection title="締切が近い活動" href="/search" linkLabel={ALL_OPEN_ACTIVITIES_LABEL} posts={deadlineSoonPosts} />
 
       {showMobileApplyBar && (
-        <MobileApplyButton applyUrl={applyUrl} deadlineStatus={deadlineStatus} activityId={post.id} activityTitle={post.title} slug={post.slug} />
+        <MobileApplyButton applyUrl={applyUrl} deadline={post.deadline} deadlineStatus={deadlineStatus} activityId={post.id} activityTitle={post.title} slug={post.slug} />
       )}
       <Footer />
-      {showMobileApplyBar && <div aria-hidden="true" className="md:hidden h-[calc(6rem+env(safe-area-inset-bottom,0px))]" />}
+      {showMobileApplyBar && <MobileApplyBarSpacer applyUrl={applyUrl} deadline={post.deadline} deadlineStatus={deadlineStatus} />}
     </div>
   );
 }

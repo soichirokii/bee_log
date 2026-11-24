@@ -1,8 +1,13 @@
+"use client";
+
 import DeadlineBadge from "@/app/components/DeadlineBadge";
 import { formatDeadline, toJstDateString } from "@/lib/date";
 import type { DeadlineStatus } from "@/lib/deadline";
+import { useDeadlineStatus } from "@/lib/use-deadline-status";
 
-export default function DeadlineBlock({ deadline, status }: { deadline: string | null; status: DeadlineStatus }) {
+// status はサーバーで判定した状態。表示したあとはブラウザの現在時刻で判定し直す（バッジ・文字色）
+export default function DeadlineBlock({ deadline, status: initialStatus }: { deadline: string | null; status: DeadlineStatus }) {
+  const { status } = useDeadlineStatus(deadline, initialStatus);
   const parts = deadline ? toJstDateString(deadline).split("-").map(Number) : null;
   return (
     <div className="flex items-center gap-4">
