@@ -34,9 +34,8 @@ export const revalidate = 1800;
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
 
-// performer（出演者・登壇者）は、コンテスト・イベント系のカテゴリでのみ主催者を Organization として入れる。
-// インターン・留学・公開講座などには馴染まないため省略する。
-const EVENT_PERFORMER_CATEGORIES = new Set(["コンテスト・大会", "イベント", "起業・ビジネス"]);
+// performer（出演者・登壇者）は出さない。Notion に出演者の項目がなく、主催者は出演者とは限らないため
+// （主催者を出演者として補うと、事実と違う構造化データになる）
 
 function isValidIsoDate(value: string | null | undefined): value is string {
   if (!value) return false;
@@ -445,10 +444,6 @@ export default async function PostDetailPage({
   const organizer = organizerName
     ? { "@type": "Organization", name: organizerName, url: organizerUrl }
     : undefined;
-  // コンテスト・イベント系カテゴリのみ主催者を performer として補う。
-  const performer = organizerName && EVENT_PERFORMER_CATEGORIES.has(post.category)
-    ? { "@type": "Organization", name: organizerName }
-    : undefined;
   // 応募開始日プロパティは無いため validFrom は公開日で代用する。
   const offerValidFrom = isValidIsoDate(post.publishedAt) ? post.publishedAt : undefined;
   // 締切を過ぎていれば OutOfStock、それ以外（締切前・締切なし）は InStock。
@@ -470,7 +465,6 @@ export default async function PostDetailPage({
         location: eventLocation.location,
         eventAttendanceMode: eventLocation.eventAttendanceMode,
         ...(organizer ? { organizer } : {}),
-        ...(performer ? { performer } : {}),
         ...(applyUrl && hasOfferPrice
           ? {
               offers: {
