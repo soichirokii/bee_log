@@ -1,5 +1,6 @@
 import type { Post } from "@/types/notion";
 import { BASE_URL } from "@/constants/site";
+import { toJstDateString } from "@/lib/date";
 
 // /llms.txt・/llms-full.txt（LLM向けサイト案内, https://llmstxt.org/）の本文を組み立てる。
 // 記事データは呼び出し側で getPublishedPosts() から渡す（Notionのブロック本文は使わない）。
@@ -60,7 +61,8 @@ export function buildLlmsFullTxt(posts: Post[]): string {
       ["URL", postUrl(post)],
       ["主催者", post.organizer],
       ["カテゴリ", post.category],
-      ["締切日", post.deadline ? post.deadline.split("T")[0] : ""],
+      // 時刻付きの締切（海外の時間帯など）もサイトの表示と同じJSTの日付にそろえる
+      ["締切日", post.deadline ? toJstDateString(post.deadline) : ""],
       ["対象学年", post.targetGrade.join("、")],
       ["参加費", post.fee],
       ["形式", post.format],
