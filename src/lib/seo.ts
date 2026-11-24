@@ -1,7 +1,7 @@
 import type { Post } from "@/types/notion";
 import { CATEGORY_NAMES } from "@/constants/categories";
 import { BASE_URL } from "@/constants/site";
-import { formatJstDate, formatJstDateWithWeekday } from "@/lib/date";
+import { formatDeadline, formatJstDate } from "@/lib/date";
 import { isFree } from "@/lib/fee";
 
 // 検索結果に出す文言（title・description・見出し）と構造化データの組み立てを1か所にまとめる。
@@ -50,7 +50,7 @@ export function postMetaDescription(post: Post, isClosed: boolean): string {
         audience,
       ]
     : [
-        post.deadline ? `締切${formatJstDateWithWeekday(post.deadline)}` : "",
+        post.deadline ? `締切${formatDeadline(post.deadline)}` : "",
         audience,
         isFree(post.fee) ? "参加費無料" : "",
         post.format,

@@ -5,18 +5,23 @@ import ApplyButton from "@/app/components/ApplyButton";
 import DeadlineBadge from "@/app/components/DeadlineBadge";
 import { APPLY_BUTTON_CLASS, INLINE_APPLY_BUTTON_ID } from "@/constants/buttons";
 import { hasDeadlineBadge, type DeadlineStatus } from "@/lib/deadline";
+import { useDeadlineStatus } from "@/lib/use-deadline-status";
 
 type Props = {
   applyUrl: string;
+  deadline: string | null;
+  /** サーバーで判定した締切の状態。表示したあとはブラウザの現在時刻で判定し直す */
   deadlineStatus: DeadlineStatus;
   activityId: string;
   activityTitle: string;
   slug: string;
 };
 
-export default function MobileApplyButton({ applyUrl, deadlineStatus, activityId, activityTitle, slug }: Props) {
+export default function MobileApplyButton({ applyUrl, deadline, deadlineStatus: initialStatus, activityId, activityTitle, slug }: Props) {
   const [hidden, setHidden] = useState(false);
-  // 応募URLがない・締切済み（締切翌日以降）のときは固定バー自体を出さない
+  // 本文・サイドバーの応募ボタンと同じ判定（ブラウザの現在時刻で判定し直し、締切を迎えたら消す）
+  const { status: deadlineStatus, refresh } = useDeadlineStatus(deadline, initialStatus);
+  // 応募URLがない・締切済みのときは固定バー自体を出さない
   const canApply = Boolean(applyUrl) && deadlineStatus.kind !== "closed";
 
   useEffect(() => {
@@ -49,9 +54,16 @@ export default function MobileApplyButton({ applyUrl, deadlineStatus, activityId
         )}
         <div className="flex-1 min-w-0">
           <ApplyButton applyUrl={applyUrl} activityId={activityId} activityTitle={activityTitle} slug={slug} placement="mobile"
-            className={APPLY_BUTTON_CLASS} />
+            className={APPLY_BUTTON_CLASS} deadline={deadline} onDeadlinePassed={refresh} />
         </div>
       </div>
     </div>
   );
+}
+
+// 固定バーの下に本文が隠れないようにする余白（フッターの下に置く）。固定バーと同じ判定で、締切を迎えたら消す
+export function MobileApplyBarSpacer({ applyUrl, deadline, deadlineStatus: initialStatus }: Pick<Props, "applyUrl" | "deadline" | "deadlineStatus">) {
+  const { status } = useDeadlineStatus(deadline, initialStatus);
+  if (!applyUrl || status.kind === "closed") return null;
+  return <div aria-hidden="true" className="md:hidden h-[calc(6rem+env(safe-area-inset-bottom,0px))]" />;
 }
