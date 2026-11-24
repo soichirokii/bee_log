@@ -12,7 +12,8 @@
     "check:bot-metadata": "node scripts/check-bot-metadata.mts",
     "migrate-images": "npx ts-node --project tsconfig.json scripts/migrate-images.ts",
     "replace-cover-images": "npx ts-node --project tsconfig.json scripts/replace-cover-images.ts",
-    "check:deadline": "node scripts/check-deadline.mts"
+    "check:deadline": "node scripts/check-deadline.mts",
+    "check:apply-button": "node scripts/check-apply-button.mjs"
   },
   "dependencies": {
     "@next/third-parties": "^15.5.28",
@@ -38,6 +39,7 @@
     "dotenv": "^17.4.2",
     "eslint": "^9.39.3",
     "eslint-config-next": "^15.5.28",
+    "happy-dom": "^21.0.4",
     "postcss": "^8.5.8",
     "tailwindcss": "^3.4.19",
     "ts-node": "^10.9.2",
