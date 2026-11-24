@@ -22,23 +22,23 @@
 
 画面幅変更によるChrome確認。スマホ実機・ユーザーテストではない。変更前はmain、変更後はPhase 2の本番ビルドをローカル起動した画面。Phase 1のデータ修正後に両方を撮影し直した。
 
-## 検証
+## 最終レビュー（2026-11-24）
 
-- 型チェック `npx tsc --noEmit`：成功。本番ビルドの型検証も成功。
-- `npm run build`：最終コードで成功（57ページ生成）。
-- `check:deadline`：成功、`check:apply-button`：11項目成功。
-- Googlebotスマホ／PC・GPTBotに対するメタデータ回帰：成功。最終ビルドでも再確認。
-- 320／375／430px：トップのコピー、カテゴリ名・件数、カードの並びを目視確認。375pxではカテゴリ名と件数を縦に分け、詰まりを調整。
-- 768px：検索・学年フィルターを確認。中学生16件。LINEポップアップがカードに重なる従来挙動を見つけ、トップ・検索はPCもインラインへ統一。
-- 1440px：PCのカルーセル・検索・既存のカテゴリ一覧を維持。既存Heroの文言と余白を維持し、本文内LINE案内を追加。
-- 実操作：トップの留学カテゴリ→2件→モーダルでオンライン＋無料→Stanford1件→詳細。参加費修正が無料フィルターに反映され、詳細に受講料と締切が表示されることを確認。
-- キーワードTSUKUBA＋中学生で1件に絞られることを確認。外部応募フォームの送信は実施せず、応募URLと既存ボタンの回帰テストで検証。
-- 既存カード・モーダル・フォーカス機構を再利用。PCカルーセルの停止・動きを減らす設定を変更していない。スマホの自動スライドを削除し、追加のアニメーションは導入していない。
-- hooksの呼出順、安定したkey、配列非破壊、見出しとリンク、既存計測・SEOをReact品質確認で点検。
-- 初回dev確認でGoogle Fonts取得失敗と代替フォント利用があったが、本番ビルドは成功。最終比較画像は本番ビルドで撮影。
-- ESLintはビルド設定でスキップされる既存仕様。独立したlint実行成功とは扱わない。スマホ実機・中高生のユーザーテストは未実施。
+レビュー対象コード：0736258682ceb4860eef3c8e64b9396074527922。GitHubの最新headとローカルが一致し、mainも基準コミットから変更なし。指定された新規スマホカテゴリ全体とHero直下の追加段落は削除済み。既存Heroの差分なし。
 
-追加の証跡：[320px](phase2-screenshots/after-320.jpg)、[430px](phase2-screenshots/after-430.jpg)、[おすすめと締切](phase2-screenshots/recommended-430.jpg)、[無料＋オンライン検索](phase2-screenshots/search-free-online-375.jpg)、[詳細](phase2-screenshots/detail-stanford-375.jpg)、[768px検索](phase2-screenshots/search-768.jpg)、[LINE本文内](phase2-screenshots/line-inline-375.jpg)。
+- 両PRの独立ブランチで `npx tsc --noEmit`、`check:deadline`、`check:apply-button`（11項目）、`npm run build` を再実行し成功。両方57ページ生成。
+- 最新Phase 2本番ビルドで `npm run check:bot-metadata -- http://localhost:3102` 成功。Googlebotスマホ／PC・GPTBotそれぞれで通常検索、単一カテゴリ、キーワード検索のhead、canonical、index/noindexを検証。
+- main基準ビルドとPhase 2を同じNotionデータへISR更新後、トップのItemList全37項目が完全一致。初回33対37だった差は再取得後に解消し、データ更新タイミングによるものと切り分けた。記事のArticle・BreadcrumbListも維持。metadata・sitemap・構造化データ生成・カテゴリURLの実装は変更なし。
+- Chromeの320／375／430pxでHero→既存検索→おすすめ、カードの文字と条件表示、締切欄を確認。削除セクションの空白なし。見出し18px・補足14px、カードは既存wideレイアウトを使用。320pxでは長いタイトル／主催者を既存仕様で省略し、対象・形式・費用・締切は表示。全文は詳細へ進める。
+- 1440pxで既存Hero・PCカルーセル・検索・おすすめ・カテゴリ行を確認。768pxでPC検索レイアウト、学年条件とキーワード条件を操作。中学生18件、TSUKUBAとの組合せ1件を確認（件数は確認時点）。
+- 375pxの実操作：Hero下の検索→モーダルの留学・国際→2件→オンライン＋無料→Stanford1件→詳細。修正済み参加費とJST締切、公式応募URLを確認。外部応募フォームの送信は行わず、締切前後・固定応募バー・リンク抑止は応募ボタン回帰テストで確認。
+- トップ・検索のLINE案内は本文内で、活動カードを覆わない。既存のフローティング検索ボタンとスクロール後Navbarは維持。PCカルーセル停止、reduced-motion、既存フォーカス機構も変更なし。
+- 本番コードの追加修正が必要な不具合は見つからず、最終レビューでは検証記録と古い画面の証跡のみ更新。新しい仕様・文言・デザイン変更なし。
+- ESLintは既存設定でビルド時スキップ。独立lint成功とは扱わない。スマホ実機・中高生のユーザーテスト、実デバイスの性能測定は未実施。SEO順位向上を保証する検証ではない。
+
+追加の証跡：[320px](phase2-screenshots/after-320.jpg)、[430px](phase2-screenshots/after-430.jpg)、[おすすめと締切](phase2-screenshots/recommended-430.jpg)、[無料＋オンライン検索](phase2-screenshots/search-free-online-375.jpg)、[詳細](phase2-screenshots/detail-stanford-375.jpg)、[768px検索](phase2-screenshots/search-768.jpg)、[LINE本文内](phase2-screenshots/line-inline-375.jpg)。最終コードの画面へ更新済み。掲載データはNotion更新・ISRにより撮影時点間でも変わり得る。
+
+判定：現在の変更範囲でマージ可。マージ／本番デプロイは実施していない。以下は削除作業の履歴。
 
 ## PRレビュー追記：Hero説明文の削除
 
