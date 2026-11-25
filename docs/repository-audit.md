@@ -156,3 +156,36 @@ GitHub REST APIで全PRをページング確認。調査時点のopen PRは0、c
 4. #66・#67は公式情報確認・データ設計として進める。今回Notion変更なし。
 5. 本番env・GAS・DB適用状態を読取で照合してからSQL移行管理、sharp直接依存、Recharts更新を個別PRで検討。
 6. 大型ファイルの分割は変更需要と回帰検証が揃った場合に限定。行数・フォルダ数だけで大規模に作り直さない。
+
+## #74マージ後のブランチ再検証（2026-11-25 JST）
+
+#74は文書9ファイルのみで、head `8855b8f71ff093433cf7653d1c6f86085f5442b4`のVercel／Vercel Preview Comments成功と前回の型・回帰・ビルド結果を確認し、Draft解除後にマージした。マージコミット：`5805e7c5ba2b9d2455b058264b4920040d1b7db8`。以下はそのmainに対する再検証であり、上の初回監査表は履歴として残す。
+
+fetch後の実remote HEADとlocal HEAD、mainとの差分、全未マージコミットのgit cherry、open PRのhead/base参照を確認。作業開始時の未コミット変更は0件。git worktree listはこのリポジトリの1件のみで、現在はCI専用ブランチをcheckoutしている。候補ブランチを使用する作業ツリーはない。今回の未コミット変更はCI専用ブランチの実装だけ。未保存のエディター内容や別端末の作業まではGitから確認できない。
+
+「遅れ/未マージ」はorigin/main...ref。祖先以外の2件は全未マージパッチが同等（git cherryの+が0件）。remoteとlocalが両方ある行は完全SHA一致。open PRは全件取得した時点で0件、候補へのhead/base参照も0件。
+
+| ブランチ | remote HEAD | local HEAD | 遅れ/未マージ | 取込根拠 | open PR参照 | 最終判定 |
+|---|---|---|---|---|---|---|
+| `chore/repository-audit` | `8855b8f71ff093433cf7653d1c6f86085f5442b4` | `8855b8f71ff093433cf7653d1c6f86085f5442b4` | 1/0 | 祖先 | なし | 削除可能候補 |
+| `feat/card-search-detail-redesign` | `57676447368c7b6ad3b7ce9d967dd06eaa481f81` | `57676447368c7b6ad3b7ce9d967dd06eaa481f81` | 56/0 | 祖先 | なし | 削除可能候補 |
+| `feat/category-listing-copy` | `174173a2915866388c44651ffa0fa5e8fa541da1` | `174173a2915866388c44651ffa0fa5e8fa541da1` | 28/0 | 祖先 | なし | 削除可能候補 |
+| `feat/closed-annual-official-link` | `e59243abcb8cfbd111ad7b625865be86895f3d3b` | `e59243abcb8cfbd111ad7b625865be86895f3d3b` | 35/0 | 祖先 | なし | 削除可能候補 |
+| `feat/deadline-time` | `0932a37236b9f4be36b3f62690578a612adc5aeb` | なし | 22/0 | 祖先 | なし | 削除可能候補 |
+| `feat/meta-description-facts` | `5d99710931a412117e09963fcf5feb46cbbdb0e9` | `5d99710931a412117e09963fcf5feb46cbbdb0e9` | 33/0 | 祖先 | なし | 削除可能候補 |
+| `feat/social-traffic` | `7c3d24c0bb95f9feb0c3733402d3ae4a74357932` | `7c3d24c0bb95f9feb0c3733402d3ae4a74357932` | 26/0 | 祖先 | なし | 削除可能候補 |
+| `fix/about-contact-cta-height` | なし | `f17a2837376072f8d9f532706517a92a2fd1f261` | 55/1 | 全1件パッチ同等（+なし） | なし | 削除可能候補 |
+| `fix/camp-in-person-filter` | `1ff97b09dda86ee87a59014c46ece3572ff3d4a1` | `1ff97b09dda86ee87a59014c46ece3572ff3d4a1` | 43/0 | 祖先 | なし | 削除可能候補 |
+| `fix/event-performer` | `cb9b82e40d74f347beb973d8856a2eab2ff4882c` | なし | 26/0 | 祖先 | なし | 削除可能候補 |
+| `fix/line-notify-jst` | `fea601bee52d5da9d2f0dd8bedfe8e76b0a56a73` | なし | 26/0 | 祖先 | なし | 削除可能候補 |
+| `fix/llms-deadline-jst` | `d95dca22513fd67e71988677117e9e20803fa834` | なし | 26/0 | 祖先 | なし | 削除可能候補 |
+| `fix/mobile-parity` | `a84218fe08ce43f3cbdae29f5072f66a348f965a` | `a84218fe08ce43f3cbdae29f5072f66a348f965a` | 53/1 | 全1件パッチ同等（+なし） | なし | 削除可能候補 |
+| `fix/notion-site-consistency` | `483e699bd7376dc015549174c9c6f78a0b0e2a3b` | `483e699bd7376dc015549174c9c6f78a0b0e2a3b` | 49/0 | 祖先 | なし | 削除可能候補 |
+| `fix/published-date` | `d77a5652daf8791a67ea068d4f0ffa050bc21ec5` | `d77a5652daf8791a67ea068d4f0ffa050bc21ec5` | 45/0 | 祖先 | なし | 削除可能候補 |
+| `fix/restore-line-popup` | `dd28d42ecc834b09ba38686fb35db79fffc0c7fb` | `dd28d42ecc834b09ba38686fb35db79fffc0c7fb` | 3/0 | 祖先 | なし | 削除可能候補 |
+| `fix/schedule-label-and-meta-description` | `839c3109d1aebb937e10108e0f15f2c8e3880dc8` | `839c3109d1aebb937e10108e0f15f2c8e3880dc8` | 47/0 | 祖先 | なし | 削除可能候補 |
+| `fix/search-metadata-in-head` | `6a3e469b4eaaa987ad3af73cd843b1bf80b7af6f` | `6a3e469b4eaaa987ad3af73cd843b1bf80b7af6f` | 30/0 | 祖先 | なし | 削除可能候補 |
+
+監査対象だったremote16件とlocalのみ1件はすべて候補として確定。今回マージ済みとなったchore/repository-audit（remote＋local）も追加候補。origin/docs/research-recordsはremote実体なし、mainの祖先のままで、古い追跡参照だけが整理候補。mainと新しいchore/eslint-pr-checksは保持する。
+
+**ブランチ・追跡参照は一切削除していない。** 今回の一覧確定後に作業が増える可能性があるため、将来実際に削除するときは再照合する。

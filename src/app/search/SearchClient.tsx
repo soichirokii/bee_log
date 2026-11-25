@@ -204,7 +204,6 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
     window.clearTimeout(searchTimerRef.current);
     trackSearch(latestSearchRef.current.keyword, latestSearchRef.current.resultCount);
     router.push(buildSearchUrl({ ...filters, keyword, page: 1 }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyword, filters, router]);
 
   const activeFilterCount = selectedCategories.length + selectedGrades.length + selectedFormats.length + (freeOnly ? 1 : 0);
