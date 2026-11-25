@@ -13,7 +13,6 @@ import GlassButton from "@/app/components/GlassButton";
 import TagChip from "@/app/components/TagChip";
 import SegmentedSearch from "@/app/components/SegmentedSearch";
 import MobileSearchOverlay from "@/app/components/MobileSearchOverlay";
-import LineInlineCta from "@/app/components/LineInlineCta";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { ALL_OPEN_ACTIVITIES_LABEL, categoryListingHeading, categoryListingPath } from "@/lib/seo";
 import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
@@ -373,7 +372,6 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
         </Link>
       </section>
 
-      <div className="px-[5vw] pb-8 md:px-16"><LineInlineCta mobileOnly={false} /></div>
       <Footer />
     </div>
   );
