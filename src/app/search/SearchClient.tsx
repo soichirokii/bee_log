@@ -4,7 +4,6 @@ import { useState, useMemo, Suspense, useEffect, useRef, useCallback, type CSSPr
 import { prefersReducedMotion, readDurationToken, usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { LINE_BUTTON_CLASS, NAVY_ACTION_BUTTON_CLASS } from "@/constants/buttons";
 import LineIcon from "../components/LineIcon";
-import LineInlineCta from "../components/LineInlineCta";
 import { useSearchParams } from "next/navigation";
 import { Post } from "@/types/notion";
 import { useRouter } from "next/navigation";
@@ -450,7 +449,6 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
           })()}
         </main>
       </div>
-      <div className="px-[5vw] pb-8 md:px-16"><LineInlineCta mobileOnly={false} /></div>
       <Footer />
     </div>
   );
