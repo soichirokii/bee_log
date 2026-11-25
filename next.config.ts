@@ -58,6 +58,12 @@ const ContentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  staticPageGenerationTimeout: 180,
+  experimental: {
+    // プロセス内キューは全worker共有ではない。ビルド側の並列自体を制限する。
+    cpus: 1,
+    staticGenerationMaxConcurrency: 1,
+  },
   htmlLimitedBots,
   eslint: {
     ignoreDuringBuilds: true,

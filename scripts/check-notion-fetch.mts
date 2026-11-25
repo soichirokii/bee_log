@@ -16,7 +16,8 @@ register(
   "data:text/javascript," +
     encodeURIComponent(`export async function resolve(specifier, context, next) {
   if (specifier === "server-only") return { url: "data:text/javascript,export{}", shortCircuit: true };
-  return next(specifier === "next/cache" ? "next/cache.js" : specifier, context);
+  if (specifier === "next/cache") return { url: "data:text/javascript,export const unstable_cache = fn => fn", shortCircuit: true };
+  return next(specifier, context);
 }`),
 );
 
@@ -33,7 +34,9 @@ const fetchModule = (await import(srcFile("lib/notion-fetch"))) as typeof import
 const { notionRead, notionWrite, NotionApiError, notionFetchInternals, parseRetryAfter } = fetchModule;
 
 let failures = 0;
+let checks = 0;
 function check(name: string, ok: boolean, detail?: unknown): void {
+  checks++;
   if (ok) {
     console.info(`  ok  ${name}`);
   } else {
@@ -65,6 +68,9 @@ let sleeps: number[] = [];
 let warnings: string[] = [];
 let fakeNow = 1_000_000;
 function useFakeClock(): void {
+  notionFetchInternals.reset();
+  notionFetchInternals.attemptTimeoutMs = 10_000;
+  notionFetchInternals.operationTimeoutMs = 90_000;
   sleeps = [];
   warnings = [];
   calls.length = 0;
@@ -77,6 +83,9 @@ function useFakeClock(): void {
   notionFetchInternals.warn = (message) => warnings.push(message);
 }
 function useRealClock(): void {
+  notionFetchInternals.reset();
+  notionFetchInternals.attemptTimeoutMs = 10_000;
+  notionFetchInternals.operationTimeoutMs = 90_000;
   sleeps = [];
   warnings = [];
   calls.length = 0;
@@ -201,11 +210,11 @@ useRealClock();
   handler = async () => {
     current += 1;
     max = Math.max(max, current);
-    await realSleep(15);
+    await realSleep(500);
     current -= 1;
     return json(200, { ok: true });
   };
-  const results = await Promise.all(Array.from({ length: 12 }, () => notionRead<{ ok: boolean }>(PAGE_PATH, { next: { revalidate: 60 } })));
+  const results = await Promise.all(Array.from({ length: 12 }, (_, i) => notionRead<{ ok: boolean }>(`${PAGE_PATH}?i=${i}`, { next: { revalidate: 60 } })));
   check("12本を同時に頼んでも、通信は最大2本", max === 2 && results.every((r) => r.ok), max);
 }
 
@@ -314,6 +323,95 @@ console.info("本文ブロックのページングと子ブロック");
   check("カーソルは URL エンコードして渡す", seen.join(",") === "page,page@c/1,t1", seen);
 }
 
+console.info("追加検証: 共有・開始間隔・予算・本文timeout");
+useFakeClock();
+{
+  handler = () => json(200, { nested: { value: 1 } });
+  const results = await Promise.all(Array.from({ length: 12 }, () => notionRead<{ nested: { value: number } }>(PAGE_PATH, { next: { revalidate: 60 } })));
+  results[0].nested.value = 9;
+  check("同時の同一読取は1通信、返すJSONは独立", calls.length === 1 && results[1].nested.value === 1);
+  await notionRead(PAGE_PATH, { next: { revalidate: 60 } });
+  check("in-flightだけ共有し無期限に保存しない", calls.length === 2);
+  const before = calls.length;
+  const error = await caught(notionRead(PAGE_PATH, { method: "PATCH", cache: "no-store", body: {} }));
+  check("notionReadへ更新を渡しても通信しない", error instanceof Error && calls.length === before);
+}
+useFakeClock();
+{
+  const starts: number[] = [];
+  handler = () => { starts.push(notionFetchInternals.now()); return json(200, {}); };
+  await Promise.all(Array.from({ length: 8 }, (_, i) => notionRead(`${PAGE_PATH}?paced=${i}`, { next: { revalidate: 60 } })));
+  check("別要求の開始間隔は350ms以上", starts.slice(1).every((n, i) => n - starts[i] >= 350), starts);
+}
+useFakeClock();
+{
+  handler = () => json(429, { code: "rate_limited", additional_data: { rate_limit_reason: "public_api_request_blocked" } });
+  const error = await caught(notionRead(PAGE_PATH, { next: { revalidate: 60 } }));
+  check("アクセス遮断429は再試行しない", error instanceof NotionApiError && calls.length === 1 && warnings.length === 0);
+}
+useFakeClock();
+{
+  let n = 0;
+  handler = () => ++n === 1 ? json(529, { code: "service_overload", additional_data: { retry_after: "2" } }) : json(200, {});
+  await notionRead(PAGE_PATH, { next: { revalidate: 60 } });
+  check("529の本文retry_afterを尊重", JSON.stringify(sleeps) === "[2000]" && calls.length === 2, sleeps);
+}
+useFakeClock();
+{
+  handler = () => rateLimited("120");
+  await caught(notionRead(PAGE_PATH, { next: { revalidate: 60 } }));
+  const before = calls.length;
+  const error = await caught(notionRead(`${PAGE_PATH}?other=1`, { next: { revalidate: 60 } }));
+  check("長いcooldownを別要求も無視せず、90秒予算で止まる", calls.length === before && error instanceof NotionApiError && /deadline/.test((error as Error).message));
+}
+useFakeClock();
+{
+  notionFetchInternals.attemptTimeoutMs = 5;
+  let n = 0;
+  handler = (_url, init) => {
+    if (++n > 1) return json(200, { ok: true });
+    return new Promise((_resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("timeout missing")), 500);
+      init.signal!.addEventListener("abort", () => { clearTimeout(timer); reject(init.signal!.reason); }, { once: true });
+    });
+  };
+  await notionRead(PAGE_PATH, { next: { revalidate: 60 } });
+  check("1通信の期限後は再試行して復帰", calls.length === 2);
+}
+useFakeClock();
+{
+  notionFetchInternals.attemptTimeoutMs = 5;
+  let n = 0;
+  handler = (_url, init) => {
+    if (++n > 1) return json(200, { ok: true });
+    return new Response(new ReadableStream({ start(controller) {
+      const timer = setTimeout(() => controller.error(new Error("body timeout missing")), 500);
+      init.signal!.addEventListener("abort", () => { clearTimeout(timer); controller.error(new DOMException("aborted", "AbortError")); }, { once: true });
+    } }));
+  };
+  await notionRead(PAGE_PATH, { next: { revalidate: 60 } });
+  check("本文読取中のAbortErrorも自分のtimeoutなら復帰", calls.length === 2);
+}
+useFakeClock();
+{
+  process.env.NOTION_MAX_CONCURRENCY = "1";
+  notionFetchInternals.operationTimeoutMs = 15;
+  handler = (_url, init) => new Promise((_resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("operation timeout missing")), 500);
+    init.signal!.addEventListener("abort", () => { clearTimeout(timer); reject(init.signal!.reason); }, { once: true });
+  });
+  const results = await Promise.allSettled([notionRead(PAGE_PATH, { next: { revalidate: 60 } }), notionRead(`${PAGE_PATH}?queued=1`, { next: { revalidate: 60 } })]);
+  check("キュー待機を含む全体期限、待機要求は送信されない", results.every(r => r.status === "rejected") && calls.length === 1);
+  delete process.env.NOTION_MAX_CONCURRENCY;
+}
+useFakeClock();
+{
+  handler = () => json(400, { code: "validation_error" });
+  const error = await caught(notion.getPostById("bad-id"));
+  check("getPostByIdの入力不備400はnullにせず例外", error instanceof NotionApiError && calls.length === 1);
+  check("巨大な不正Retry-Afterは有限値へ誤変換しない", parseRetryAfter("9".repeat(400), 0) === null);
+}
+
 notionFetchInternals.sleep = realSleep;
 notionFetchInternals.now = realNow;
 
@@ -321,4 +419,4 @@ if (failures > 0) {
   console.error(`\n${failures} 件が期待と違います`);
   process.exit(1);
 }
-console.info("\nすべて期待どおりです");
+console.info(`\n${checks}項目すべて期待どおりです`);

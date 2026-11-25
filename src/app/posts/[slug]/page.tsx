@@ -75,42 +75,38 @@ export async function generateMetadata(props: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await props.params;
-  try {
-    const post = await getPostBySlug(slug);
-    if (!post) return { title: "Not Found" };
-    // カバー画像がCloudinary（永続URL）なら記事別OGP、それ以外は固定画像にフォールバック
-    const ogImage = isCloudinaryUrl(post.imageUrl)
-      ? cloudinaryOgpImage(post.imageUrl)
-      : `${BASE_URL}/ogp.png`;
-    // 検索結果には締切日や次回情報を添えた title と、締切・対象・参加費を先に置いた説明文を出す。
-    // SNS のカードは画像が主役なので、title は活動名のまま、説明文は概要を120字に収めたものにする
-    const isClosed = getDeadlineStatus(post.deadline).kind === "closed";
-    const title = postTitle(post, isClosed);
-    const description = toMetaDescription(post.summary);
-    const postUrl = `${BASE_URL}/posts/${post.slug}`;
-    return {
-      title,
-      description: postMetaDescription(post, isClosed),
-      alternates: {
-        canonical: postUrl,
-      },
-      openGraph: {
-        type: "article",
-        url: postUrl,
-        title: post.title,
-        description,
-        images: [{ url: ogImage, width: 1200, height: 630, alt: post.title }],
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: post.title,
-        description,
-        images: [{ url: ogImage, width: 1200, height: 630, alt: post.title }],
-      },
-    };
-  } catch {
-    return { title: "Error" };
-  }
+  const post = await getPostBySlug(slug);
+  if (!post) return { title: "Not Found" };
+  // カバー画像がCloudinary（永続URL）なら記事別OGP、それ以外は固定画像にフォールバック
+  const ogImage = isCloudinaryUrl(post.imageUrl)
+    ? cloudinaryOgpImage(post.imageUrl)
+    : `${BASE_URL}/ogp.png`;
+  // 検索結果には締切日や次回情報を添えた title と、締切・対象・参加費を先に置いた説明文を出す。
+  // SNS のカードは画像が主役なので、title は活動名のまま、説明文は概要を120字に収めたものにする
+  const isClosed = getDeadlineStatus(post.deadline).kind === "closed";
+  const title = postTitle(post, isClosed);
+  const description = toMetaDescription(post.summary);
+  const postUrl = `${BASE_URL}/posts/${post.slug}`;
+  return {
+    title,
+    description: postMetaDescription(post, isClosed),
+    alternates: {
+      canonical: postUrl,
+    },
+    openGraph: {
+      type: "article",
+      url: postUrl,
+      title: post.title,
+      description,
+      images: [{ url: ogImage, width: 1200, height: 630, alt: post.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description,
+      images: [{ url: ogImage, width: 1200, height: 630, alt: post.title }],
+    },
+  };
 }
 
 function RichTextRenderer({ items }: { items: RichText[] }) {

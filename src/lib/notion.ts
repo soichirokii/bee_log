@@ -206,33 +206,16 @@ function rawBlockToNotionBlock(block: RawBlock): NotionBlock {
   return notionBlock;
 }
 
-// 公開中かつ締切未経過（または締切なし）の活動を取得。revalidate は呼び出し側の要件で切り替える。
-// Notion の日付の絞り込みは時刻付きの締切をどの時間帯の日付で比べるかが読み切れないため、1日広めに取り、
-// 締切済みかどうかは deadline.ts で判定する（時刻付きの締切は、その時刻を過ぎたら一覧から外れる）
-async function fetchOpenPublishedPosts(revalidate: number): Promise<Post[]> {
-  // 1回の問い合わせは100件まで。絞り込みを広げた分や、募集中の活動が100件を超えても取りこぼさないよう最後のページまでたどる
-  const posts = await queryAllPosts(
-    {
-      sorts: [{ property: "応募締切", direction: "ascending" }],
-      filter: {
-        and: [
-          { property: "公開", checkbox: { equals: true } },
-          {
-            or: [
-              { property: "応募締切", date: { on_or_after: shiftJstDate(todayJst(), -1) } },
-              { property: "応募締切", date: { is_empty: true } },
-            ],
-          },
-        ],
-      },
-    },
-    { next: { revalidate } },
-  );
-  return posts.filter((post) => getDeadlineStatus(post.deadline).kind !== "closed");
-}
-
-// cache(): 同一リクエスト内（generateMetadata とページ本体など）の重複呼び出しを1回にまとめる
-export const getPublishedPosts = cache((): Promise<Post[]> => fetchOpenPublishedPosts(REVALIDATE));
+// 一覧と記事の公開スナップショットを共有。締切判定はキャッシュ外で行い、従来の昇順を維持。
+export const getPublishedPosts = cache(async (): Promise<Post[]> =>
+  (await getAllPublishedPosts()).filter((post) => getDeadlineStatus(post.deadline).kind !== "closed")
+    .sort((a, b) => {
+      if (!a.deadline && !b.deadline) return 0;
+      if (!a.deadline) return 1;
+      if (!b.deadline) return -1;
+      return Date.parse(a.deadline) - Date.parse(b.deadline);
+    })
+);
 
 // DB クエリを最後のページまでたどる（1回100件まで）。キャッシュの指定は呼び出し側から渡す
 async function queryAllPosts(
@@ -255,15 +238,19 @@ async function queryAllPosts(
 
 // 公開中の全記事（締切経過分も含む）。記事ページ・sitemap用。
 // 毎年開催の記事は締切後も残るので、100件を超えてもすべて取る
-export const getAllPublishedPosts = cache((): Promise<Post[]> =>
-  queryAllPosts(
+const readAllPublishedPosts = unstable_cache(
+  (): Promise<Post[]> => queryAllPosts(
     {
       sorts: [{ property: "応募締切", direction: "descending" }],
       filter: { property: "公開", checkbox: { equals: true } },
     },
-    { next: { revalidate: REVALIDATE } },
+    // 保存キャッシュは外側の60秒だけ。二重TTLで古さが延びないようにする。
+    { cache: "no-store" },
   ),
+  ["notion-all-published-v1", DATABASE_ID],
+  { revalidate: REVALIDATE },
 );
+export const getAllPublishedPosts = cache(readAllPublishedPosts);
 
 // 公開中で、応募締切が明日（JST）以前の活動。締切済みかどうかの最終判定は呼び出し側で deadline.ts を使う。
 // 時刻付きの締切（海外の時間帯を含む）を取りこぼさないよう、Notion の絞り込みは1日広めにする
@@ -401,13 +388,13 @@ export async function getPopularTags(limit: number = 5): Promise<string[]> {
   }
 }
 
-// ページが無い（404）・ID の形が違う（400）ときだけ null。429 などの一時的な失敗は null にせず例外にする
+// ページが無い（404）ときだけ null。429 などの一時的な失敗は null にせず例外にする
 // （null にすると、次回の記事への転送が黙って消えたり、記事が 404 になったりするため）
 export const getPostById = cache(async (id: string): Promise<Post | null> => {
   try {
     return pageToPost(await notionRead<RawPage>(`/v1/pages/${id}`, { next: { revalidate: REVALIDATE } }));
   } catch (error) {
-    if (error instanceof NotionApiError && (error.status === 404 || error.status === 400)) return null;
+    if (error instanceof NotionApiError && error.status === 404) return null;
     throw error;
   }
 });
