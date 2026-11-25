@@ -9,8 +9,8 @@ Node.js 24.x、npm、`package-lock.json`を使う。初回は`npm ci`、通常�
 - `check:notion-fetch`：fetchを差し替えて429・期限・並列・ページング・書込非再試行などを確認。実Notionへ通信しない。
 - `check:bot-metadata`：起動中の本番ビルドのsitemapからカテゴリを選び、Googlebotスマホ／PCとGPTBotのhead内メタデータを確認。実コンテンツとNotion読取が必要。
 - ビルドでは`generateStaticParams`などがNotionを読む。ネットワーク、API権限、一時的なレート制限でも失敗する。空データへ置き換えて成功扱いにしない。
-- ESLint 9の設定ファイルと`lint`スクリプトはない。`next.config.ts`の`ignoreDuringBuilds: true`によりビルドでは実行されない。設定導入と既存違反の扱いを別PRで決める。
-- `.github/workflows/`はなく、調査時のGitHub Actions実行履歴は0件。Vercelのデプロイ結果だけでは回帰テストの実行を保証しない。
+- `npm run lint`はESLint 9のflat config（`eslint.config.mjs`）で`next/core-web-vitals`と`next/typescript`を検証。`--max-warnings=0`で警告も失敗する。`next.config.ts`の`ignoreDuringBuilds: true`は維持し、ビルドとは別に実行する。
+- `npm run typecheck`は`next typegen && tsc --noEmit --incremental false`。未追跡の`next-env.d.ts`と`.next/types`がないfresh checkoutでもルート型を生成できる。記事取得・ページ生成は行わない。
 
 ## 環境変数
 
@@ -64,3 +64,30 @@ GASの`NOTION_TOKEN`・`NOTION_DATABASE_ID`は環境変数ではなく別スク�
 4. 成功／失敗／未確認を区別してDraft PRに記載。mainへの直接変更、外部データ更新、ブランチ削除は別の操作として扱う。
 
 ブランチ整理は[監査](repository-audit.md)を参照。調査時にマージ済みでも、その後コミットが増えていないか削除直前に再確認する。
+
+## PRチェックの実装
+
+`.github/workflows/pr-checks.yml`はmain向けの`pull_request`で起動する（Draftも対象）。Node 24を`.nvmrc`から選び、次を順に実行する。
+
+1. `npm ci --ignore-scripts --no-audit --no-fund`
+2. `npm run lint`
+3. `npm run typecheck`
+4. `npm run check:deadline`
+5. `npm run check:apply-button`
+6. `npm run check:notion-fetch`
+
+Notion・Supabase・LINE等の認証情報は設定せず、Secretsも参照しない。Notion通信テストは自身でfetchをモックに置き換え、固定のダミートークンを使用する。`pull_request_target`は使わず、権限はcontents:read、checkoutの資格情報保持なし、公式ActionsをコミットSHA固定、同じPRの旧実行はキャンセル、タイムアウト10分。npmのlifecycle scriptsは実行しない（検証に必要なパッケージはこの条件で確認）。
+
+本番ビルドは記事の静的生成に実Notionのデータ・読取資格情報が必要。fork PRへのSecrets提供、実データの埋め込み、空データを返してビルドを成功させる変更は行わず、Actionsには含めない。既存Vercelデプロイのビルドとは別のチェックとして扱う。ネットワークから独立した本番ビルドが必要になった場合は、データ層を変える前にfixture設計を別途検討する。
+
+### lint導入時の違反と最小修正
+
+初回は23エラー・3警告。22エラーはNotionテストの`useFakeClock`／`useRealClock`をReact Hookと判定したもの。`setFakeClock`／`setRealClock`へ名称のみ変更した。1エラーは意図的なCommonJSプリロードのrequireで、`.cjs`だけ`no-require-imports`を無効化した。
+
+警告は、計測スクリプトでarguments経由で転送しているinitに理由付きの1行抑制、検索の不要なexhaustive-deps抑制の削除、Service Workerのバージョン定数を設定側で名前限定の除外として対応。Service Workerは内容変更で更新・activate処理が走るため、今回バイト列を維持した。Next設定・Hookの依存配列・検索ロジックは変更していない。結果は0エラー・0警告。
+
+設定は[Next.js 15の公式ESLint手順](https://nextjs.org/docs/15/app/api-reference/config/eslint)のFlatCompat方式。`@eslint/eslintrc`は直接開発依存として宣言し、既存lockfileの3.3.6を維持する。生成物・Next自動宣言・ローカル設定を除き、src・scripts・public・ルートのJS/TS設定を検査する。GASは別実行環境で、このESLintの対象拡張子に含めない。
+
+導入時のローカル検証では、Git対象ファイルだけの一時コピーを作り、env／node_modules／.next／next-env.d.tsを持たない状態から依存を復元して、CIと同じ手順を確認する。既存のローカルenvやビルド成果物を成功条件にしない。
+
+検証結果（2026-11-25 JST）：一時コピーでのnpm ci、lint（0エラー・0警告）、ルート型生成＋TypeScript、締切回帰、応募UI回帰11項目、Notion通信回帰55項目がすべて成功。インストール後の検証は環境変数を最小限にし、Nodeのfetch・net・tls通信を拒否する一時フックを使って実行した。資格情報・既存成果物・実Notion通信がなくても通ることを確認済み。フックは検証用一時ファイルで、製品コードやCI設定には追加していない。Workflow YAMLの構文とPRトリガー・読取権限・8ステップも確認した。

@@ -19,6 +19,7 @@ if (require.main === module) {
   }, null, 2));
 } else if (process.env.BEE_NOTION_METRICS_FILE) {
   const original = globalThis.fetch;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- init is forwarded unchanged through arguments below.
   globalThis.fetch = async function(input, init) {
     const value = typeof input === 'string' ? input : input.url ?? String(input);
     let kind;

@@ -14,7 +14,9 @@
     "replace-cover-images": "npx ts-node --project tsconfig.json scripts/replace-cover-images.ts",
     "check:deadline": "node scripts/check-deadline.mts",
     "check:apply-button": "node scripts/check-apply-button.mjs",
-    "check:notion-fetch": "node scripts/check-notion-fetch.mts"
+    "check:notion-fetch": "node scripts/check-notion-fetch.mts",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "next typegen && tsc --noEmit --incremental false"
   },
   "dependencies": {
     "@next/third-parties": "^15.5.28",
@@ -33,6 +35,7 @@
     }
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.6",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
