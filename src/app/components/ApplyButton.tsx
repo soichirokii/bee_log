@@ -1,5 +1,6 @@
 "use client";
 
+import { hasRegionalDeadline } from "@/lib/regional-deadline";
 import type { MouseEvent } from "react";
 import { sendGAEvent } from "@next/third-parties/google";
 import { GA_ID } from "@/constants/analytics";
@@ -41,7 +42,7 @@ export default function ApplyButton({ applyUrl, activityId, activityTitle, slug,
       onClick={(e) => { if (!blockIfClosed(e)) record(); }}
       // 中クリックで新しいタブに開いたときは click が来ないので auxclick で拾う（右クリックは除く）
       onAuxClick={(e) => { if (e.button === 1 && !blockIfClosed(e)) record(); }}>
-      <span className={BUTTON_LABEL_FULL_CLASS}>{label}</span>
+      <span className={BUTTON_LABEL_FULL_CLASS}>{hasRegionalDeadline(activityId) ? "地域の締切を確認" : label}</span>
       {/* 主催者のサイト（別の場所）へ移るので ↗ */}
       <ArrowCapsule />
     </a>

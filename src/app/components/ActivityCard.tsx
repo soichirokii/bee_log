@@ -1,5 +1,7 @@
 "use client";
 
+import { hasRegionalDeadline, REGIONAL_DEADLINE_SUMMARY } from "@/lib/regional-deadline";
+
 import Link from "next/link";
 import FallbackImage from "@/components/FallbackImage";
 import { Post } from "@/types/notion";
@@ -66,11 +68,12 @@ function CardDeadline({ post }: { post: Post }) {
       {/* min-h はバッジの高さ。バッジのあるなしでカードの高さが変わらないようにする */}
       <div className="flex min-h-[calc(theme(spacing.6)+theme(spacing.3)+1px)] items-center justify-between gap-2 border-t border-line pt-3">
         <p className={`text-sm font-bold ${status.kind === "closed" ? "text-navy-sub" : "text-navy"}`}>
-          <span className="mr-2 text-xs font-normal text-navy-sub">締切</span>
+          <span className="mr-2 text-xs font-normal text-navy-sub">{hasRegionalDeadline(post.id) ? "最終締切" : "締切"}</span>
           {post.deadline ? formatDeadline(post.deadline) : "随時募集"}
         </p>
         <DeadlineBadge status={status} />
       </div>
+      {hasRegionalDeadline(post.id) && <p className="mt-2 text-xs text-navy-sub">{REGIONAL_DEADLINE_SUMMARY}</p>}
     </div>
   );
 }

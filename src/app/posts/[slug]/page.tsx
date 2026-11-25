@@ -1,3 +1,5 @@
+import RegionalDeadlineNotice from "@/app/components/RegionalDeadlineNotice";
+import { hasRegionalDeadline } from "@/lib/regional-deadline";
 import { getPostWithContentBySlug, getPostBySlug, getAllPublishedSlugs, getPublishedPosts, getLatestSuccessor } from "@/lib/notion";
 import { Post, PostWithContent, NotionBlock, RichText } from "@/types/notion";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -549,9 +551,11 @@ export default async function PostDetailPage({
           <div className="flex-1 min-w-0">
             {/* モバイルのみ：締切ブロック（PC は右の sticky 枠に出す） */}
             <div className="md:hidden rounded-card border border-line bg-surface shadow-card p-4 mb-6 space-y-5">
-              <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
+              <DeadlineBlock activityId={post.id} deadline={post.deadline} status={deadlineStatus} />
               <ApplyActions id={INLINE_APPLY_BUTTON_ID} applyUrl={applyUrl} deadline={post.deadline} initialStatus={deadlineStatus} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="body" />
             </div>
+
+            {hasRegionalDeadline(post.id) && <RegionalDeadlineNotice />}
 
             {isClosed && (
               <ClosedNotice
@@ -642,7 +646,7 @@ export default async function PostDetailPage({
           {/* 右：締切と応募の sticky 枠（PC のみ） */}
           <aside className="hidden md:block md:w-[clamp(320px,42%,480px)] shrink-0 md:sticky md:top-sticky">
             <div className="rounded-card border border-line bg-surface shadow-card p-6 flex flex-col gap-6">
-              <DeadlineBlock deadline={post.deadline} status={deadlineStatus} />
+              <DeadlineBlock activityId={post.id} deadline={post.deadline} status={deadlineStatus} />
               <ApplyActions id={SIDEBAR_APPLY_BUTTON_ID} applyUrl={applyUrl} deadline={post.deadline} initialStatus={deadlineStatus} activityId={post.id} activityTitle={post.title} slug={post.slug} placement="sidebar" />
             </div>
           </aside>
