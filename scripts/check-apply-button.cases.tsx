@@ -1,3 +1,5 @@
+import { postTitle, postMetaDescription } from "@/lib/seo";
+import type { Post } from "@/types/notion";
 // 応募ボタン・モバイル固定バー・締切ブロックの、締切まわりの動きを確かめるケース。
 // 実行は scripts/check-apply-button.mjs（happy-dom の上で実際のコンポーネントを描画する）。
 //
@@ -8,6 +10,8 @@
 //   - 締切前のクリックと、日付だけの締切の当日は止めない
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import RegionalDeadlineNotice from "@/app/components/RegionalDeadlineNotice";
+import { REGIONAL_DEADLINE_GROUPS, hasRegionalDeadline } from "@/lib/regional-deadline";
 import ApplyActions from "@/app/components/ApplyActions";
 import ApplyButton from "@/app/components/ApplyButton";
 import DeadlineBlock from "@/app/components/DeadlineBlock";
@@ -113,6 +117,22 @@ export async function runApplyButtonChecks(): Promise<CheckResult[]> {
       <ApplyActions id="check-5" applyUrl={APPLY_URL} deadline={deadline} initialStatus={getDeadlineStatus(deadline)} placement="body" {...ACTIVITY} />,
     );
     check("日付だけの締切は、当日なら応募ボタンが出る", applyLink(el) !== null);
+  }
+
+  // 地域別締切の対象年度だけに案内を出し、最終締切による既存の受付判定を維持する。
+  {
+    const activityId = "408cca36-53a8-81a0-95e4-e276090c8ac0";
+    const deadline = isoAt(Date.now() + 60 * MINUTE_MS);
+    const regional = { ...ACTIVITY, activityId };
+    const seoPost: Post = { id: activityId, slug: "regional", title: "地域別活動", deadline, targetGrade: [], fee: "", format: "", summary: "", recruitSeason: "", organizer: "", category: "", period: "", region: "", tags: [], applyUrl: APPLY_URL, isFeatured: false, isPublished: true, isAnnual: true, nextPostId: null, imageUrl: null, createdAt: "", publishedAt: "", updatedAt: "" };
+    check("検索向けタイトルと説明にも地域別締切を明示、最終締切後の終了案内を維持", postTitle(seoPost, false).includes("地域別締切12/1・12/10") && postMetaDescription(seoPost, false).includes("12/1で終了する地域") && postTitle(seoPost, true).includes("受付終了"));
+    const actions = await mount(<ApplyActions id="regional" applyUrl={APPLY_URL} deadline={deadline} initialStatus={getDeadlineStatus(deadline)} placement="body" {...regional} />);
+    const mobile = await mount(<MobileApplyButton applyUrl={APPLY_URL} deadline={deadline} deadlineStatus={getDeadlineStatus(deadline)} {...regional} />);
+    check("地域別記事は本文・固定バーとも地域確認へ案内し、応募先は維持", [actions, mobile].every(el => applyLink(el)?.textContent?.includes("地域の締切を確認")));
+    const notice = await mount(<RegionalDeadlineNotice />);
+    const regions = REGIONAL_DEADLINE_GROUPS.flatMap(group => group.regions.split("・"));
+    check("地域別案内は47都道府県を重複なく網羅し、早い地域の終了と公式リンクを明記", regions.length === 47 && new Set(regions).size === 47 && notice.textContent?.includes("同日締切の地域には応募できません") === true && notice.querySelector('a')?.href === "https://sdgs.ac/entryform");
+    check("他の記事・別年度のIDには地域別案内を適用しない", !hasRegionalDeadline(ACTIVITY.activityId) && !hasRegionalDeadline("sdgs-quest-mirai-koshien-2027"));
   }
 
   await act(async () => {
