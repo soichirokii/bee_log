@@ -130,7 +130,7 @@ theme拡張に登録されているのは以下2色のみ。
 | `#FCBC2A` | 47 | アクセント・CTA背景・ブランド（イエロー/ハニー） | 全体 |
 | `#FFFFF0` | 50 | **主要背景・唯一の正規アイボリー**（body相当・カード・ページ地・Navbar・モバイルメニュー・カテゴリタグ地・ボトムシート） | [ActivityCard.tsx:38,84](../src/app/components/ActivityCard.tsx)、[Navbar.tsx:117,118](../src/app/components/Navbar.tsx)、[categories.ts:28](../src/constants/categories.ts) |
 | `#EF4444` | 14 | 締切間近・締切日・警告（レッド） | [ActivityCard.tsx:76,77,91,96](../src/app/components/ActivityCard.tsx) |
-| `#4ADE80` | 2 | 「無料」バッジ地（グリーン） | [ActivityCard.tsx:73](../src/app/components/ActivityCard.tsx)、[TopPageClient.tsx:46](../src/app/TopPageClient.tsx) |
+| `#4ADE80` | 2 | 「無料」バッジ地（グリーン） | [ActivityCard.tsx:73](../src/app/components/ActivityCard.tsx)、[TopPageClient.tsx:46](../src/app/(site)/TopPageClient.tsx) |
 | `#F59E0B` | 1 | 季節タグ（夏休み等）バッジ地（アンバー） | [ActivityCard.tsx:67](../src/app/components/ActivityCard.tsx) |
 | `#06C755` | 1 | LINE公式ブランドグリーン | [LinePopup.tsx:58](../src/app/components/LinePopup.tsx) |
 
@@ -138,7 +138,7 @@ theme拡張に登録されているのは以下2色のみ。
 
 > **アイボリー統一の経緯**: 以前は別系統アイボリー `#FFFFEE`（Navbar・モバイルメニュー・カテゴリタグ地・ボトムシート等、本体UI16箇所＋about.css3箇所＝計19箇所）が `#FFFFF0` と混在していたが、**現在は全19箇所を `#FFFFF0` に統一し `#FFFFEE` は廃止**（コード内の使用は0件）。上表の `#FFFFF0` 回数はこの統合分（旧31＋旧19）を反映。以後 `#FFFFEE` は使用禁止。例外として About 専用の地色変数 `--paper: #fffef0` / `--paper-soft: #fffff6` のみ別系統として維持（§5.3 / §13 参照）。
 
-### 5.3 About ページ専用色（[src/app/about/about.css](../src/app/about/about.css)）
+### 5.3 About ページ専用色（[src/app/(site)/about/about.css](../src/app/(site)/about/about.css)）
 
 About ページは Tailwind を使わず 1,957 行の専用CSSを持ち、独自の色を定義している（コアとは別レイヤー。意図的な第2デザインシステムとして §13 で詳述）。
 
@@ -152,12 +152,12 @@ About ページは Tailwind を使わず 1,957 行の専用CSSを持ち、独自
 
 | rgba | 用途 | 出典 |
 |---|---|---|
-| `rgba(9,32,64,0.9)` | ハードシャドウ（スクロール後Navbar・ステッカーVIEW MORE） | [Navbar.tsx:117](../src/app/components/Navbar.tsx)、[TopPageClient.tsx:208](../src/app/TopPageClient.tsx) |
+| `rgba(9,32,64,0.9)` | ハードシャドウ（スクロール後Navbar・ステッカーVIEW MORE） | [Navbar.tsx:117](../src/app/components/Navbar.tsx)、[TopPageClient.tsx:208](../src/app/(site)/TopPageClient.tsx) |
 | `rgba(255,255,240,0.82)` | スクロール後Navbar地（半透明＋blur。#FFFFF0=正規アイボリーの半透明形） | [Navbar.tsx:117,191](../src/app/components/Navbar.tsx) |
 | `rgba(9, 32, 64, 0.42)` | 活動カードのホバーリビール幕 | [globals.css:68](../src/app/globals.css) |
-| `rgba(9,32,64,0.15)` | Heroスライダー矢印ボタンの影 | [TopPageClient.tsx:129,134](../src/app/TopPageClient.tsx) |
+| `rgba(9,32,64,0.15)` | Heroスライダー矢印ボタンの影 | [TopPageClient.tsx:129,134](../src/app/(site)/TopPageClient.tsx) |
 | `rgba(9,32,64,0.2)` | ボトムシートのグラバーバー | [SearchClient.tsx:340](../src/app/search/SearchClient.tsx) |
-| `rgba(252, 188, 42, …)` (0.45/0.5/0.62) | About ページ内の装飾 | [about.css](../src/app/about/about.css) |
+| `rgba(252, 188, 42, …)` (0.45/0.5/0.62) | About ページ内の装飾 | [about.css](../src/app/(site)/about/about.css) |
 
 > 注: スクロール後Navbar地の半透明アイボリーも `rgba(255,255,240,0.82)`（=#FFFFF0 の半透明形、alpha不変）に統一済み。旧 `rgba(255,255,238,…)`（=#FFFFEE系）はコード内0件。
 
@@ -210,7 +210,7 @@ Tailwind 既定のサイズユーティリティを使用（カスタムサイ�
 | `text-4xl` (36px) | 詳細ページ記事タイトル（md以上） |
 | `text-5xl` (48px) | PCトップの `h1`「Unlock Your Potential」 |
 
-モバイルは vw ベースも多用: `text-[8vw]`（トップ h1）、`text-[5vw]`（セクション見出し）、`text-[4vw]`（スライダータイトル）、`text-[2.5vw]`（スライダーバッジ）など（[TopPageClient.tsx:44-62,240,259](../src/app/TopPageClient.tsx)）。
+モバイルは vw ベースも多用: `text-[8vw]`（トップ h1）、`text-[5vw]`（セクション見出し）、`text-[4vw]`（スライダータイトル）、`text-[2.5vw]`（スライダーバッジ）など（[TopPageClient.tsx:44-62,240,259](../src/app/(site)/TopPageClient.tsx)）。
 
 About ページは px 固定サイズを独自スケールで使用: 40 / 50 / 75 / 80px、`clamp(2.7rem, 2.05rem + 1.7vw, 4.3rem)` 等（§13 参照）。
 
@@ -238,7 +238,7 @@ Tailwind 既定を使用（`screens` のカスタム定義は未定義）。実�
 
 | 値 | 用途 | 出典 |
 |---|---|---|
-| `max-w-3xl`（48rem/768px） | トップのHero・検索窓の中央寄せ | [TopPageClient.tsx:275,281](../src/app/TopPageClient.tsx) |
+| `max-w-3xl`（48rem/768px） | トップのHero・検索窓の中央寄せ | [TopPageClient.tsx:275,281](../src/app/(site)/TopPageClient.tsx) |
 | `w-64`（16rem/256px） | 検索フィルターサイドバー・詳細ページ応募サイドバー | [SearchClient.tsx:355](../src/app/search/SearchClient.tsx)、[posts/[slug]/page.tsx:378](../src/app/posts/[slug]/page.tsx) |
 | `w-[min(800px,calc(100%-28px))]` | スクロール後の浮遊Navbar（PC/モバイル共通） | [Navbar.tsx:117,191](../src/app/components/Navbar.tsx) |
 | `min-h-screen` | 各ページ最外ラッパー | 各ページ |
@@ -283,10 +283,10 @@ Navbar の実高さを `ResizeObserver` で測り CSS変数 `--navbar-h` に公�
 
 | shadow | 用途 | 出典 |
 |---|---|---|
-| `shadow-[0_4px_0_#092040]` | FAB・トップCTA・Navbar検索ボタン(`0_3px_0`) | [MobileSearchFab.tsx:7,121](../src/app/components/MobileSearchFab.tsx)、[TopPageClient.tsx:340](../src/app/TopPageClient.tsx) |
+| `shadow-[0_4px_0_#092040]` | FAB・トップCTA・Navbar検索ボタン(`0_3px_0`) | [MobileSearchFab.tsx:7,121](../src/app/components/MobileSearchFab.tsx)、[TopPageClient.tsx:340](../src/app/(site)/TopPageClient.tsx) |
 | `shadow-[0_4px_0_rgba(9,32,64,0.9)]` | スクロール後Navbar | [Navbar.tsx:117,191](../src/app/components/Navbar.tsx) |
-| `shadow-[0_0_0_2px_#092040,3px_4px_0_rgba(9,32,64,0.9)]` | ステッカー版 VIEW MORE（白フチ＋二重影） | [TopPageClient.tsx:208](../src/app/TopPageClient.tsx) |
-| `shadow-[0_4px_12px_rgba(9,32,64,0.15)]` | Heroスライダー矢印（唯一のソフト影） | [TopPageClient.tsx:129,134](../src/app/TopPageClient.tsx) |
+| `shadow-[0_0_0_2px_#092040,3px_4px_0_rgba(9,32,64,0.9)]` | ステッカー版 VIEW MORE（白フチ＋二重影） | [TopPageClient.tsx:208](../src/app/(site)/TopPageClient.tsx) |
+| `shadow-[0_4px_12px_rgba(9,32,64,0.15)]` | Heroスライダー矢印（唯一のソフト影） | [TopPageClient.tsx:129,134](../src/app/(site)/TopPageClient.tsx) |
 | `shadow-2xl` | LinePopup（Tailwind既定のソフト影） | [LinePopup.tsx:30](../src/app/components/LinePopup.tsx) |
 
 CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#092040]`（[MobileSearchFab.tsx:7](../src/app/components/MobileSearchFab.tsx)）。
@@ -347,16 +347,16 @@ CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#0
 
 - **カテゴリタグ（共通定数）**: `CATEGORY_TAG_CLASS = "bg-[#FFFFF0] text-[#092040] border border-[#092040] rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap"`（[categories.ts:27-28](../src/constants/categories.ts)）。色分けは廃止し全カテゴリ統一。
 - **キーワードタグ（詳細ページ）**: `bg-[#FCBC2A]/20 text-[#092040] text-xs font-bold px-3 py-1`、ホバーで `hover:bg-[#FCBC2A]`（[posts/[slug]/page.tsx:359](../src/app/posts/[slug]/page.tsx)）。
-- **人気のタグ（トップPC）**: `bg-[#FCBC2A]/30 text-[#092040] font-bold text-sm px-4 py-2`（[TopPageClient.tsx:297](../src/app/TopPageClient.tsx)）。
+- **人気のタグ（トップPC）**: `bg-[#FCBC2A]/30 text-[#092040] font-bold text-sm px-4 py-2`（[TopPageClient.tsx:297](../src/app/(site)/TopPageClient.tsx)）。
 - **アクティブフィルターチップ（検索）**: `bg-[#092040] text-white text-xs font-bold px-3 py-1.5 rounded-full`、削除ホバーで `hover:bg-[#EF4444]`、出現に `animate-fadeInDown`（[SearchClient.tsx:397](../src/app/search/SearchClient.tsx)）。
 
 ### 9.4 ボタン
 
 | ボタン | クラス要点 | 出典 |
 |---|---|---|
-| トップCTA「すべての活動を見る」 | `bg-[#FCBC2A] text-[#092040] font-bold px-8 py-3.5 rounded-full shadow-[0_4px_0_#092040]`、ホバーで浮上＋影拡大、押下で沈む | [TopPageClient.tsx:340](../src/app/TopPageClient.tsx) |
-| ステッカー VIEW MORE | `bg-[#FCBC2A] font-black px-4 py-1.5 border-[3px] border-white shadow-[0_0_0_2px_#092040,3px_4px_0_rgba(9,32,64,0.9)]` | [TopPageClient.tsx:204-215](../src/app/TopPageClient.tsx) |
-| 検索実行（黄） | `bg-[#FCBC2A] text-[#092040] font-bold px-5 py-2 rounded-[10px] border-2 border-[#092040]` | [TopPageClient.tsx:254](../src/app/TopPageClient.tsx) |
+| トップCTA「すべての活動を見る」 | `bg-[#FCBC2A] text-[#092040] font-bold px-8 py-3.5 rounded-full shadow-[0_4px_0_#092040]`、ホバーで浮上＋影拡大、押下で沈む | [TopPageClient.tsx:340](../src/app/(site)/TopPageClient.tsx) |
+| ステッカー VIEW MORE | `bg-[#FCBC2A] font-black px-4 py-1.5 border-[3px] border-white shadow-[0_0_0_2px_#092040,3px_4px_0_rgba(9,32,64,0.9)]` | [TopPageClient.tsx:204-215](../src/app/(site)/TopPageClient.tsx) |
+| 検索実行（黄） | `bg-[#FCBC2A] text-[#092040] font-bold px-5 py-2 rounded-[10px] border-2 border-[#092040]` | [TopPageClient.tsx:254](../src/app/(site)/TopPageClient.tsx) |
 | 応募する（サイドバー） | `bg-[#092040] text-white font-bold py-4 rounded-xl`、ホバーで `hover:bg-[#FCBC2A] hover:text-[#092040] hover:scale-[1.02]` | [posts/[slug]/page.tsx:382](../src/app/posts/[slug]/page.tsx) |
 | シェアする（ShareButton） | `w-full bg-[#FCBC2A] text-[#092040] font-bold py-4`、コピー後にラベル変化（2秒） | [ShareButton.tsx:16-17](../src/app/components/ShareButton.tsx) |
 | 一覧に戻る | `border-2 border-[#092040] text-[#092040] font-bold py-3`、ホバー反転 | [posts/[slug]/page.tsx:411](../src/app/posts/[slug]/page.tsx) |
@@ -419,7 +419,7 @@ CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#0
 | `fadeInDown` | opacity 0→1 ＋ translateY -8px→0（0.2s ease） | フィルターチップ出現 | `.animate-fadeInDown` [:36-43](../src/app/globals.css) |
 | `bottomSheetIn` | translateY 100%→0 | モバイル絞り込みシート | inline `animate-[bottomSheetIn_400ms_cubic-bezier(0.22,1,0.36,1)_forwards]` [:45-48](../src/app/globals.css)、[SearchClient.tsx:336](../src/app/search/SearchClient.tsx) |
 | `blink` | opacity 1→0.4→1（1.2s ease-in-out infinite） | 点滅（`.animate-blink` 定義あり） | `.animate-blink` [:50-57](../src/app/globals.css) |
-| `scrollLine` | top -36px→36px | Heroスクロール誘導の流れる線分 | `.animate-scroll-line` [:83-90](../src/app/globals.css)、[TopPageClient.tsx:120](../src/app/TopPageClient.tsx) |
+| `scrollLine` | top -36px→36px | Heroスクロール誘導の流れる線分 | `.animate-scroll-line` [:83-90](../src/app/globals.css)、[TopPageClient.tsx:120](../src/app/(site)/TopPageClient.tsx) |
 
 補足: 締切「間近」の点滅は `@keyframes blink` ではなく Tailwind 既定の `animate-ping`（残像リング）で実装されている（[ActivityCard.tsx:76](../src/app/components/ActivityCard.tsx)）。`.animate-blink` 自体の実使用箇所は `src/` 内に見当たらない（**未使用の可能性**、§12.7）。
 
@@ -495,7 +495,7 @@ UI内のアイコンはコンポーネントにインライン記述されてい
 ### 12.3 カテゴリ定義・カテゴリ導線の重複
 
 - カテゴリの正データ自体は `src/constants/categories.ts` の `CATEGORIES` に集約済み（良好）。ただし利用側で以下の重複ロジックが散在:
-  - トップ: `CATEGORIES.map(...)` でセクション生成＋`/search?category=` リンク（[TopPageClient.tsx:227-232,319-333](../src/app/TopPageClient.tsx)）。
+  - トップ: `CATEGORIES.map(...)` でセクション生成＋`/search?category=` リンク（[TopPageClient.tsx:227-232,319-333](../src/app/(site)/TopPageClient.tsx)）。
   - フッター: 同様に `CATEGORIES.map(...)`＋`/search?category=`（[Footer.tsx:61-66](../src/app/components/Footer.tsx)）。
   - 検索: `CATEGORY_NAMES` でフィルタUI＋空状態のカテゴリチップ（[SearchClient.tsx:240-245,462-470](../src/app/search/SearchClient.tsx)）。
   - 詳細: `categoryHref = /search?category=...` を独自組み立て（[posts/[slug]/page.tsx:197](../src/app/posts/[slug]/page.tsx)）。
@@ -557,7 +557,7 @@ About は Tailwind をほぼ使わず、専用CSS（`about.css`、**1,957行**�
 - **ブレークポイント**：`900px / 768px / 560px`（コアTailwindにないカスタム境界）。
 
 ### FAQ（アコーディオン）のパターン
-- `<details>` / `<summary>` を使う（閉じていても答えの文章が HTML に残る）。データと FAQPage の JSON-LD は `src/app/about/faq.ts` の1か所から作る。
+- `<details>` / `<summary>` を使う（閉じていても答えの文章が HTML に残る）。データと FAQPage の JSON-LD は `src/app/(site)/about/faq.ts` の1か所から作る。
 - 動きは開閉だけ。高さは Web Animations API（開く 450ms / 閉じる 320ms、`cubic-bezier(0.22,1,0.36,1)`）、＋→× の回転は跳ね返りイージング。スクロール演出（`data-reveal`）は付けない。
 - 開いた質問にだけ、Honey の**手描き風の下線**（インラインSVGの path、`stroke-dasharray` で左から右へ描く）を出す。
 - リンクは黄マーカーの下線（`transparent 58%` → `rgba(252,188,42,0.62)`）。フォーカス枠は Navy。

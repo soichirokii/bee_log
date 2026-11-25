@@ -2,7 +2,7 @@
 
 ## プロジェクト概要
 10代のための課外活動メディア。
-PWAとして運用。UI大規模改修完了済み。残タスクはSEO対応。
+PWAとして運用。開発手順は `docs/development.md`、資料索引は `docs/README.md` を参照。残タスクはGitHub Issueと `docs/repository-audit.md` で確認する。
 
 ## 技術スタック
 - Next.js 15
@@ -42,8 +42,8 @@ PWAとして運用。UI大規模改修完了済み。残タスクはSEO対応。
 
 ## コーディング規約
 - コンポーネントはPascalCase
-- ファイル名はkebab-case
-- Notion APIアクセスは `lib/notion.ts` に集約
+- Reactコンポーネントのファイル名は既存に合わせてPascalCase、lib等は既存に合わせてkebab-case
+- Notionの記事取得・変換は `src/lib/notion.ts`、通信・期限・再試行は `src/lib/notion-fetch.ts`。画像APIも共通通信層を利用する。独立したGAS・運用スクリプトは別管理
 
 ## 禁止事項
 - `any` 型の使用
