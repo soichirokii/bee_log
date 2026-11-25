@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BEE log
 
-## Getting Started
+10代のための課外活動メディア。Notionの公開記事を取得し、活動の検索・詳細表示・応募先への案内を提供するNext.jsアプリです。
 
-First, run the development server:
+## 開発を始める
+
+Node.js **24.x**（`.nvmrc`）とnpmを使用します。依存関係は`package-lock.json`で固定します。
 
 ```bash
+npm ci
+# .env.local に必要な設定を用意する（docs/development.md 参照）
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+[http://localhost:3000](http://localhost:3000)を開きます。記事取得にはNotionの読取権限が必要です。認証情報はGitへ追加しません。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 構成
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| 場所 | 役割 |
+|---|---|
+| `src/app/(site)/` | トップ、About、お問い合わせ、規約、管理画面。括弧内はURLに含まれない |
+| `src/app/search/`・`src/app/posts/[slug]/` | 活動検索・記事詳細 |
+| `src/app/api/` | 計測、問い合わせ、画像、LINE通知、自動非公開API |
+| `src/app/components/`・`src/components/` | UI部品。後者には共通の画像フォールバック |
+| `src/lib/`・`src/constants/`・`src/types/` | Notion通信、締切、検索、計測などのロジック・定義 |
+| `public/` | ロゴ、PWA、OGPなどの静的アセット |
+| `scripts/` | 回帰チェック・計測・画像の運用スクリプト |
+| `docs/` | 開発案内、設計資料、変更記録、手動適用SQL |
+| `notion-form-submit.gs` | Google Forms→Notion登録用のGAS。Next.jsとは別の実行環境 |
 
-## Learn More
+主な構成はNext.js 15／React 19／TypeScript／Tailwind CSS 3、Notion API、Cloudinary、Supabase、LINE、Vercelです。フォントとデザイントークンの現在値は`src/app/layout.tsx`・`src/app/globals.css`・`tailwind.config.js`を参照してください。
 
-To learn more about Next.js, take a look at the following resources:
+## 検証
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npx tsc --noEmit --incremental false
+npm run check:deadline
+npm run check:apply-button
+npm run check:notion-fetch
+npm run build
+# ビルド成功後、別ターミナルで npm run start -- -p 3100
+npm run check:bot-metadata -- http://localhost:3100
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+最初の3つの回帰チェックは実Notionへ通信しません。ビルドはNotionを読み取ります。`check:bot-metadata`は起動中のサイトを読み取ります。
 
-## Deploy on Vercel
+**ESLintは設定ファイルが未整備で、現在`npx eslint .`が失敗します。ビルドもlintをスキップするため、ビルド成功はlint合格を意味しません。** GitHub Actionsのワークフローはありません。
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## ドキュメント
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [開発・環境変数・運用時の注意](docs/development.md)
+- [資料の索引と読み方](docs/README.md)
+- [リポジトリ整理監査・ブランチ判定](docs/repository-audit.md)
+
+デプロイ関連の設定は`next.config.ts`・`vercel.json`・`.vercelignore`にあります。画像移行、GAS、Cron、SQLには外部データを変更する処理があります。実行前に用途と影響を確認してください。
