@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import AdminCharts from "./AdminCharts";
 import { AttentionOverview, WeekOverview } from "./AdminSummary";
+import SocialTraffic from "./SocialTraffic";
 import {
   getActivityRanking,
   getApplyRates,
@@ -10,6 +11,7 @@ import {
   getLowApplyActivities,
   getPublishedCount,
   getRecentTopActivities,
+  getSocialTraffic,
   getTagRanking,
   summarizeWeek,
 } from "@/lib/admin-stats";
@@ -32,6 +34,7 @@ export default async function AdminPage() {
     tagRanking,
     hourlyHeatmap,
     publishedCount,
+    socialTraffic,
   ] = await Promise.all([
     getDailySeries(),
     getActivityRanking(),
@@ -42,6 +45,7 @@ export default async function AdminPage() {
     getTagRanking(),
     getHourlyHeatmap(),
     getPublishedCount(),
+    getSocialTraffic(),
   ]);
 
   const updatedLabel = new Intl.DateTimeFormat("ja-JP", {
@@ -63,6 +67,7 @@ export default async function AdminPage() {
         <div className="space-y-10 sm:space-y-12">
           <WeekOverview summary={dailySeries.length > 0 ? summarizeWeek(dailySeries) : null} />
           <AttentionOverview lowApply={lowApply} recentTop={recentTop} />
+          <SocialTraffic traffic={socialTraffic} />
           <AdminCharts
             dailySeries={dailySeries}
             activityRanking={activityRanking}

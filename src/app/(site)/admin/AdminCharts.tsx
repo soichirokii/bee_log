@@ -18,9 +18,9 @@ import {
 import type { ActivityStat, ApplyRate, DailyPoint, FilterStat, HeatCell, TagStat } from "@/lib/admin-stats";
 import { APPLY_RATE_MIN_VIEWS, DAILY_METRICS } from "@/lib/admin-constants";
 import { SectionHeading } from "./AdminSummary";
+import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState, RANGES, Segmented } from "./ChartParts";
 import {
   APPLY_RATE_LABEL,
-  EMPTY_MESSAGE,
   FILTER_COLOR,
   GRAY_DARK,
   GRID,
@@ -49,16 +49,9 @@ const FILTER_LABELS: Record<string, string> = {
   periods: "活動期間",
   keyword: "キーワード",
 };
-const RANGES = [
-  { label: "7日", value: 7 },
-  { label: "30日", value: 30 },
-  { label: "90日", value: 90 },
-  { label: "全期間", value: 0 },
-] as const;
 const TABLE_PREVIEW_ROWS = 10;
 const BAR_PREVIEW_ROWS = 10;
 const BAR_ROW_HEIGHT = 32;
-const AXIS_TICK = { fill: GRAY_DARK, fontSize: 12 };
 const BAR_LABEL_WIDTH = 128;
 // Full-width glyphs that fit the category axis (minus the tick gap), keeping one for "…".
 const BAR_LABEL_CHARS = Math.floor((BAR_LABEL_WIDTH - 12) / AXIS_TICK.fontSize) - 1;
@@ -77,100 +70,6 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
 // Long Japanese titles would otherwise run past the axis and get clipped by the SVG.
 const truncate = (value: string, max = BAR_LABEL_CHARS) => (value.length > max ? `${value.slice(0, max)}…` : value);
-
-type TooltipEntry = { dataKey?: string | number; name?: string; value?: number | string; color?: string };
-
-function ChartTooltip({
-  active,
-  payload,
-  label,
-  labelFormatter,
-}: {
-  active?: boolean;
-  payload?: TooltipEntry[];
-  label?: string | number;
-  labelFormatter?: (value: string | number) => string;
-}) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="max-w-[260px] rounded-md border border-gray-200 bg-white px-3 py-2 text-xs shadow-sm">
-      {label !== undefined && label !== "" && (
-        <p className="mb-1 font-bold text-[#092040]">{labelFormatter ? labelFormatter(label) : label}</p>
-      )}
-      {payload.map((entry, index) => (
-        <p key={String(entry.dataKey ?? index)} className="flex items-center gap-2 text-navy-sub">
-          <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: entry.color }} aria-hidden="true" />
-          <span>{entry.name}</span>
-          <span className="ml-auto pl-3 font-bold tabular-nums text-[#092040]">
-            {typeof entry.value === "number" ? formatNumber(entry.value) : entry.value}
-          </span>
-        </p>
-      ))}
-    </div>
-  );
-}
-
-function DetailCard({
-  title,
-  description,
-  aside,
-  children,
-}: {
-  title: string;
-  description: string;
-  aside?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="min-w-0 rounded-lg border border-gray-200 bg-white p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="font-bold text-[#092040]">{title}</h3>
-          <p className="mt-0.5 text-sm text-navy-sub">{description}</p>
-        </div>
-        {aside}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function EmptyState() {
-  return <p className="py-10 text-center text-sm text-navy-sub">{EMPTY_MESSAGE}</p>;
-}
-
-function Segmented<T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: readonly { label: string; value: T }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div role="group" aria-label={label} className="inline-flex shrink-0 rounded-md border border-gray-200 bg-white p-0.5">
-      {options.map((option) => {
-        const active = option.value === value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(option.value)}
-            className={`rounded px-3 py-1 text-sm font-bold transition-colors duration-fast ease-enter ${
-              active ? "bg-[#092040] text-white" : "text-navy-sub hover:bg-gray-100"
-            }`}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function DailyChart({ series }: { series: DailyPoint[] }) {
   const [rangeDays, setRangeDays] = useState<number>(30);
@@ -457,7 +356,7 @@ export default function AdminCharts({
     <section aria-labelledby="detail-heading" className="space-y-4">
       <SectionHeading
         id="detail-heading"
-        step="③"
+        step="④"
         title="細かい数字"
         description="ここから下は、気になったことを確かめたいときに見る場所です。"
       />
