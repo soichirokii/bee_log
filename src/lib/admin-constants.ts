@@ -8,3 +8,7 @@ export const LOW_APPLY_POOL = 10;
 // The daily metrics the dashboard charts, in display order.
 export const DAILY_METRICS = ["page_view", "card_click", "apply_click"] as const;
 export type DailyMetric = (typeof DAILY_METRICS)[number];
+
+// /admin で流入を出す utm_source（docs/db/social_traffic.sql のビューと同じ並び）
+export const SOCIAL_SOURCES = ["x", "instagram"] as const;
+export type SocialSource = (typeof SOCIAL_SOURCES)[number];

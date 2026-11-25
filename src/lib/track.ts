@@ -1,5 +1,7 @@
 "use client";
 
+import { UTM_KEYS, UTM_MAX_LENGTH, type UtmKey } from "@/lib/utm";
+
 type TrackPayload = {
   activity_id?: string;
   slug?: string;
@@ -26,8 +28,69 @@ const EXCLUDE_KEY = "beelog_no_track";
 // タブごとの記録（sessionStorage）。session_start の初回判定と、直前の検索語
 const SESSION_STARTED_KEY = "beelog_session_started";
 const LAST_SEARCH_KEY = "beelog_last_search";
-const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign"] as const;
-const UTM_MAX_LENGTH = 100;
+// タブで最初に開いたページの utm。utm なしで来たタブは {} を入れる（あとから付いた utm で上書きしない）
+const ATTRIBUTION_KEY = "beelog_utm";
+type Attribution = Partial<Record<UtmKey, string>>;
+
+// sessionStorage が使えない環境では、このページを開いている間だけ覚えておく
+let attributionInMemory: Attribution | null = null;
+
+// source / medium / campaign は表記ゆれを畳むため小文字にする。content（投稿の日付や枠）はそのまま
+function toAttribution(params: URLSearchParams): Attribution {
+  const attribution: Attribution = {};
+  for (const key of UTM_KEYS) {
+    const raw = (params.get(key) ?? "").trim();
+    const value = (key === "utm_content" ? raw : raw.toLowerCase()).slice(0, UTM_MAX_LENGTH);
+    if (value) attribution[key] = value;
+  }
+  return attribution.utm_source ? attribution : {};
+}
+
+// タブで最初に開いた URL の utm
+function readAttributionFromPage(): Attribution {
+  return toAttribution(new URLSearchParams(location.search));
+}
+
+function parseAttribution(stored: string): Attribution {
+  try {
+    const parsed: unknown = JSON.parse(stored);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const record = parsed as Record<string, unknown>;
+    const attribution: Attribution = {};
+    for (const key of UTM_KEYS) {
+      const value = record[key];
+      if (typeof value === "string" && value) attribution[key] = value.slice(0, UTM_MAX_LENGTH);
+    }
+    return attribution.utm_source ? attribution : {};
+  } catch {
+    return {};
+  }
+}
+
+// タブで最初に開いたページの utm を返す。どの記録が先に呼んでも、最初に開いた URL から決まる
+function getAttribution(): Attribution {
+  if (attributionInMemory) return attributionInMemory;
+  try {
+    const stored = sessionStorage.getItem(ATTRIBUTION_KEY);
+    if (stored !== null) {
+      attributionInMemory = parseAttribution(stored);
+      return attributionInMemory;
+    }
+    attributionInMemory = readAttributionFromPage();
+    sessionStorage.setItem(ATTRIBUTION_KEY, JSON.stringify(attributionInMemory));
+  } catch {
+    attributionInMemory ??= readAttributionFromPage();
+  }
+  return attributionInMemory;
+}
+
+// 送る中身。utm で来たタブなら、どの記録の metadata にも utm を足す
+function buildBody(eventType: TrackEventType, payload: TrackPayload): string {
+  const attribution = getAttribution();
+  const hasAttribution = Object.keys(attribution).length > 0;
+  const metadata = hasAttribution ? { ...payload.metadata, ...attribution } : payload.metadata;
+  return JSON.stringify({ session_id: getSessionId(), event_type: eventType, ...payload, metadata });
+}
 
 export function getSessionId(): string {
   const existing = localStorage.getItem(SESSION_ID_KEY);
@@ -63,7 +126,7 @@ export async function track(eventType: TrackEventType, payload: TrackPayload = {
       method: "POST",
       keepalive: true,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: getSessionId(), event_type: eventType, ...payload }),
+      body: buildBody(eventType, payload),
     });
   } catch {
     // Tracking must never interrupt the user flow.
@@ -73,7 +136,7 @@ export async function track(eventType: TrackEventType, payload: TrackPayload = {
 export function trackBeacon(eventType: TrackEventType, payload: TrackPayload = {}) {
   if (isTrackingDisabled()) return;
   try {
-    const body = JSON.stringify({ session_id: getSessionId(), event_type: eventType, ...payload });
+    const body = buildBody(eventType, payload);
     if (typeof navigator !== "undefined" && navigator.sendBeacon) {
       const sent = navigator.sendBeacon("/api/track", new Blob([body], { type: "text/plain" }));
       if (sent) return;
@@ -84,7 +147,8 @@ export function trackBeacon(eventType: TrackEventType, payload: TrackPayload = {
   void track(eventType, payload);
 }
 
-// タブごとに最初の1回だけ。参照元はホスト名だけ（パスやクエリは送らない）、自サイト内なら空
+// タブごとに最初の1回だけ。参照元はホスト名だけ（パスやクエリは送らない）、自サイト内なら空。
+// utm は track() が足す（utm なしで来たタブにはキーごと入れない）
 export function trackSessionStart() {
   // /admin の除外フラグは画面側の effect で立つので、それより先に走るここでも /admin は送らない
   if (location.pathname.startsWith("/admin")) return;
@@ -105,9 +169,7 @@ export function trackSessionStart() {
     // 解釈できない referrer は空のまま
   }
 
-  const params = new URLSearchParams(location.search);
-  const utm = Object.fromEntries(UTM_KEYS.map((key) => [key, (params.get(key) ?? "").slice(0, UTM_MAX_LENGTH)]));
-  void track("session_start", { metadata: { path: location.pathname, referrer_domain: referrerDomain, ...utm } });
+  void track("session_start", { metadata: { path: location.pathname, referrer_domain: referrerDomain } });
 }
 
 // 確定した検索語だけを送る。同じタブで直前と同じ語は送らない

@@ -27,3 +27,19 @@ export const formatMonthDay = (value: string | number) => {
 };
 
 export const postHref = (slug: string) => `/posts/${slug}`;
+
+// X と Instagram からの流入。流入元は色で分け、訪問は実線・端末は点線にする
+export const SOCIAL_LABELS = { x: "X", instagram: "Instagram" } as const;
+export const SOCIAL_COLORS = { x: NAVY, instagram: HONEY } as const;
+export const DEVICE_DASH = "5 4";
+export const VISIT_LABEL = "訪問";
+export const DEVICE_LABEL = "端末";
+// campaign や content が付いていないリンク（プロフィールのリンクなど）
+export const NO_UTM_VALUE_LABEL = "（なし）";
+
+// ISO 形式の日時 → 日本時間の "11/25"
+const jstMonthDayFmt = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric" });
+export const formatJstMonthDay = (value: string) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : jstMonthDayFmt.format(date);
+};
