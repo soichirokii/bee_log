@@ -1,3 +1,4 @@
+import { hasRegionalDeadline, REGIONAL_DEADLINE_SUMMARY } from "@/lib/regional-deadline";
 import type { Post } from "@/types/notion";
 import { CATEGORY_NAMES } from "@/constants/categories";
 import { BASE_URL } from "@/constants/site";
@@ -34,6 +35,7 @@ export function toMetaDescription(text: string): string {
  *  記事に応募方法の説明はない（概要と条件だけ）ので、「応募方法」とは書かない */
 export function postTitle(post: Post, isClosed: boolean): string {
   if (isClosed) return `${post.title}｜受付終了・次回情報`;
+  if (hasRegionalDeadline(post.id)) return `${post.title}｜地域別締切12/1・12/10`;
   return post.deadline ? `${post.title}｜${formatJstDate(post.deadline)}締切` : post.title;
 }
 
@@ -50,7 +52,7 @@ export function postMetaDescription(post: Post, isClosed: boolean): string {
         audience,
       ]
     : [
-        post.deadline ? `締切${formatDeadline(post.deadline)}` : "",
+        hasRegionalDeadline(post.id) ? REGIONAL_DEADLINE_SUMMARY : post.deadline ? `締切${formatDeadline(post.deadline)}` : "",
         audience,
         isFree(post.fee) ? "参加費無料" : "",
         post.format,
