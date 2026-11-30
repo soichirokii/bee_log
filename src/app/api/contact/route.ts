@@ -1,4 +1,6 @@
 import { after, NextRequest, NextResponse } from "next/server";
+import { BASE_URL } from "@/constants/site";
+import { ADMIN_CONTACT_PATH } from "@/lib/admin-constants";
 import {
   contactKindLabel,
   PRIVACY_POLICY_VERSION,
@@ -112,7 +114,7 @@ export async function POST(request: NextRequest) {
         "📩 BEE log お問い合わせ",
         `種類：${contactKindLabel(input.kind)}`,
         `お名前：${input.name}`,
-        "内容はSupabaseのcontactsテーブルで確認",
+        `内容の確認：${BASE_URL}${ADMIN_CONTACT_PATH}`,
       ].join("\n");
       try {
         await pushLineText(adminUserId, text);

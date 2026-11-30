@@ -1,20 +1,15 @@
 import type { Metadata } from "next";
-import AdminCharts from "./AdminCharts";
-import { AttentionOverview, WeekOverview } from "./AdminSummary";
-import SocialTraffic from "./SocialTraffic";
+import AdminTabs from "./AdminTabs";
+import AnalyticsTab from "./AnalyticsTab";
+import ContactsTab from "./ContactsTab";
 import {
-  getActivityRanking,
-  getApplyRates,
-  getDailySeries,
-  getFilterStats,
-  getHourlyHeatmap,
-  getLowApplyActivities,
-  getPublishedCount,
-  getRecentTopActivities,
-  getSocialTraffic,
-  getTagRanking,
-  summarizeWeek,
-} from "@/lib/admin-stats";
+  ADMIN_TAB_PARAM,
+  parseAdminTab,
+  parseContactFilter,
+  parseContactResult,
+  type AdminSearchParams,
+} from "./admin-params";
+import { getUnhandledContactCount } from "@/lib/admin-contacts";
 
 export const dynamic = "force-dynamic";
 
@@ -23,30 +18,16 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AdminPage() {
-  const [
-    dailySeries,
-    activityRanking,
-    applyRates,
-    lowApply,
-    recentTop,
-    filterStats,
-    tagRanking,
-    hourlyHeatmap,
-    publishedCount,
-    socialTraffic,
-  ] = await Promise.all([
-    getDailySeries(),
-    getActivityRanking(),
-    getApplyRates(),
-    getLowApplyActivities(),
-    getRecentTopActivities(),
-    getFilterStats(),
-    getTagRanking(),
-    getHourlyHeatmap(),
-    getPublishedCount(),
-    getSocialTraffic(),
-  ]);
+const TAB_TITLES = {
+  analytics: "分析ダッシュボード",
+  contact: "お問い合わせ",
+} as const;
+
+export default async function AdminPage({ searchParams }: { searchParams: Promise<AdminSearchParams> }) {
+  const params = await searchParams;
+  const tab = parseAdminTab(params[ADMIN_TAB_PARAM]);
+  // バッジはどちらのタブでも出す。もう片方のタブのデータは取らない
+  const unhandledCount = await getUnhandledContactCount();
 
   const updatedLabel = new Intl.DateTimeFormat("ja-JP", {
     timeZone: "Asia/Tokyo",
@@ -57,27 +38,19 @@ export default async function AdminPage() {
   return (
     <main className="min-h-screen bg-[#FFFFF0] px-4 py-8 text-[#092040] sm:px-8 sm:py-10">
       <div className="mx-auto max-w-6xl">
-        <header className="mb-8 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <header className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
           <div>
             <p className="mb-1 text-xs font-bold text-navy-sub">BEE log 管理画面</p>
-            <h1 className="text-2xl font-bold sm:text-3xl">分析ダッシュボード</h1>
+            <h1 className="text-2xl font-bold sm:text-3xl">{TAB_TITLES[tab]}</h1>
           </div>
           <p className="text-xs text-navy-sub">最終更新 {updatedLabel}（日本時間）</p>
         </header>
-        <div className="space-y-10 sm:space-y-12">
-          <WeekOverview summary={dailySeries.length > 0 ? summarizeWeek(dailySeries) : null} />
-          <AttentionOverview lowApply={lowApply} recentTop={recentTop} />
-          <SocialTraffic traffic={socialTraffic} />
-          <AdminCharts
-            dailySeries={dailySeries}
-            activityRanking={activityRanking}
-            applyRates={applyRates}
-            filterStats={filterStats}
-            tagRanking={tagRanking}
-            hourlyHeatmap={hourlyHeatmap}
-            publishedCount={publishedCount}
-          />
-        </div>
+        <AdminTabs current={tab} unhandledCount={unhandledCount} />
+        {tab === "contact" ? (
+          <ContactsTab filter={parseContactFilter(params)} {...parseContactResult(params)} />
+        ) : (
+          <AnalyticsTab />
+        )}
       </div>
     </main>
   );

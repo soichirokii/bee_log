@@ -14,6 +14,28 @@ export const CONTACT_KINDS = [
 
 export type ContactKind = (typeof CONTACT_KINDS)[number]["value"];
 
+// contacts.status の値（docs/db/contact_schema.sql の check 制約と同じ）。
+// done / spam にすると DB のトリガーが resolved_at を入れ、それ以外に戻すと null に戻す。
+export const CONTACT_STATUS_LABELS = {
+  new: "未対応",
+  in_progress: "対応中",
+  done: "対応済み",
+  spam: "スパム",
+} as const;
+
+export type ContactStatus = keyof typeof CONTACT_STATUS_LABELS;
+
+// /admin で「未対応」として数える status
+export const UNHANDLED_CONTACT_STATUSES = ["new", "in_progress"] as const satisfies readonly ContactStatus[];
+
+export function isContactStatus(value: unknown): value is ContactStatus {
+  return typeof value === "string" && Object.hasOwn(CONTACT_STATUS_LABELS, value);
+}
+
+export function isUnhandledContactStatus(status: ContactStatus): boolean {
+  return (UNHANDLED_CONTACT_STATUSES as readonly ContactStatus[]).includes(status);
+}
+
 // Turnstile のトークンの上限（Cloudflare の仕様）
 export const TURNSTILE_TOKEN_MAX_LENGTH = 2048;
 
@@ -47,7 +69,7 @@ export function contactKindLabel(kind: ContactKind): string {
   return CONTACT_KINDS.find((item) => item.value === kind)?.label ?? kind;
 }
 
-function isContactKind(value: unknown): value is ContactKind {
+export function isContactKind(value: unknown): value is ContactKind {
   return CONTACT_KINDS.some((item) => item.value === value);
 }
 

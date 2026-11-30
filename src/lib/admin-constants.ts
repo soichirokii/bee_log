@@ -1,3 +1,10 @@
+// /admin のタブ。?tab=contact でお問い合わせ、それ以外はアナリティクス
+export const ADMIN_TAB_PARAM = "tab";
+export const ADMIN_TABS = ["analytics", "contact"] as const;
+export type AdminTab = (typeof ADMIN_TABS)[number];
+// お問い合わせタブの URL（LINE 通知のリンクにも使う）
+export const ADMIN_CONTACT_PATH = `/admin?${ADMIN_TAB_PARAM}=contact`;
+
 // Shared by the server-side stats (admin-stats.ts) and the dashboard's labels.
 // An apply rate is only computed for activities with at least this many views.
 export const APPLY_RATE_MIN_VIEWS = 10;
