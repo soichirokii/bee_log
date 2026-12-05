@@ -1,8 +1,10 @@
 import AdminCharts from "./AdminCharts";
 import { AttentionOverview, WeekOverview } from "./AdminSummary";
+import AiTraffic from "./AiTraffic";
 import SocialTraffic from "./SocialTraffic";
 import {
   getActivityRanking,
+  getAiTraffic,
   getApplyRates,
   getDailySeries,
   getFilterStats,
@@ -28,6 +30,7 @@ export default async function AnalyticsTab() {
     hourlyHeatmap,
     publishedCount,
     socialTraffic,
+    aiTraffic,
   ] = await Promise.all([
     getDailySeries(),
     getActivityRanking(),
@@ -39,6 +42,7 @@ export default async function AnalyticsTab() {
     getHourlyHeatmap(),
     getPublishedCount(),
     getSocialTraffic(),
+    getAiTraffic(),
   ]);
 
   return (
@@ -46,6 +50,7 @@ export default async function AnalyticsTab() {
       <WeekOverview summary={dailySeries.length > 0 ? summarizeWeek(dailySeries) : null} />
       <AttentionOverview lowApply={lowApply} recentTop={recentTop} />
       <SocialTraffic traffic={socialTraffic} />
+      <AiTraffic traffic={aiTraffic} />
       <AdminCharts
         dailySeries={dailySeries}
         activityRanking={activityRanking}

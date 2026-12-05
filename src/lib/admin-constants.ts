@@ -19,3 +19,7 @@ export type DailyMetric = (typeof DAILY_METRICS)[number];
 // /admin で流入を出す utm_source（docs/db/social_traffic.sql のビューと同じ並び）
 export const SOCIAL_SOURCES = ["x", "instagram"] as const;
 export type SocialSource = (typeof SOCIAL_SOURCES)[number];
+
+// /admin で数える AI の流入元（docs/db/ai_traffic.sql の判定と同じ並び）
+export const AI_SOURCES = ["chatgpt", "perplexity", "gemini", "copilot", "claude"] as const;
+export type AiSource = (typeof AI_SOURCES)[number];

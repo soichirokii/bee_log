@@ -9,6 +9,8 @@ import {
 import { toJstDateString } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { verifyCronAuth } from "@/lib/cron-auth";
+import { BASE_URL } from "@/constants/site";
+import { submitToIndexNow } from "@/lib/indexnow";
 
 // 必要な環境変数:
 //   CRON_SECRET ... Vercel Cron からのリクエスト認証用シークレット
@@ -36,11 +38,13 @@ export async function GET(req: NextRequest) {
 
   const failed: string[] = [];
   const unpublished: string[] = [];
+  const unpublishedUrls: string[] = [];
   if (!dryRun) {
     for (const post of expired) {
       try {
         await unpublishPost(post.id);
         unpublished.push(post.title);
+        unpublishedUrls.push(`${BASE_URL}/posts/${post.slug}`);
       } catch (error) {
         failed.push(`${post.title}: ${errorMessage(error)}`);
       }
@@ -70,8 +74,12 @@ export async function GET(req: NextRequest) {
   // 記事ページ・トップ・探す・サイトマップなど、公開記事を使うページをまとめて作り直す
   if (unpublished.length > 0 || dated.length > 0) revalidatePath("/", "layout");
 
+  // 非公開にした記事（404 になる）を IndexNow で知らせて、Bing などの索引から早く外してもらう。
+  // 送れなくても非公開の処理は済んでいるので、失敗には数えない
+  const indexNow = await submitToIndexNow(unpublishedUrls);
+
   return NextResponse.json(
-    { dryRun, unpublished, targets, keptAnnual, dated, datedTargets, failed },
+    { dryRun, unpublished, targets, keptAnnual, dated, datedTargets, failed, indexNow },
     { status: failed.length > 0 ? 500 : 200 },
   );
 }

@@ -7,6 +7,10 @@
     {
       "path": "/api/unpublish-expired",
       "schedule": "5 15 * * *"
+    },
+    {
+      "path": "/api/indexnow",
+      "schedule": "20 15 * * *"
     }
   ]
 }

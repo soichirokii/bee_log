@@ -32,6 +32,15 @@ export const postHref = (slug: string) => `/posts/${slug}`;
 export const SOCIAL_LABELS = { x: "X", instagram: "Instagram" } as const;
 export const SOCIAL_COLORS = { x: NAVY, instagram: HONEY } as const;
 export const DEVICE_DASH = "5 4";
+
+// AI からの流入（docs/db/ai_traffic.sql の流入元）
+export const AI_LABELS = {
+  chatgpt: "ChatGPT",
+  perplexity: "Perplexity",
+  gemini: "Gemini",
+  copilot: "Copilot",
+  claude: "Claude",
+} as const;
 export const VISIT_LABEL = "訪問";
 export const DEVICE_LABEL = "端末";
 // campaign や content が付いていないリンク（プロフィールのリンクなど）
