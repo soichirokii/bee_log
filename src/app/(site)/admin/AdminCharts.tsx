@@ -356,7 +356,7 @@ export default function AdminCharts({
     <section aria-labelledby="detail-heading" className="space-y-4">
       <SectionHeading
         id="detail-heading"
-        step="④"
+        step="⑤"
         title="細かい数字"
         description="ここから下は、気になったことを確かめたいときに見る場所です。"
       />
