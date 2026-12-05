@@ -18,6 +18,10 @@ export type ContactResult = (typeof CONTACT_RESULTS)[number];
 // status を切り替えるフォームの送信先（route.ts）。/admin 配下なので middleware の Basic 認証がかかる
 export const ADMIN_CONTACT_STATUS_PATH = "/admin/contacts/status";
 
+// 「サイトを今すぐ更新」の送信先（route.ts）と、戻ったあとの結果の知らせ
+export const ADMIN_REVALIDATE_PATH = "/admin/revalidate";
+export const REVALIDATED_PARAM = "revalidated";
+
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
 export function parseAdminTab(value: string | string[] | undefined): AdminTab {
@@ -57,3 +61,7 @@ export function contactTabHref(filter: ContactFilter, extra: Record<string, stri
 
 // 一覧の各行の id（切り替え後にその行までスクロールさせる）
 export const contactAnchorId = (id: string) => `contact-${id}`;
+
+export function parseRevalidated(params: AdminSearchParams): boolean {
+  return first(params[REVALIDATED_PARAM]) === "1";
+}

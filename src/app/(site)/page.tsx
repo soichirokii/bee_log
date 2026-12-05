@@ -5,8 +5,8 @@ import TopPageClient from "./TopPageClient";
 import { safeJsonLd } from "@/lib/json-ld";
 import { activityItemListJsonLd } from "@/lib/seo";
 
-// ISR: 60秒ごとに再生成しCDNからHTMLを配信（データ側のfetchキャッシュも60秒で、実質の更新頻度は従来と同じ）
-export const revalidate = 60;
+// ISR: 30分ごとに再生成しCDNからHTMLを配信（データ側の REVALIDATE と同じ。lib/notion.ts を参照）
+export const revalidate = 1800;
 
 export const metadata: Metadata = {
   alternates: {
