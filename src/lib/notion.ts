@@ -26,6 +26,14 @@ const REVALIDATE = 1800;
 // 記事を公開した日。公開にチェックした夜に api/unpublish-expired が入れる
 const PUBLISHED_DATE_PROPERTY = "公開日";
 
+// 記事の最後に付けていた決まり文句。どの記事も同じ一文で終わると、ページごとの違いが薄くなる（検索・AI検索にも不利）ので、
+// 表示・説明文・llms.txt からは外す。Notion の本文はそのまま残っていてもよい
+const CLOSING_BOILERPLATE = /\s*気になった(?:人|方)は、?応募ボタンから公式サイトを(?:チェック|確認)してみてください[！!。]?\s*$/;
+
+export function stripClosingBoilerplate(text: string): string {
+  return text.replace(CLOSING_BOILERPLATE, "").trimEnd();
+}
+
 // Notion API raw response types
 type RawRichTextItem = {
   plain_text?: string;
@@ -140,7 +148,8 @@ function pageToPost(page: RawPage): Post {
     region: joinPlainText(props["地域"]?.rich_text),
     fee: joinPlainText(props["参加費"]?.rich_text),
     tags: (props["タグ"]?.multi_select ?? []).map((t) => t.name),
-    summary: joinPlainText(props["概要"]?.rich_text),
+    summary: stripClosingBoilerplate(joinPlainText(props["概要"]?.rich_text)),
+    comment: joinPlainText(props["ひとこと"]?.rich_text),
     applyUrl: props["応募URL"]?.url ?? "",
     isFeatured: props["注目"]?.checkbox ?? false,
     isPublished: props["公開"]?.checkbox ?? false,
@@ -255,6 +264,34 @@ const readAllPublishedPosts = unstable_cache(
   { revalidate: REVALIDATE },
 );
 export const getAllPublishedPosts = cache(readAllPublishedPosts);
+
+// 締切後に api/unpublish-expired が非公開にした記事。記事ページを 404 にせず「募集終了」で残すために使う。
+// 「公開日」が入っている＝一度は公開した記事だけを対象にする（公開したことのない下書きは出さない）。
+// 一度公開した記事を本当に見せたくないときは、Notion で「公開日」も消す。
+// 見つからない slug のときだけ問い合わせるので、ふだんの表示やビルドの通信は増えない
+const readArchivedPosts = unstable_cache(
+  (): Promise<Post[]> => queryAllPosts(
+    {
+      filter: {
+        and: [
+          { property: "公開", checkbox: { equals: false } },
+          { property: PUBLISHED_DATE_PROPERTY, date: { is_not_empty: true } },
+        ],
+      },
+    },
+    { cache: "no-store" },
+  ),
+  ["notion-archived-v1", DATABASE_ID],
+  { revalidate: REVALIDATE },
+);
+
+async function findArchivedPostBySlug(slug: string): Promise<Post | null> {
+  const posts = await readArchivedPosts();
+  const found = posts.find((post) => post.slug === slug);
+  // 締切前に手で公開を外した記事（直しているところなど）は出さない
+  if (!found || getDeadlineStatus(found.deadline).kind !== "closed") return null;
+  return { ...found, isArchived: true };
+}
 
 // 公開中で、応募締切が明日（JST）以前の活動。締切済みかどうかの最終判定は呼び出し側で deadline.ts を使う。
 // 時刻付きの締切（海外の時間帯を含む）を取りこぼさないよう、Notion の絞り込みは1日広めにする
@@ -443,6 +480,7 @@ export async function getAllPublishedSlugs(): Promise<string[]> {
 }
 
 // slugで1件取得。締切経過後も記事ページが404にならないよう、締切では絞らない。
+// 公開中に見つからなければ、締切後に非公開になった記事（isArchived）も探す。
 // 記事ごとに slug で問い合わせると、ビルドで記事の数だけ通信が増える（429 の一因）。
 // 公開中の全記事の一覧（sitemap・generateStaticParams と同じ問い合わせで、Next.js の Data Cache を共有する）から探す。
 // slug 未設定の記事は一覧でもページIDが slug になっているので、そのまま見つかる
@@ -450,6 +488,10 @@ export const getPostBySlug = cache(async (slug: string): Promise<Post | null> =>
   const posts = await getAllPublishedPosts();
   const found = posts.find((post) => post.slug === slug);
   if (found) return found;
+
+  // 締切後に非公開になった記事は「募集終了」のページとして残す（インスタのQRや外部リンクを行き止まりにしない）
+  const archived = await findArchivedPostBySlug(slug);
+  if (archived) return archived;
 
   // slug未設定の記事はページIDをslugとして配信しているため、ID形式ならフォールバック
   if (/^[0-9a-f]{32}$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(slug)) {

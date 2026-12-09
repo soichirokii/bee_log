@@ -16,6 +16,7 @@ export type Post = {
   fee: string;
   tags: string[];
   summary: string;
+  comment: string; // BEE logのひとこと（Notion「ひとこと」）。編集部がその活動をすすめる理由。空なら出さない
   applyUrl: string;
   isFeatured: boolean;
   isPublished: boolean;
@@ -28,6 +29,9 @@ export type Post = {
   // 下書きで作ってから公開するので、作成日時のままだと掲載日が実際より古くなる
   publishedAt: string;
   updatedAt: string; // Notionページ最終更新日時（ISO 8601）
+  // 締切後に自動で非公開になった記事（公開日あり・公開オフ・締切済み）。記事ページは「募集終了」で残し、
+  // 一覧・サイトマップには出さず、検索結果からは外す（noindex）
+  isArchived?: boolean;
 };
 
 export type PostWithContent = Post & {

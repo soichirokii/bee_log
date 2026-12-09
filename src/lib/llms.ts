@@ -71,6 +71,8 @@ export function buildLlmsFullTxt(posts: Post[]): string {
     lines.push(`### ${post.title}`, "");
     lines.push(...fields.filter(([, value]) => value.trim()).map(([label, value]) => `- ${label}: ${toSingleLine(value)}`));
     if (post.summary.trim()) lines.push("", post.summary.trim());
+    // 編集部のひとこと（だれに向いているか・すすめる理由）。BEE log ならではの情報なので AI 検索にも渡す
+    if (post.comment.trim()) lines.push("", `BEE logのひとこと: ${toSingleLine(post.comment)}`);
     lines.push("");
   }
 

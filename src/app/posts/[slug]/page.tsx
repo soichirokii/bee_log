@@ -95,6 +95,8 @@ export async function generateMetadata(props: {
     alternates: {
       canonical: postUrl,
     },
+    // 締切後に非公開になった記事は、リンクやQRから来た人のためにページだけ残し、検索結果には出さない
+    ...(post.isArchived ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       type: "article",
       url: postUrl,
@@ -563,6 +565,7 @@ export default async function PostDetailPage({
                 recruitSeason={post.recruitSeason}
                 // 主催者のサイトへのリンクは毎年開催の記事だけ（応募URLがフォームや紹介サイトなら出さない）
                 officialUrl={post.isAnnual ? closedOfficialUrl(applyUrl) : null}
+                isOneOff={!post.isAnnual}
                 openListing={openListing}
               />
             )}
@@ -603,6 +606,16 @@ export default async function PostDetailPage({
                   概要
                 </h2>
                 <p className="text-navy-sub leading-relaxed whitespace-pre-wrap">{post.summary}</p>
+              </section>
+            )}
+
+            {/* BEE logのひとこと：編集部（現役の高校生）がこの活動をすすめる理由。Notion「ひとこと」が空なら出さない */}
+            {post.comment && (
+              <section aria-labelledby="beelog-comment-heading" className="mb-8 rounded-2xl border border-line bg-white p-5 md:p-6">
+                <h2 id="beelog-comment-heading" className="text-sm font-bold text-navy-sub mb-2">
+                  BEE logのひとこと
+                </h2>
+                <p className="text-[#092040] leading-relaxed whitespace-pre-wrap">{post.comment}</p>
               </section>
             )}
 

@@ -5,6 +5,7 @@ import {
   getDeadlineStatus,
   isSameDeadlineStatus,
   nextDeadlineStatusChangeAt,
+  toStableDeadlineStatus,
   type DeadlineStatus,
 } from "@/lib/deadline";
 
@@ -16,8 +17,10 @@ const TIMER_MARGIN_MS = 250;
  * 記事詳細はISRで最大30分前のHTMLが返ることがあるので、表示した時点・ページを開いたまま締切を迎えた時点・
  * タブに戻ってきた時点で判定し直し、締切を過ぎていれば「締切済み」にする。
  *
- * initialStatus はサーバーで判定した状態。初回の描画はこれに合わせ（ハイドレーションのずれを防ぐ）、
- * 描画の直後に現在時刻で判定し直す。渡さないときは描画時に判定する。
+ * initialStatus はサーバーで判定した状態。渡さないときは描画時に判定する。
+ * 初回の描画は、そこから「あと○日」「本日締切」を除いた形（toStableDeadlineStatus）にする。
+ * サーバーのHTMLが日付だけで変わらないようにするため（ISR の書き直しを毎日起こさない）。
+ * サーバーとブラウザで同じ形になるのでハイドレーションもずれない。バッジは描画の直後に現在時刻で判定し直して出す。
  * refresh は、クリック時の判定で締切を過ぎていたときなどに、すぐ判定し直すための関数。
  *
  * 既知の制約：JavaScript が無効なとき（と、読み込みが終わるまでの一瞬）は判定し直せないので、
@@ -30,7 +33,9 @@ export function useDeadlineStatus(
   deadline: string | null,
   initialStatus?: DeadlineStatus,
 ): { status: DeadlineStatus; refresh: () => void } {
-  const [status, setStatus] = useState<DeadlineStatus>(() => initialStatus ?? getDeadlineStatus(deadline));
+  const [status, setStatus] = useState<DeadlineStatus>(() =>
+    toStableDeadlineStatus(initialStatus ?? getDeadlineStatus(deadline)),
+  );
 
   const refresh = useCallback(() => {
     const next = getDeadlineStatus(deadline);

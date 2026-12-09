@@ -22,7 +22,7 @@ register(
 
 // 型は tsc に src の型から読ませ、実行時は .ts のファイルを直接読む（node の型の取り除きで動かす）
 const srcFile = (path: string): string => new URL(`../src/${path}.ts`, import.meta.url).href;
-const { getDeadlineStatus, nextDeadlineStatusChangeAt } = (await import(srcFile("lib/deadline"))) as typeof import("../src/lib/deadline");
+const { getDeadlineStatus, nextDeadlineStatusChangeAt, toStableDeadlineStatus } = (await import(srcFile("lib/deadline"))) as typeof import("../src/lib/deadline");
 const { formatDeadline, shiftJstDate, todayJst, toJstDateString } = (await import(srcFile("lib/date"))) as typeof import("../src/lib/date");
 
 let failures = 0;
@@ -136,6 +136,23 @@ check(
   at("2026-11-25T00:00:00+09:00"),
 );
 check("時刻の読めない値は日付だけと同じ扱い", getDeadlineStatus("2026-12-24T", at("2026-12-24T23:00:00+09:00")).kind, "today");
+
+console.log("\n■ サーバーのHTMLに入れる状態（日付が変わるだけでは変わらない）");
+{
+  const deadline = "2026-12-24";
+  const days = ["2026-12-10", "2026-12-17", "2026-12-23", "2026-12-24"].map((d) =>
+    JSON.stringify(toStableDeadlineStatus(getDeadlineStatus(deadline, at(`${d}T10:00:00+09:00`))))
+  );
+  check("8日以上先・あと7日・あと1日・本日締切で、サーバーの状態が同じ", new Set(days).size, 1);
+  check("サーバーの状態ではバッジを出さない（open）", JSON.parse(days[0]).kind, "open");
+  check(
+    "締切済みは締切済みのまま、何日たっても同じ",
+    JSON.stringify(toStableDeadlineStatus(getDeadlineStatus(deadline, at("2026-12-25T10:00:00+09:00")))) ===
+      JSON.stringify(toStableDeadlineStatus(getDeadlineStatus(deadline, at("2027-01-30T10:00:00+09:00")))),
+    true,
+  );
+  check("締切なしは none のまま", toStableDeadlineStatus(getDeadlineStatus(null)).kind, "none");
+}
 
 console.log(failures === 0 ? "\nすべて通りました" : `\n${failures}件が外れました`);
 process.exit(failures === 0 ? 0 : 1);

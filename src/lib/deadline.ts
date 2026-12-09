@@ -36,6 +36,26 @@ export function getDeadlineStatus(deadline: string | null, now: number = Date.no
   return { kind: "open", daysLeft };
 }
 
+/**
+ * サーバーで作るHTMLに入れる締切の状態。日付が変わるだけでは変わらない形にそろえる。
+ * 「あと○日」「本日締切」は毎日変わるので、HTMLに入れると中身が毎日変わり、ISR がページを毎日書き直す
+ * （Vercel の ISR Writes を使う）。そこでサーバーでは「8日以上先」と同じ扱いにしてバッジを出さず、
+ * ブラウザで表示した直後に useDeadlineStatus が現在時刻で判定し直してバッジを出す。
+ * 締切済みは一度なったら変わらないので、そのまま残す（応募ボタンを出さない判定に使う）。
+ */
+export function toStableDeadlineStatus(status: DeadlineStatus): DeadlineStatus {
+  switch (status.kind) {
+    case "none":
+      return status;
+    case "closed":
+      return { kind: "closed", daysLeft: -1 };
+    case "open":
+    case "soon":
+    case "today":
+      return { kind: "open", daysLeft: DEADLINE_SOON_DAYS + 1 };
+  }
+}
+
 /** 2つの状態が表示上同じか（種類と残り日数） */
 export function isSameDeadlineStatus(a: DeadlineStatus, b: DeadlineStatus): boolean {
   if (a.kind !== b.kind) return false;
