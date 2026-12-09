@@ -10,7 +10,8 @@ import { getPublishedPosts } from "@/lib/notion";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { Post } from "@/types/notion";
 
-// 活動が見つからないとき（締切後に非公開にした活動・URL の打ち間違いなど）の 404。
+// 活動が見つからないとき（公開したことのない下書き・URL の打ち間違いなど）の 404。
+// 締切後に自動で非公開になった活動は、404 にせず「募集終了」の記事ページで残す。
 // ステータスは 404 のまま、募集中の活動へ案内して行き止まりにしない。
 async function getOpenPosts(count: number): Promise<Post[]> {
   try {

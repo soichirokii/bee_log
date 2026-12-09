@@ -14,29 +14,31 @@ type Props = {
   officialUrl?: string | null;
   // 募集中の活動への導線（同じカテゴリに募集中の活動があればそのカテゴリの一覧、なければ探すページ）
   openListing: { href: string; label: string };
+  // 毎年開催ではない活動（締切後に非公開になり、リンクから来た人のために残している記事）。
+  // 「次回」があるとは限らないので、次回の案内の文言を出さない
+  isOneOff?: boolean;
 };
 
-// 締切後も残す記事（毎年開催）の案内。検索から来た人が「もう応募できない」で行き止まりにならないよう、
+// 締切後も残す記事（毎年開催と、締切後に非公開になった記事）の案内。検索から来た人が「もう応募できない」で行き止まりにならないよう、
 // 前回の情報であることを先に伝え、次回の通知（LINE）・募集中の活動・主催者のサイト（結果や次回の発表）へつなぐ
-export default function ClosedNotice({ deadline, recruitSeason, officialUrl, openListing }: Props) {
+export default function ClosedNotice({ deadline, recruitSeason, officialUrl, openListing, isOneOff = false }: Props) {
   return (
     <section aria-labelledby="closed-notice-heading" className="border-2 border-[#092040] rounded-2xl p-5 md:p-6 mb-8">
       <h2 id="closed-notice-heading" className="text-[#092040] font-black text-lg mb-2">
         今回の募集は終了しました
       </h2>
       <p className="text-navy-sub text-sm leading-relaxed">
-        {deadline
-          ? `このページは前回（${formatJstDate(deadline)}締切）の募集情報です。`
-          : "このページは前回の募集情報です。"}
-        次回の募集が始まったら、LINEでお知らせします。
+        {isOneOff
+          ? `${deadline ? `このページは${formatJstDate(deadline)}締切の募集情報です。` : ""}新しく載った活動と締切が近い活動は、LINEで毎週お知らせしています。`
+          : `${deadline ? `このページは前回（${formatJstDate(deadline)}締切）の募集情報です。` : "このページは前回の募集情報です。"}次回の募集が始まったら、LINEでお知らせします。`}
       </p>
-      {recruitSeason && (
+      {!isOneOff && recruitSeason && (
         <p className="text-sm font-bold text-[#092040] mt-3">次回の目安：{recruitSeason}</p>
       )}
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-x-6 mt-5">
         <a href={LINE_URL} target="_blank" rel="noopener noreferrer" className={`${LINE_BUTTON_CLASS} sm:w-auto sm:px-7`}>
           <LineIcon />
-          LINEで通知を受け取る
+          {isOneOff ? "LINEで新着を受け取る" : "LINEで通知を受け取る"}
         </a>
         {/* 文字リンクはまとめて折り返す（LINE ボタンの横に入りきらないときは2つそろって次の行へ） */}
         <div className="self-center sm:self-auto flex flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-3">

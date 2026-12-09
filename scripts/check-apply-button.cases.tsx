@@ -124,7 +124,7 @@ export async function runApplyButtonChecks(): Promise<CheckResult[]> {
     const activityId = "408cca36-53a8-81a0-95e4-e276090c8ac0";
     const deadline = isoAt(Date.now() + 60 * MINUTE_MS);
     const regional = { ...ACTIVITY, activityId };
-    const seoPost: Post = { id: activityId, slug: "regional", title: "地域別活動", deadline, targetGrade: [], fee: "", format: "", summary: "", recruitSeason: "", organizer: "", category: "", period: "", region: "", tags: [], applyUrl: APPLY_URL, isFeatured: false, isPublished: true, isAnnual: true, nextPostId: null, imageUrl: null, createdAt: "", publishedAt: "", updatedAt: "" };
+    const seoPost: Post = { id: activityId, slug: "regional", title: "地域別活動", deadline, targetGrade: [], fee: "", format: "", summary: "", comment: "", recruitSeason: "", organizer: "", category: "", period: "", region: "", tags: [], applyUrl: APPLY_URL, isFeatured: false, isPublished: true, isAnnual: true, nextPostId: null, imageUrl: null, createdAt: "", publishedAt: "", updatedAt: "" };
     check("検索向けタイトルと説明にも地域別締切を明示、最終締切後の終了案内を維持", postTitle(seoPost, false).includes("地域別締切12/1・12/10") && postMetaDescription(seoPost, false).includes("12/1で終了する地域") && postTitle(seoPost, true).includes("受付終了"));
     const actions = await mount(<ApplyActions id="regional" applyUrl={APPLY_URL} deadline={deadline} initialStatus={getDeadlineStatus(deadline)} placement="body" {...regional} />);
     const mobile = await mount(<MobileApplyButton applyUrl={APPLY_URL} deadline={deadline} deadlineStatus={getDeadlineStatus(deadline)} {...regional} />);
