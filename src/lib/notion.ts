@@ -15,9 +15,13 @@ import { NotionApiError, notionRead, notionWrite } from "@/lib/notion-fetch";
 
 const DATABASE_ID = process.env.NOTION_DATABASE_ID!;
 
-// Notion S3画像URLは約1時間で期限切れになるため、60秒でリバリデートする
-// S3 URL有効期限（1時間）より十分短いため画像の期限切れは発生しない
-const REVALIDATE = 60;
+// Notion のデータを取り直す間隔（30分）。ページ側の revalidate もこの値にそろえる。
+// fetch や unstable_cache の revalidate がページの revalidate より短いと、ページ全体がその短い間隔で作り直される
+// （以前は60秒で、記事ページの revalidate = 1800 が効かず60秒ごとに作り直されていた）。
+// 作り直した中身が前と違うと Vercel の ISR Writes（無料枠 月20万）を使うので、短くしすぎない。
+// Notion の画像URL（約1時間で期限切れ）は画面に直接出さず、/api/notion-image か Cloudinary を通すので、30分でも切れない。
+// Notion を直してすぐ反映したいときは、/admin の「サイトを今すぐ更新」で作り直す。
+const REVALIDATE = 1800;
 
 // 記事を公開した日。公開にチェックした夜に api/unpublish-expired が入れる
 const PUBLISHED_DATE_PROPERTY = "公開日";

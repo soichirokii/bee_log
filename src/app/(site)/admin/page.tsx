@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import AdminTabs from "./AdminTabs";
 import AnalyticsTab from "./AnalyticsTab";
 import ContactsTab from "./ContactsTab";
+import RevalidateForm from "./RevalidateForm";
 import {
   ADMIN_TAB_PARAM,
   parseAdminTab,
   parseContactFilter,
   parseContactResult,
+  parseRevalidated,
   type AdminSearchParams,
 } from "./admin-params";
 import { getUnhandledContactCount } from "@/lib/admin-contacts";
@@ -45,6 +47,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </div>
           <p className="text-xs text-navy-sub">最終更新 {updatedLabel}（日本時間）</p>
         </header>
+        <div className="mb-6">
+          <RevalidateForm done={parseRevalidated(params)} />
+        </div>
         <AdminTabs current={tab} unhandledCount={unhandledCount} />
         {tab === "contact" ? (
           <ContactsTab filter={parseContactFilter(params)} {...parseContactResult(params)} />
