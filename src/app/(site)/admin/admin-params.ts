@@ -22,10 +22,20 @@ export const ADMIN_CONTACT_STATUS_PATH = "/admin/contacts/status";
 export const ADMIN_REVALIDATE_PATH = "/admin/revalidate";
 export const REVALIDATED_PARAM = "revalidated";
 
+// アナリティクスの「くわしい数字」で開いているタブ
+export const ADMIN_VIEW_PARAM = "view";
+export const ADMIN_VIEWS = ["activities", "traffic", "search", "trend", "line"] as const;
+export type AdminView = (typeof ADMIN_VIEWS)[number];
+
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
 export function parseAdminTab(value: string | string[] | undefined): AdminTab {
   return first(value) === "contact" ? "contact" : "analytics";
+}
+
+export function parseAdminView(params: AdminSearchParams): AdminView {
+  const view = first(params[ADMIN_VIEW_PARAM]);
+  return ADMIN_VIEWS.find((known) => known === view) ?? ADMIN_VIEWS[0];
 }
 
 // 知らない値は無視して「絞り込みなし」に倒す

@@ -15,7 +15,7 @@ import MobileSearchOverlay from "../components/MobileSearchOverlay";
 import SearchCapsule from "../components/SearchCapsule";
 import FilterOptions from "../components/FilterOptions";
 import TagChip from "../components/TagChip";
-import { LINE_URL } from "@/lib/site-links";
+import LineLink from "@/app/components/LineLink";
 import { CATEGORY_NAMES, CATEGORY_TAG_CLASS, GRADES, FORMATS } from "@/constants/categories";
 import { readSearchFilters, buildSearchUrl, filterPosts, type SearchFilters } from "@/lib/search-filters";
 import { categoryListingHeading, categoryListingIntro, isListingCategory } from "@/lib/seo";
@@ -369,16 +369,11 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
                   >
                     絞り込みをリセット
                   </button>
-                  <a
-                    href={LINE_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`${LINE_BUTTON_CLASS} sm:w-auto sm:px-7`}
-                  >
+                  <LineLink placement="search_empty" className={`${LINE_BUTTON_CLASS} sm:w-auto sm:px-7`}>
                     <LineIcon />
                     {/* 狭い画面では「受け取る」の前でだけ折り返す（break-keep と組み合わせ） */}
                     <span>LINEで締切・新着通知を<wbr />受け取る</span>
-                  </a>
+                  </LineLink>
                 </div>
                 <div className="mt-2 w-full">
                   <p className="text-xs text-navy-sub mb-3">他のカテゴリも見てみよう</p>

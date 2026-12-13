@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useId, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { AiLandingStat, AiSourceStat, AiTraffic as AiTrafficData, AiWeekPoint } from "@/lib/admin-stats";
+import ActivityTitle from "./ActivityTitle";
+import Notes from "./Notes";
 import { SectionHeading } from "./AdminSummary";
 import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState } from "./ChartParts";
 import {
@@ -89,7 +90,7 @@ function LandingTable({ landings }: { landings: AiLandingStat[] }) {
   const visible = showAll ? landings : landings.slice(0, TABLE_PREVIEW_ROWS);
   return (
     <>
-      <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div className="relative -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <table id={tableId} className="w-full min-w-[560px] text-sm">
           <thead className="border-b border-gray-200 text-xs text-navy-sub">
             <tr>
@@ -114,19 +115,7 @@ function LandingTable({ landings }: { landings: AiLandingStat[] }) {
             {visible.map((row) => (
               <tr key={`${row.source}|${row.path}`}>
                 <td className="py-2.5 pr-2 align-top">
-                  {row.isPublished ? (
-                    <Link
-                      href={row.path}
-                      className="text-[#092040] underline decoration-[#092040]/30 underline-offset-4 transition-colors duration-fast ease-enter hover:decoration-[#092040]"
-                    >
-                      {row.title}
-                    </Link>
-                  ) : (
-                    <span className="text-[#092040]">
-                      {row.title}
-                      <span className="ml-2 text-xs text-navy-sub">非公開</span>
-                    </span>
-                  )}
+                  <ActivityTitle title={row.title} href={row.path} status={row.status} />
                 </td>
                 <td className="whitespace-nowrap py-2.5 pl-3 align-top text-[#092040]">{AI_LABELS[row.source]}</td>
                 <td className={`${NUMBER_CELL} text-navy-sub`}>{formatJstMonthDay(row.lastSeenAt)}</td>
@@ -157,28 +146,27 @@ export default function AiTraffic({ traffic }: { traffic: AiTrafficData }) {
     <section aria-labelledby="ai-heading" className="space-y-4">
       <SectionHeading
         id="ai-heading"
-        step="④"
-        title="AI からの流入"
-        description="ChatGPT・Perplexity・Gemini・Copilot・Claude の回答にあるリンクから来た訪問です。"
+        title="AI"
+        description="ChatGPT・Perplexity・Gemini・Copilot・Claude の回答にあるリンクから来た訪問"
       />
 
-      <DetailCard title="週ごとの訪問" description="AI 全体の訪問（月曜始まり・日本時間）と、流入元ごとの合計（直近1年）。">
+      <DetailCard title="週ごとの訪問" description="月曜始まり。下は流入元ごとの合計（直近1年）">
         <WeeklyChart weekly={traffic.weekly} />
         <SourceList sources={traffic.sources} />
       </DetailCard>
 
       <DetailCard
         title="引用されたページ"
-        description="AI から来た人が最初に開いたページ。AI がどのページを答えに使っているかの目安になります（直近1年・訪問の多い順）。"
+        description="AI から来た人が最初に開いたページ（直近1年・多い順）"
       >
         <LandingTable landings={traffic.landings} />
       </DetailCard>
 
-      <ul className="list-disc space-y-1 pl-5 text-xs text-navy-sub">
+      <Notes>
         <li>来る前のサイト（参照元）か、リンクに付いた utm_source で判定しています。どちらもないアプリからの訪問は数えられません。</li>
         <li>Google の AI による概要から来た人は、ふつうの Google 検索と見分けられないので入っていません。</li>
         <li>数え始めは、記録を始めた日からです（ビューを足す前の記録もさかのぼって数えます）。1年より前の分は消えます。</li>
-      </ul>
+      </Notes>
     </section>
   );
 }

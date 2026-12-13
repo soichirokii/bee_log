@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import {
   Bar,
@@ -16,12 +15,12 @@ import {
   YAxis,
 } from "recharts";
 import type { ActivityStat, ApplyRate, DailyPoint, FilterStat, HeatCell, TagStat } from "@/lib/admin-stats";
-import { APPLY_RATE_MIN_VIEWS, DAILY_METRICS } from "@/lib/admin-constants";
-import { SectionHeading } from "./AdminSummary";
+import { APPLY_RATE_MIN_VIEWS, DAILY_METRICS, type ActivityStatus } from "@/lib/admin-constants";
+import ActivityTitle from "./ActivityTitle";
 import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState, RANGES, Segmented } from "./ChartParts";
+import Notes from "./Notes";
 import {
   APPLY_RATE_LABEL,
-  FILTER_COLOR,
   GRAY_DARK,
   GRID,
   METRICS,
@@ -32,21 +31,14 @@ import {
   postHref,
 } from "./metrics";
 
-type Props = {
-  dailySeries: DailyPoint[];
-  activityRanking: ActivityStat[];
-  applyRates: ApplyRate[];
-  filterStats: FilterStat[];
-  tagRanking: TagStat[];
-  hourlyHeatmap: HeatCell[];
-  publishedCount: number;
-};
-
 const FILTER_LABELS: Record<string, string> = {
   categories: "カテゴリ",
   grades: "学年",
   formats: "形式",
   periods: "活動期間",
+  freeOnly: "参加費無料",
+  tag: "タグ（検索画面）",
+  tag_link: "タグ（記事・カードのタグから）",
   keyword: "キーワード",
 };
 const TABLE_PREVIEW_ROWS = 10;
@@ -82,7 +74,7 @@ function DailyChart({ series }: { series: DailyPoint[] }) {
   return (
     <DetailCard
       title="日別の推移"
-      description="毎日どれくらい見られ、クリック・応募されているか（日本時間）。"
+      description="日本時間"
       aside={<Segmented label="表示する期間" options={RANGES} value={rangeDays} onChange={setRangeDays} />}
     >
       {!hasData ? (
@@ -203,7 +195,7 @@ function ActivityTable({ activities, applyRates }: { activities: ActivityStat[];
       <div className="mb-3">
         <Segmented label="並び順" options={SORTS} value={sort} onChange={setSort} />
       </div>
-      <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div className="relative -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <table id={tableId} className="w-full min-w-[560px] text-sm">
           <thead className="border-b border-gray-200 text-xs text-navy-sub">
             <tr>
@@ -230,19 +222,7 @@ function ActivityTable({ activities, applyRates }: { activities: ActivityStat[];
                 <tr key={activity.activityId}>
                   <td className="py-2.5 align-top tabular-nums text-navy-sub">{index + 1}</td>
                   <td className="py-2.5 pr-2 align-top">
-                    {activity.isPublished ? (
-                      <Link
-                        href={postHref(activity.slug)}
-                        className="font-bold text-[#092040] underline decoration-[#092040]/30 underline-offset-4 transition-colors duration-fast ease-enter hover:decoration-[#092040]"
-                      >
-                        {activity.title}
-                      </Link>
-                    ) : (
-                      <span className="font-bold text-[#092040]">
-                        {activity.title}
-                        <span className="ml-2 text-xs font-normal text-navy-sub">非公開</span>
-                      </span>
-                    )}
+                    <ActivityTitle title={activity.title} href={postHref(activity.slug)} status={activity.status} bold />
                   </td>
                   <td className="py-2.5 pl-3 text-right align-top tabular-nums">{formatNumber(activity.viewCount)}</td>
                   <td className="py-2.5 pl-3 text-right align-top tabular-nums">{formatNumber(activity.cardClickCount)}</td>
@@ -317,16 +297,18 @@ function HorizontalBars({ data, color, valueLabel }: { data: BarDatum[]; color: 
   );
 }
 
-export default function AdminCharts({
-  dailySeries,
+export function ActivitiesPanel({
   activityRanking,
   applyRates,
-  filterStats,
   tagRanking,
-  hourlyHeatmap,
-  publishedCount,
-}: Props) {
-  const viewedCount = activityRanking.filter((activity) => activity.viewCount > 0).length;
+}: {
+  activityRanking: ActivityStat[];
+  applyRates: ApplyRate[];
+  tagRanking: TagStat[];
+}) {
+  // 今は見られない記事も表には出るので、件数は状態ごとに分けて数える
+  const countByStatus = (status: ActivityStatus) =>
+    activityRanking.filter((activity) => activity.viewCount > 0 && activity.status === status).length;
 
   const tagData = tagRanking.slice(0, BAR_PREVIEW_ROWS).map((tag) => ({ name: tag.tag, value: tag.viewCount }));
   const categoryData = useMemo(() => {
@@ -341,6 +323,28 @@ export default function AdminCharts({
       .sort((a, b) => b.value - a.value)
       .slice(0, BAR_PREVIEW_ROWS);
   }, [activityRanking]);
+
+  return (
+    <>
+      <DetailCard
+        title="活動ランキング"
+        description={`全期間の合計。閲覧があったのは、募集中 ${formatNumber(countByStatus("open"))}件・締切済み ${formatNumber(countByStatus("closed"))}件・非公開 ${formatNumber(countByStatus("private"))}件。`}
+      >
+        <ActivityTable activities={activityRanking} applyRates={applyRates} />
+      </DetailCard>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <DetailCard title="カテゴリ別の閲覧" description="全期間">
+          <HorizontalBars data={categoryData} color={NAVY} valueLabel={METRICS.page_view.label} />
+        </DetailCard>
+        <DetailCard title="タグ別の閲覧" description={`全期間・上位${BAR_PREVIEW_ROWS}件`}>
+          <HorizontalBars data={tagData} color={NAVY} valueLabel={METRICS.page_view.label} />
+        </DetailCard>
+      </div>
+    </>
+  );
+}
+
+export function SearchPanel({ filterStats }: { filterStats: FilterStat[] }) {
   const filterGroups = useMemo(
     () =>
       Object.entries(
@@ -352,58 +356,49 @@ export default function AdminCharts({
     [filterStats],
   );
 
+  if (filterGroups.length === 0) {
+    return (
+      <DetailCard title="絞り込み条件" description="直近1年に選ばれた回数">
+        <EmptyState />
+      </DetailCard>
+    );
+  }
   return (
-    <section aria-labelledby="detail-heading" className="space-y-4">
-      <SectionHeading
-        id="detail-heading"
-        step="⑤"
-        title="細かい数字"
-        description="ここから下は、気になったことを確かめたいときに見る場所です。"
-      />
+    <>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {filterGroups.map(([filterName, stats]) => (
+          <DetailCard
+            key={filterName}
+            title={FILTER_LABELS[filterName] ?? filterName}
+            description={`直近1年に選ばれた回数${stats.length > BAR_PREVIEW_ROWS ? `・上位${BAR_PREVIEW_ROWS}件` : ""}`}
+          >
+            <HorizontalBars
+              data={stats.slice(0, BAR_PREVIEW_ROWS).map((stat) => ({
+                // 参加費無料は値が "true" だけなので、読める言葉にする
+                name: filterName === "freeOnly" ? "無料だけ" : stat.filterValue,
+                value: stat.applyCount,
+              }))}
+              color={NAVY}
+              valueLabel="選ばれた回数"
+            />
+          </DetailCard>
+        ))}
+      </div>
+      <Notes>
+        <li>人数ではなく回数です。同じ人が何度も選ぶと、そのぶん増えます。</li>
+        <li>1年より前の分は消えます。</li>
+      </Notes>
+    </>
+  );
+}
 
+export function TrendPanel({ dailySeries, hourlyHeatmap }: { dailySeries: DailyPoint[]; hourlyHeatmap: HeatCell[] }) {
+  return (
+    <>
       <DailyChart series={dailySeries} />
-
-      <DetailCard title="曜日×時間帯の閲覧" description="どの曜日・時間帯によく見られているか（全期間・日本時間）。">
+      <DetailCard title="見られている曜日と時間" description="全期間の閲覧。色が濃いほど多い時間です（日本時間）。">
         {hourlyHeatmap.length === 0 ? <EmptyState /> : <Heatmap cells={hourlyHeatmap} />}
       </DetailCard>
-
-      <DetailCard
-        title="活動ランキング"
-        description={`活動ごとの閲覧・クリック・応募の合計（全期間）。公開中 ${formatNumber(publishedCount)}件、うち閲覧あり ${formatNumber(viewedCount)}件。`}
-      >
-        <ActivityTable activities={activityRanking} applyRates={applyRates} />
-      </DetailCard>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <DetailCard title="タグ別の閲覧" description="どのタグの活動がよく見られているか（全期間・上位10件）。">
-          <HorizontalBars data={tagData} color={NAVY} valueLabel={METRICS.page_view.label} />
-        </DetailCard>
-        <DetailCard title="カテゴリ別の閲覧" description="どのカテゴリの活動がよく見られているか（全期間）。">
-          <HorizontalBars data={categoryData} color={NAVY} valueLabel={METRICS.page_view.label} />
-        </DetailCard>
-      </div>
-
-      <DetailCard
-        title="絞り込み条件"
-        description="検索でどの条件がよく使われているか（直近1年・人数ではなく適用回数）。"
-      >
-        {filterGroups.length === 0 ? (
-          <EmptyState />
-        ) : (
-          <div className="grid gap-6 lg:grid-cols-2">
-            {filterGroups.map(([filterName, stats]) => (
-              <div key={filterName} className="min-w-0">
-                <h4 className="mb-2 text-sm font-bold text-[#092040]">{FILTER_LABELS[filterName] ?? filterName}</h4>
-                <HorizontalBars
-                  data={stats.slice(0, BAR_PREVIEW_ROWS).map((stat) => ({ name: stat.filterValue, value: stat.applyCount }))}
-                  color={FILTER_COLOR}
-                  valueLabel="適用回数"
-                />
-              </div>
-            ))}
-          </div>
-        )}
-      </DetailCard>
-    </section>
+    </>
   );
 }

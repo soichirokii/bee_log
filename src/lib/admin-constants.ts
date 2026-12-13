@@ -23,3 +23,6 @@ export type SocialSource = (typeof SOCIAL_SOURCES)[number];
 // /admin で数える AI の流入元（docs/db/ai_traffic.sql の判定と同じ並び）
 export const AI_SOURCES = ["chatgpt", "perplexity", "gemini", "copilot", "claude"] as const;
 export type AiSource = (typeof AI_SOURCES)[number];
+
+// 活動の今の状態。open＝募集中、closed＝締切済み（記事ページは残っている）、private＝ページが見られない
+export type ActivityStatus = "open" | "closed" | "private";

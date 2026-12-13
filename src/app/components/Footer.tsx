@@ -2,8 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { CATEGORIES } from "@/constants/categories";
 import { categoryListingPath } from "@/lib/seo";
-import { INSTAGRAM_URL, LINE_URL, NAV_LINKS, X_URL } from "@/lib/site-links";
+import { INSTAGRAM_URL, NAV_LINKS, X_URL } from "@/lib/site-links";
 import LineIcon from "./LineIcon";
+import LineLink from "./LineLink";
 
 // hover で少し薄くなる（globals.css の .text-link）。flex-col の中で幅いっぱいに伸びないよう self-start
 const LINK_CLASS = "self-start text-[#092040] font-bold text-sm";
@@ -53,11 +54,10 @@ export default function Footer() {
                 </a>
               </li>
               <li className="flex flex-col">
-                <a href={LINE_URL} target="_blank" rel="noopener noreferrer"
-                  className={`flex items-center gap-2 ${LINK_CLASS} text-link`}>
+                <LineLink placement="footer" className={`flex items-center gap-2 ${LINK_CLASS} text-link`}>
                   <LineIcon size={18} />
                   LINE
-                </a>
+                </LineLink>
               </li>
             </ul>
 

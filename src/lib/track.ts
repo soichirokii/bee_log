@@ -17,7 +17,8 @@ export type TrackEventType =
   | "search"
   | "session_start"
   | "apply_view"
-  | "share_click";
+  | "share_click"
+  | "line_click";
 
 // 応募ボタンの置き場所。本文中（スマホ）・サイドバー（PC）・画面下の固定バー（スマホ）
 export type ApplyPlacement = "body" | "sidebar" | "mobile";

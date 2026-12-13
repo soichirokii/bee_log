@@ -6,6 +6,7 @@ import RevalidateForm from "./RevalidateForm";
 import {
   ADMIN_TAB_PARAM,
   parseAdminTab,
+  parseAdminView,
   parseContactFilter,
   parseContactResult,
   parseRevalidated,
@@ -40,21 +41,21 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   return (
     <main className="min-h-screen bg-[#FFFFF0] px-4 py-8 text-[#092040] sm:px-8 sm:py-10">
       <div className="mx-auto max-w-6xl">
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <header className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-4">
           <div>
             <p className="mb-1 text-xs font-bold text-navy-sub">BEE log 管理画面</p>
             <h1 className="text-2xl font-bold sm:text-3xl">{TAB_TITLES[tab]}</h1>
           </div>
-          <p className="text-xs text-navy-sub">最終更新 {updatedLabel}（日本時間）</p>
+          <div className="flex flex-col gap-1 lg:items-end">
+            <RevalidateForm done={parseRevalidated(params)} />
+            <p className="text-xs text-navy-sub">この画面の数字は {updatedLabel} 時点</p>
+          </div>
         </header>
-        <div className="mb-6">
-          <RevalidateForm done={parseRevalidated(params)} />
-        </div>
         <AdminTabs current={tab} unhandledCount={unhandledCount} />
         {tab === "contact" ? (
           <ContactsTab filter={parseContactFilter(params)} {...parseContactResult(params)} />
         ) : (
-          <AnalyticsTab />
+          <AnalyticsTab view={parseAdminView(params)} unhandledCount={unhandledCount} />
         )}
       </div>
     </main>

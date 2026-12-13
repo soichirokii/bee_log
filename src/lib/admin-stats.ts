@@ -7,11 +7,14 @@ import {
   DAILY_METRICS,
   LOW_APPLY_POOL,
   SOCIAL_SOURCES,
+  type ActivityStatus,
   type AiSource,
   type DailyMetric,
   type SocialSource,
 } from "@/lib/admin-constants";
-import { getAllPublishedPosts } from "@/lib/notion";
+import { getDeadlineStatus } from "@/lib/deadline";
+import { LINE_PLACEMENTS, type LinePlacement } from "@/lib/line-placements";
+import { getAllPublishedPosts, getArchivedPosts } from "@/lib/notion";
 import { getSupabase } from "@/lib/supabase";
 import type { Post } from "@/types/notion";
 
@@ -30,7 +33,7 @@ export type AttentionItem = {
   activityId: string;
   title: string;
   slug: string;
-  isPublished: boolean;
+  status: ActivityStatus;
   viewCount: number;
   applyRate?: number;
 };
@@ -40,7 +43,7 @@ export type ActivityStat = {
   title: string;
   slug: string;
   category: string;
-  isPublished: boolean;
+  status: ActivityStatus;
   viewCount: number;
   cardClickCount: number;
   applyClickCount: number;
@@ -119,6 +122,21 @@ export function summarizeWeek(series: DailyPoint[]): WeekSummary {
   };
 }
 
+// ページが見られる記事。公開中の記事と、締切後に非公開になって「募集終了」で残っている記事
+const getVisiblePosts = cache(async (): Promise<Post[]> => {
+  const [published, archived] = await Promise.all([
+    getAllPublishedPosts(),
+    // 残している記事は題名と状態を出すためだけに使う。読めなくても管理画面は止めない
+    getArchivedPosts().catch((): Post[] => []),
+  ]);
+  return [...published, ...archived];
+});
+
+const statusOf = (post: Post | undefined): ActivityStatus => {
+  if (!post) return "private";
+  return getDeadlineStatus(post.deadline).kind === "closed" ? "closed" : "open";
+};
+
 const getActivityStats = cache(async (): Promise<ActivityStat[]> => {
   const supabase = getSupabase();
   if (!supabase) return [];
@@ -128,7 +146,7 @@ const getActivityStats = cache(async (): Promise<ActivityStat[]> => {
       .from("activity_stats")
       .select("activity_id, slug, view_count, card_click_count, apply_click_count")
       .order("view_count", { ascending: false }),
-    getAllPublishedPosts(),
+    getVisiblePosts(),
   ]);
   if (error) return [];
 
@@ -141,7 +159,7 @@ const getActivityStats = cache(async (): Promise<ActivityStat[]> => {
       title: post?.title ?? fallback,
       slug: post?.slug ?? fallback,
       category: post?.category ?? "",
-      isPublished: Boolean(post),
+      status: statusOf(post),
       viewCount: asNumber(row.view_count),
       cardClickCount: asNumber(row.card_click_count),
       applyClickCount: asNumber(row.apply_click_count),
@@ -164,18 +182,20 @@ export async function getApplyRates(): Promise<ApplyRate[]> {
 const ATTENTION_COUNT = 3;
 
 // Among the most-viewed activities that pass getApplyRates' cutoff, the lowest apply rates.
+// 締切済み・非公開の記事は直しても応募につながらないので、募集中の記事だけから選ぶ
 export async function getLowApplyActivities(): Promise<AttentionItem[]> {
   const rates = await getApplyRates();
-  return [...rates]
+  return rates
+    .filter((activity) => activity.status === "open")
     .sort((a, b) => b.viewCount - a.viewCount)
     .slice(0, LOW_APPLY_POOL)
     .sort((a, b) => a.applyRate - b.applyRate || b.viewCount - a.viewCount)
     .slice(0, ATTENTION_COUNT)
-    .map(({ activityId, title, slug, isPublished, viewCount, applyRate }) => ({
+    .map(({ activityId, title, slug, status, viewCount, applyRate }) => ({
       activityId,
       title,
       slug,
-      isPublished,
+      status,
       viewCount,
       applyRate,
     }));
@@ -184,30 +204,32 @@ export async function getLowApplyActivities(): Promise<AttentionItem[]> {
 const EVENTS_PAGE_SIZE = 1000; // PostgREST's default max rows per request
 const EVENTS_MAX_PAGES = 50;
 
-// activity_stats is all-time, so recent views are counted from the raw events.
-export async function getRecentTopActivities(): Promise<AttentionItem[]> {
-  const supabase = getSupabase();
-  if (!supabase) return [];
-  const since = `${addDays(todayJst(), -(WEEK_DAYS - 1))}T00:00:00+09:00`;
+type EventRow = { activity_id: string | null; metadata: Record<string, unknown> | null; created_at: string };
 
-  const counts = new Map<string, number>();
+// 1種類の記録を、since 以降ぶんすべて読む（since なしは保存している1年ぶん）。読めなければ null
+async function readEvents(eventType: string, since?: string): Promise<EventRow[] | null> {
+  const supabase = getSupabase();
+  if (!supabase) return null;
+  const rows: EventRow[] = [];
   for (let page = 0; page < EVENTS_MAX_PAGES; page++) {
     const from = page * EVENTS_PAGE_SIZE;
-    const { data, error } = await supabase
-      .from("events")
-      .select("activity_id")
-      .eq("event_type", "page_view")
-      .not("activity_id", "is", null)
-      .gte("created_at", since)
-      .order("id")
-      .range(from, from + EVENTS_PAGE_SIZE - 1);
-    if (error) return [];
-    for (const row of data ?? []) {
-      const id = String(row.activity_id);
-      counts.set(id, (counts.get(id) ?? 0) + 1);
-    }
+    let query = supabase.from("events").select("activity_id, metadata, created_at").eq("event_type", eventType);
+    if (since) query = query.gte("created_at", since);
+    const { data, error } = await query.order("id").range(from, from + EVENTS_PAGE_SIZE - 1);
+    if (error) return null;
+    rows.push(...((data ?? []) as EventRow[]));
     if ((data?.length ?? 0) < EVENTS_PAGE_SIZE) break;
   }
+  return rows;
+}
+
+// activity_stats is all-time, so recent views are counted from the raw events.
+export async function getRecentTopActivities(): Promise<AttentionItem[]> {
+  const events = await readEvents("page_view", `${addDays(todayJst(), -(WEEK_DAYS - 1))}T00:00:00+09:00`);
+  if (!events) return [];
+
+  const counts = new Map<string, number>();
+  for (const { activity_id: id } of events) if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
 
   const activitiesById = new Map((await getActivityStats()).map((activity) => [activity.activityId, activity]));
   return [...counts.entries()]
@@ -219,10 +241,51 @@ export async function getRecentTopActivities(): Promise<AttentionItem[]> {
         activityId,
         title: activity?.title ?? activityId,
         slug: activity?.slug ?? activityId,
-        isPublished: activity?.isPublished ?? false,
+        status: activity?.status ?? "private",
         viewCount,
       };
     });
+}
+
+export type LinePlacementStat = { placement: LinePlacement; current: number; previous: number; total: number };
+export type LineActivityStat = { activityId: string; title: string; slug: string; status: ActivityStatus; clickCount: number };
+export type LineClicks = { placements: LinePlacementStat[]; activities: LineActivityStat[] };
+
+const isLinePlacement = (value: unknown): value is LinePlacement =>
+  typeof value === "string" && (LINE_PLACEMENTS as readonly string[]).includes(value);
+
+// LINE の友だち追加ボタンが押された回数。置き場所ごとと、記事ごと。読めなければ null（0回と区別する）
+export async function getLineClicks(): Promise<LineClicks | null> {
+  const [events, posts] = await Promise.all([readEvents("line_click"), getVisiblePosts()]);
+  if (!events) return null;
+
+  const currentStart = Date.parse(`${addDays(todayJst(), -(WEEK_DAYS - 1))}T00:00:00+09:00`);
+  const previousStart = currentStart - WEEK_DAYS * DAY_MS;
+  const byPlacement = new Map<LinePlacement, LinePlacementStat>(
+    LINE_PLACEMENTS.map((placement) => [placement, { placement, current: 0, previous: 0, total: 0 }]),
+  );
+  const byActivity = new Map<string, number>();
+  for (const event of events) {
+    const placement = event.metadata?.placement;
+    const stat = isLinePlacement(placement) ? byPlacement.get(placement) : undefined;
+    if (!stat) continue;
+    const time = Date.parse(event.created_at);
+    stat.total += 1;
+    if (time >= currentStart) stat.current += 1;
+    else if (time >= previousStart) stat.previous += 1;
+    if (event.activity_id) byActivity.set(event.activity_id, (byActivity.get(event.activity_id) ?? 0) + 1);
+  }
+
+  const postsById = new Map<string, Post>(posts.map((post) => [post.id, post]));
+  return {
+    placements: [...byPlacement.values()],
+    activities: [...byActivity.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([activityId, clickCount]) => {
+        const post = postsById.get(activityId);
+        return { activityId, title: post?.title ?? activityId, slug: post?.slug ?? activityId, status: statusOf(post), clickCount };
+      }),
+  };
 }
 
 export async function getFilterStats(): Promise<FilterStat[]> {
@@ -238,13 +301,6 @@ export async function getFilterStats(): Promise<FilterStat[]> {
     filterValue: String(row.filter_value),
     applyCount: asNumber(row.apply_count),
   }));
-}
-
-// Notion で「公開」チェックが付いた活動の総数（締切経過分も含む）。
-// getAllPublishedPosts は React cache 済みで、活動ランキング側の呼び出しと重複しない。
-export async function getPublishedCount(): Promise<number> {
-  const posts = await getAllPublishedPosts();
-  return posts.length;
 }
 
 export async function getHourlyHeatmap(): Promise<HeatCell[]> {
@@ -295,7 +351,7 @@ export type SocialContentActivity = {
   activityId: string;
   title: string;
   slug: string;
-  isPublished: boolean;
+  status: ActivityStatus;
   pageViewCount: number;
   deviceCount: number;
   applyClickCount: number;
@@ -381,7 +437,7 @@ export async function getSocialTraffic(): Promise<SocialTraffic> {
       .from("social_content_activities")
       .select("source, campaign, content, activity_id, page_view_count, device_count, apply_click_count")
       .order("page_view_count", { ascending: false }),
-    getAllPublishedPosts(),
+    getVisiblePosts(),
   ]);
   // ビューを流す前（SQL 未適用）や読めなかったときは、画面に「まだデータがありません」を出す
   if (daily.error || weekly.error || campaigns.error || contents.error || contentActivities.error) return empty;
@@ -408,7 +464,7 @@ export async function getSocialTraffic(): Promise<SocialTraffic> {
       activityId,
       title: post?.title ?? activityId,
       slug: post?.slug ?? activityId,
-      isPublished: Boolean(post),
+      status: statusOf(post),
       pageViewCount: asNumber(row.page_view_count),
       deviceCount: asNumber(row.device_count),
       applyClickCount: asNumber(row.apply_click_count),
@@ -454,9 +510,9 @@ export type AiSourceStat = { source: AiSource; visitCount: number };
 export type AiLandingStat = {
   source: AiSource;
   path: string;
-  // 記事ページなら記事名。記事以外や非公開になった記事は path のまま
+  // 記事ページなら記事名。記事以外や、ページが見られない記事は path のまま
   title: string;
-  isPublished: boolean;
+  status: ActivityStatus;
   visitCount: number;
   deviceCount: number;
   lastSeenAt: string;
@@ -488,7 +544,7 @@ export async function getAiTraffic(): Promise<AiTraffic> {
       .from("ai_landing_stats")
       .select("source, path, visit_count, device_count, last_seen_at")
       .order("visit_count", { ascending: false }),
-    getAllPublishedPosts(),
+    getVisiblePosts(),
   ]);
   // ビューを流す前（SQL 未適用）や読めなかったときは、画面に「まだデータがありません」を出す
   if (weekly.error || landings.error) return empty;
@@ -532,7 +588,8 @@ export async function getAiTraffic(): Promise<AiTraffic> {
           source: row.source,
           path,
           title: post?.title ?? path,
-          isPublished: Boolean(post) || !slug,
+          // 記事以外のページ（トップなど）はいつでも見られる
+          status: slug ? statusOf(post) : "open",
           visitCount: asNumber(row.visit_count),
           deviceCount: asNumber(row.device_count),
           lastSeenAt: String(row.last_seen_at ?? ""),
