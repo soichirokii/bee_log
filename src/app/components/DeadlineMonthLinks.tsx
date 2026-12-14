@@ -3,16 +3,16 @@ import ArrowCapsule from "./ArrowCapsule";
 import { deadlineMonthPath, fullMonthLabel, monthLabel, yearLabel, type DeadlineMonth } from "@/lib/deadline-months";
 
 // 締切月のまとめ（/deadlines/YYYY-MM）へのリンク。同じ月の一覧から2つの形を作る。
-//   - DeadlineMonthPills：1行に並ぶボタン（まとめページの上・トップ・探すページ）
+//   - DeadlineMonthPills：1行に並ぶボタン（まとめページの上・PCのトップと探すページ・スマホの検索画面）
 //   - DeadlineMonthTiles：カード（まとめページの下）
 
 const PILL_CLASS = "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors";
 
-// scroll：折り返さず、画面の端まで使って横にスクロールさせる（スマホのトップ）。
+// scroll：折り返さず、画面の端まで使って横にスクロールさせる（スマホの検索画面。左右の余白 px-5 に合わせる）。
 // 上下の余白は、フォーカスの枠がスクロール領域で切れないようにするため
-const SCROLL_CLASS = "scrollbar-hide -mx-[5vw] overflow-x-auto px-[5vw] py-1.5";
+const SCROLL_CLASS = "scrollbar-hide -mx-5 overflow-x-auto px-5 py-1.5";
 
-export function DeadlineMonthPills({ months, current, scroll = false }: { months: DeadlineMonth[]; current?: string; scroll?: boolean }) {
+export function DeadlineMonthPills({ months, current, scroll = false, onNavigate }: { months: DeadlineMonth[]; current?: string; scroll?: boolean; onNavigate?: () => void }) {
   return (
     <ul className={`flex gap-2 ${scroll ? SCROLL_CLASS : "flex-wrap"}`}>
       {months.map(({ month, count }) => {
@@ -21,6 +21,7 @@ export function DeadlineMonthPills({ months, current, scroll = false }: { months
           <li key={month} className="shrink-0">
             <Link
               href={deadlineMonthPath(month)}
+              onNavigate={onNavigate}
               aria-label={`${fullMonthLabel(month)} ${count}件`}
               aria-current={isCurrent ? "page" : undefined}
               className={`${PILL_CLASS} ${isCurrent ? "border-navy bg-navy text-white" : "border-line bg-surface text-navy hover:border-line-strong"}`}

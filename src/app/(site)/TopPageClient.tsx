@@ -277,14 +277,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
 
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
-        <MobileSearchOverlay posts={posts} />
-        {/* 検索の補助なので、おすすめより目立たせない。月が増えても1行のまま横にスクロールする */}
-        {deadlineMonths.length > 0 && (
-          <nav aria-labelledby="mobile-months-label" className="mb-8 mt-4">
-            <p id="mobile-months-label" className="mb-1 text-xs font-bold text-navy-sub">{DEADLINES_LABEL}</p>
-            <DeadlineMonthPills months={deadlineMonths} scroll />
-          </nav>
-        )}
+        <MobileSearchOverlay posts={posts} popularTags={popularTags} />
         {featuredPosts.length > 0 && (
           <section aria-labelledby="mobile-featured-heading" className="mb-8">
             <h2 id="mobile-featured-heading" className="text-navy text-lg font-black mb-2">おすすめの活動</h2>
