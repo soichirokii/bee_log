@@ -11,6 +11,7 @@ import {
   categoryListingPath,
   categoryListingTitle,
   isListingCategory,
+  pageSocialMetadata,
   SEARCH_TITLE,
   searchDescription,
 } from "@/lib/seo";
@@ -25,27 +26,6 @@ function pickListingCategory(params: Awaited<SearchParams>): string | null {
   const category = params.category;
   if (keys.length !== 1 || typeof category !== "string") return null;
   return isListingCategory(category) ? category : null;
-}
-
-// openGraph・twitter は layout の設定を丸ごと置き換えるので、画像なども書く
-function socialMetadata(url: string, title: string, description: string): Pick<Metadata, "openGraph" | "twitter"> {
-  return {
-    openGraph: {
-      type: "website",
-      url,
-      siteName: "BEE log",
-      locale: "ja_JP",
-      title,
-      description,
-      images: [{ url: "/ogp.png", width: 1200, height: 630, alt: "BEE log" }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: ["/ogp.png"],
-    },
-  };
 }
 
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
@@ -63,7 +43,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
       description,
       alternates: { canonical: path },
       // 共有したときにトップの URL・説明文にならないよう、一覧の URL と説明文を出す
-      ...socialMetadata(path, `${title} | BEE log`, description),
+      ...pageSocialMetadata(path, `${title} | BEE log`, description),
       ...(isEmpty ? { robots: { index: false, follow: true } } : {}),
     };
   }
@@ -75,7 +55,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
     title: { absolute: SEARCH_TITLE },
     description,
     alternates: { canonical: "/search" },
-    ...socialMetadata("/search", SEARCH_TITLE, description),
+    ...pageSocialMetadata("/search", SEARCH_TITLE, description),
     // キーワードや複数条件の組み合わせは無数にできるので、リンクはたどらせつつ検索結果には出さない
     ...(Object.keys(params).length > 0 ? { robots: { index: false, follow: true } } : {}),
   };

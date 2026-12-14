@@ -17,6 +17,8 @@ import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { ALL_OPEN_ACTIVITIES_LABEL, categoryListingHeading, categoryListingPath } from "@/lib/seo";
 import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
+import { DeadlineMonthPills } from "@/app/components/DeadlineMonthLinks";
+import { DEADLINES_LABEL, openDeadlineMonths } from "@/lib/deadline-months";
 
 // PC版カルーセルの自動送りの間隔
 const AUTO_ADVANCE_MS = 4000;
@@ -265,6 +267,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
     .filter((post) => post.deadline)
     .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
     .slice(0, 3);
+  const deadlineMonths = useMemo(() => openDeadlineMonths(posts), [posts]);
   const priorityFeaturedCount = Math.min(featuredPosts.length, 3);
   const priorityFirstCategoryCount = Math.max(0, 3 - priorityFeaturedCount);
 
@@ -275,6 +278,13 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
         <MobileSearchOverlay posts={posts} />
+        {/* 検索の補助なので、おすすめより目立たせない。月が増えても1行のまま横にスクロールする */}
+        {deadlineMonths.length > 0 && (
+          <nav aria-labelledby="mobile-months-label" className="mb-8 mt-4">
+            <p id="mobile-months-label" className="mb-1 text-xs font-bold text-navy-sub">{DEADLINES_LABEL}</p>
+            <DeadlineMonthPills months={deadlineMonths} scroll />
+          </nav>
+        )}
         {featuredPosts.length > 0 && (
           <section aria-labelledby="mobile-featured-heading" className="mb-8">
             <h2 id="mobile-featured-heading" className="text-navy text-lg font-black mb-2">おすすめの活動</h2>
@@ -318,6 +328,12 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
                 <TagChip key={tag} tag={tag} />
               ))}
             </div>
+            {deadlineMonths.length > 0 && (
+              <nav aria-labelledby="months-label" className="mt-4 flex flex-wrap items-center justify-center gap-3">
+                <span id="months-label" className="text-sm font-bold text-navy">{DEADLINES_LABEL}:</span>
+                <DeadlineMonthPills months={deadlineMonths} />
+              </nav>
+            )}
           </div>
         </div>
 

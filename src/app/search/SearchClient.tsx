@@ -14,11 +14,14 @@ import ActivityCard from "../components/ActivityCard";
 import MobileSearchOverlay from "../components/MobileSearchOverlay";
 import SearchCapsule from "../components/SearchCapsule";
 import FilterOptions from "../components/FilterOptions";
+import FreeOnlySwitch from "../components/FreeOnlySwitch";
+import { DeadlineMonthPills } from "../components/DeadlineMonthLinks";
 import TagChip from "../components/TagChip";
 import LineLink from "@/app/components/LineLink";
 import { CATEGORY_NAMES, CATEGORY_TAG_CLASS, GRADES, FORMATS } from "@/constants/categories";
 import { readSearchFilters, buildSearchUrl, filterPosts, type SearchFilters } from "@/lib/search-filters";
 import { categoryListingHeading, categoryListingIntro, isListingCategory } from "@/lib/seo";
+import { openDeadlineMonths } from "@/lib/deadline-months";
 import { track, trackSearch } from "@/lib/track";
 
 /* ⑥ スクロールfadeInラッパー */
@@ -73,13 +76,7 @@ function FilterPanel({ selectedCategories, selectedGrades, selectedFormats, free
       <div className="mb-5"><FilterOptions label="カテゴリ" options={CATEGORY_NAMES} selected={selectedCategories} onChange={setSelectedCategories} /></div>
       <div className="mb-5"><FilterOptions label="対象学年" options={GRADES} selected={selectedGrades} onChange={setSelectedGrades} /></div>
       <div className="mb-5"><FilterOptions label="形式" options={FORMATS} selected={selectedFormats} onChange={setSelectedFormats} multiple={false} /></div>
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-bold text-[#092040]">無料のみ</span>
-        <button onClick={() => { setFreeOnly(!freeOnly); setPage(1); }} role="switch" aria-checked={freeOnly} aria-label="無料のみ"
-          className={`w-12 h-6 rounded-full transition-colors relative ${freeOnly ? "bg-[#092040]" : "bg-[#092040]/30"}`}>
-          <span className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-[left] ${freeOnly ? "left-7" : "left-1"}`} />
-        </button>
-      </div>
+      <FreeOnlySwitch checked={freeOnly} onChange={(value) => { setFreeOnly(value); setPage(1); }} />
     </div>
   );
 
@@ -253,6 +250,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
     else scheduleSearchTracking();
   }, [scheduleSearchTracking]);
 
+  const deadlineMonths = useMemo(() => openDeadlineMonths(posts), [posts]);
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
@@ -303,6 +301,13 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
               <span className="text-xs font-bold text-navy-sub">人気のタグ</span>
               {popularTags.map((tag) => <TagChip key={tag} tag={tag} />)}
             </div>
+          )}
+
+          {deadlineMonths.length > 0 && (
+            <nav aria-labelledby="deadline-months-label" className="mb-5 flex flex-wrap items-center gap-2">
+              <span id="deadline-months-label" className="text-xs font-bold text-navy-sub">締切の月</span>
+              <DeadlineMonthPills months={deadlineMonths} />
+            </nav>
           )}
 
           {/* タグ絞り込み中の表示（絞り込みパネルにない条件なので、モバイルでも出す） */}

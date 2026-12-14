@@ -8,6 +8,7 @@ import {
 } from "@/lib/notion";
 import { toJstDateString } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
+import { DEADLINES_PATH, deadlineMonthOf, deadlineMonthPath, isListedInMonths } from "@/lib/deadline-months";
 import { verifyCronAuth } from "@/lib/cron-auth";
 import { BASE_URL } from "@/constants/site";
 import { submitToIndexNow } from "@/lib/indexnow";
@@ -41,12 +42,18 @@ export async function GET(req: NextRequest) {
   const failed: string[] = [];
   const unpublished: string[] = [];
   const unpublishedUrls: string[] = [];
+  const changedMonthUrls = new Set<string>();
   if (!dryRun) {
     for (const post of expired) {
       try {
         await unpublishPost(post.id);
         unpublished.push(post.title);
         unpublishedUrls.push(`${BASE_URL}/posts/${post.slug}`);
+        // 載っていた締切月のまとめも中身が変わる（最後の1件なら noindex になる）
+        const month = deadlineMonthOf(post);
+        if (month && isListedInMonths(post)) {
+          changedMonthUrls.add(`${BASE_URL}${DEADLINES_PATH}`).add(`${BASE_URL}${deadlineMonthPath(month)}`);
+        }
       } catch (error) {
         failed.push(`${post.title}: ${errorMessage(error)}`);
       }
@@ -78,7 +85,7 @@ export async function GET(req: NextRequest) {
 
   // 非公開にした記事（noindex になる）を IndexNow で知らせて、Bing などの索引から早く外してもらう。
   // 送れなくても非公開の処理は済んでいるので、失敗には数えない
-  const indexNow = await submitToIndexNow(unpublishedUrls);
+  const indexNow = await submitToIndexNow([...unpublishedUrls, ...changedMonthUrls]);
 
   return NextResponse.json(
     { dryRun, unpublished, targets, keptAnnual, dated, datedTargets, failed, indexNow },
