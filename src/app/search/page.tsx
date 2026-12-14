@@ -13,6 +13,7 @@ import {
   categoryListingTitle,
   isListingCategory,
   listingPagePath,
+  pageSocialMetadata,
   SEARCH_TITLE,
   searchDescription,
 } from "@/lib/seo";
@@ -32,27 +33,6 @@ function pickListing(params: Awaited<SearchParams>): Listing | null {
   // 「page=1」「page=02」のような書き方の違いは、同じ内容の別 URL になるので一覧とみなさない
   if (page !== undefined && (typeof page !== "string" || !/^([2-9]|[1-9]\d+)$/.test(page))) return null;
   return { category: category ?? null, page: page ? Number(page) : 1 };
-}
-
-// openGraph・twitter は layout の設定を丸ごと置き換えるので、画像なども書く
-function socialMetadata(url: string, title: string, description: string): Pick<Metadata, "openGraph" | "twitter"> {
-  return {
-    openGraph: {
-      type: "website",
-      url,
-      siteName: "BEE log",
-      locale: "ja_JP",
-      title,
-      description,
-      images: [{ url: "/ogp.png", width: 1200, height: 630, alt: "BEE log" }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: ["/ogp.png"],
-    },
-  };
 }
 
 const NOINDEX: Pick<Metadata, "robots"> = { robots: { index: false, follow: true } };
@@ -75,7 +55,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
       description,
       alternates: { canonical: path },
       // 共有したときにトップの URL・説明文にならないよう、一覧の URL と説明文を出す
-      ...socialMetadata(path, `${title} | BEE log`, description),
+      ...pageSocialMetadata(path, `${title} | BEE log`, description),
       // 募集中の活動が0件の一覧（範囲外のページも）は中身のないページになるので、件数が戻るまで検索結果に出さない
       ...(listed.length <= (page - 1) * SEARCH_PAGE_SIZE ? NOINDEX : {}),
     };
@@ -90,7 +70,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
     title: { absolute: title },
     description,
     alternates: { canonical: path },
-    ...socialMetadata(path, title, description),
+    ...pageSocialMetadata(path, title, description),
     // キーワードや複数条件の組み合わせは無数にできるので、リンクはたどらせつつ検索結果には出さない
     ...(!listing || isOutOfRange ? NOINDEX : {}),
   };

@@ -1,4 +1,5 @@
 import { hasRegionalDeadline, REGIONAL_DEADLINE_SUMMARY } from "@/lib/regional-deadline";
+import type { Metadata } from "next";
 import type { Post } from "@/types/notion";
 import { CATEGORY_NAMES } from "@/constants/categories";
 import { BASE_URL } from "@/constants/site";
@@ -76,7 +77,7 @@ const META_TAIL_MIN = 30;
 const SENTENCE_END = /[。？?]+|(?<=[ぁ-ゖ])[！!]+/g;
 
 /** 概要を文に分ける（区切りの記号は前の文に含める） */
-function splitSentences(text: string): string[] {
+export function splitSentences(text: string): string[] {
   const sentences: string[] = [];
   let start = 0;
   for (const match of text.matchAll(SENTENCE_END)) {
@@ -184,5 +185,21 @@ export function activityItemListJsonLd(posts: Post[], name: string) {
       url: `${BASE_URL}/posts/${post.slug}`,
       name: post.title,
     })),
+  };
+}
+
+/** 一覧ページを共有したときの情報。openGraph・twitter は layout の設定を丸ごと置き換えるので、画像なども書く */
+export function pageSocialMetadata(path: string, title: string, description: string): Pick<Metadata, "openGraph" | "twitter"> {
+  return {
+    openGraph: {
+      type: "website",
+      url: path,
+      siteName: "BEE log",
+      locale: "ja_JP",
+      title,
+      description,
+      images: [{ url: "/ogp.png", width: 1200, height: 630, alt: "BEE log" }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: ["/ogp.png"] },
   };
 }

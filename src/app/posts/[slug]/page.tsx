@@ -24,6 +24,8 @@ import { INLINE_APPLY_BUTTON_ID, SIDEBAR_APPLY_BUTTON_ID } from "@/constants/but
 import { BASE_URL } from "@/constants/site";
 import { formatJstDate, formatJstDateWithWeekday } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
+import { deadlineMonthOf, deadlineMonthPath, monthLabel, postsInMonth } from "@/lib/deadline-months";
+import ArrowCapsule from "@/app/components/ArrowCapsule";
 import { parseSchedule, ScheduleStep } from "@/lib/schedule";
 import { getEventLocation } from "@/lib/event-location";
 import { closedOfficialUrl } from "@/lib/official-url";
@@ -379,6 +381,9 @@ export default async function PostDetailPage({
   if (successor) permanentRedirect(`/posts/${successor.slug}`);
 
   const allPosts = await getPublishedPosts();
+  // 同じ月に締切がある、ほかの募集中の活動（締切月のまとめへの入口）
+  const deadlineMonth = deadlineMonthOf(post);
+  const hasSameMonthPosts = deadlineMonth !== null && postsInMonth(allPosts, deadlineMonth).some((p) => p.id !== post.id);
   const relatedPosts = getRelatedPosts(allPosts, post);
   const deadlineSoonPosts = getDeadlineSoonPosts(allPosts, new Set([post.id, ...relatedPosts.map((p) => p.id)]));
 
@@ -675,6 +680,14 @@ export default async function PostDetailPage({
         linkLabel={hasOpenInCategory ? categoryListingHeading(post.category) : ALL_OPEN_ACTIVITIES_LABEL}
         posts={relatedPosts}
       />
+      {hasSameMonthPosts && deadlineMonth && (
+        <div className="px-[5vw] pb-10 pt-2 md:px-16">
+          <Link href={deadlineMonthPath(deadlineMonth)} className="inline-flex min-h-11 items-center gap-4 rounded-full font-bold text-navy md:text-lg">
+            {monthLabel(deadlineMonth)}の活動をもっと見る
+            <ArrowCapsule direction="right" />
+          </Link>
+        </div>
+      )}
       <PostCardSection title="締切が近い活動" href="/search" linkLabel={ALL_OPEN_ACTIVITIES_LABEL} posts={deadlineSoonPosts} />
 
       {showMobileApplyBar && (

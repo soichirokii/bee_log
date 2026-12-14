@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CATEGORIES } from "@/constants/categories";
+import { DEADLINES_LABEL, DEADLINES_PATH } from "@/lib/deadline-months";
 import { categoryListingPath } from "@/lib/seo";
 import { INSTAGRAM_URL, NAV_LINKS, X_URL } from "@/lib/site-links";
 import LineIcon from "./LineIcon";
@@ -31,6 +32,7 @@ export default function Footer() {
                   <Link href={href} className={`${LINK_CLASS} text-link`}>{label}</Link>
                 </li>
               ))}
+              <li className="flex flex-col"><Link href={DEADLINES_PATH} className={`${LINK_CLASS} text-link`}>{DEADLINES_LABEL}</Link></li>
             </ul>
 
             {/* SNS */}
