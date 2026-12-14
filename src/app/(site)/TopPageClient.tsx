@@ -13,6 +13,8 @@ import GlassButton from "@/app/components/GlassButton";
 import TagChip from "@/app/components/TagChip";
 import SegmentedSearch from "@/app/components/SegmentedSearch";
 import MobileSearchOverlay from "@/app/components/MobileSearchOverlay";
+import PosterMarquee from "@/app/components/PosterMarquee";
+import { buildSearchUrl } from "@/lib/search-filters";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { ALL_OPEN_ACTIVITIES_LABEL, categoryListingHeading, categoryListingPath } from "@/lib/seo";
 import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
@@ -235,18 +237,34 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
 
 // トップの h1。コピーとメディアの説明を、PC・スマホ共通の1つの見出しにする。
 // スマホでは意味の切れ目で2行に分け、PCでは1行で表示する。
-function HeroHeading() {
+// スマホだけ、見出しの上に募集中の件数を出し、「行こう」に蜜色のマーカーを引く。
+function HeroHeading({ openCount }: { openCount: number }) {
   return (
-    <h1 className="text-[#092040] text-center px-[5vw] pt-[6vw] pb-[4vw] md:px-16 md:pt-12 md:pb-8">
-      <span className="block text-[clamp(26px,7vw,32px)] md:text-[clamp(30px,3.5vw,48px)] font-black leading-[1.5] md:leading-[1.35]">
-        まだ知らない自分に<br className="md:hidden" />会いに行こう
-      </span>
-      {/* メインコピーとメディアの説明の間に、見出しとして読むための区切りを入れる */}
-      {" "}
-      <span className="block text-[4vw] md:text-xl font-bold mt-[2vw] md:mt-3">10代のための探究メディア</span>
-    </h1>
+    <div className="text-center px-[5vw] pt-[6vw] pb-[4vw] md:px-16 md:pt-12 md:pb-8">
+      {openCount > 0 && (
+        <p className="md:hidden mb-[2.5vw] inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-1 text-[13px] font-bold text-[#FFFFF0]">
+          <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full bg-yellow" />
+          いま応募できる活動 <span className="text-[15px] text-yellow">{openCount}</span>件
+        </p>
+      )}
+      <h1 className="text-[#092040]">
+        <span className="block text-[clamp(26px,7.8vw,32px)] md:text-[clamp(30px,3.5vw,48px)] font-black leading-[1.4] md:leading-[1.35]">
+          まだ知らない自分に<br className="md:hidden" />会いに<span className="bg-[linear-gradient(transparent_58%,#FCBC2A_58%)] md:bg-none">行こう</span>
+        </span>
+        {/* メインコピーとメディアの説明の間に、見出しとして読むための区切りを入れる */}
+        {" "}
+        <span className="block text-[3.4vw] text-navy-sub md:text-xl md:text-[#092040] font-bold mt-[2vw] md:mt-3">10代のための探究メディア</span>
+      </h1>
+    </div>
   );
 }
+
+// スマホのファーストビューで検索の下に並べる近道
+const MOBILE_SHORTCUTS = [
+  { label: "コンテスト", href: categoryListingPath("コンテスト・大会") },
+  { label: "留学・国際", href: categoryListingPath("留学・国際") },
+  { label: "無料", href: buildSearchUrl({ freeOnly: true }) },
+];
 
 function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
   posts: Post[];
@@ -273,11 +291,22 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
 
   return (
     <div className="min-h-screen bg-[#FFFFF0]">
-      <HeroHeading />
+      <HeroHeading openCount={posts.length} />
 
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
-        <MobileSearchOverlay posts={posts} popularTags={popularTags} />
+        <PosterMarquee posts={posts} />
+        <div className="mt-[6vw] mb-10">
+          <MobileSearchOverlay posts={posts} popularTags={popularTags} variant="hero" />
+          <nav aria-label="よく見られる条件" className="mt-4 flex flex-wrap justify-center gap-2">
+            {MOBILE_SHORTCUTS.map((item) => (
+              <Link key={item.label} href={item.href} className="inline-flex min-h-9 items-center rounded-full border-[1.5px] border-navy px-3.5 text-[13px] font-bold text-navy">{item.label}</Link>
+            ))}
+            {deadlineSoonPosts.length > 0 && (
+              <a href="#mobile-deadlines-heading" className="inline-flex min-h-9 items-center rounded-full border-[1.5px] border-navy bg-yellow px-3.5 text-[13px] font-bold text-navy">締切が近い</a>
+            )}
+          </nav>
+        </div>
         {featuredPosts.length > 0 && (
           <section aria-labelledby="mobile-featured-heading" className="mb-8">
             <h2 id="mobile-featured-heading" className="text-navy text-lg font-black mb-2">おすすめの活動</h2>
@@ -291,7 +320,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
         )}
         {deadlineSoonPosts.length > 0 && (
           <section aria-labelledby="mobile-deadlines-heading" className="mb-6">
-            <h2 id="mobile-deadlines-heading" className="text-navy text-lg font-black mb-2">締切が近い活動</h2>
+            <h2 id="mobile-deadlines-heading" className="scroll-mt-24 text-navy text-lg font-black mb-2">締切が近い活動</h2>
             <p className="text-sm text-navy-sub mb-4">応募に必要な準備も、詳細ページで確認しよう。</p>
             <ul className="flex flex-col gap-4">
               {deadlineSoonPosts.map((post) => (

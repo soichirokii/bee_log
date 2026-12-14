@@ -2,16 +2,17 @@ type Props = {
   size?: number;
   strokeWidth?: number;
   className?: string;
+  color?: string;
 };
 
-export default function SearchIcon({ size = 20, strokeWidth = 2.5, className }: Props) {
+export default function SearchIcon({ size = 20, strokeWidth = 2.5, className, color = "#092040" }: Props) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
       fill="none"
-      stroke="#092040"
+      stroke={color}
       strokeWidth={strokeWidth}
       strokeLinecap="round"
       aria-hidden="true"

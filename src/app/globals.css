@@ -372,3 +372,22 @@ input[type="search"]::-webkit-textfield-decoration-container {
 @media (prefers-reduced-motion: reduce) {
   .mobile-search-overlay, .search-accordion { transition: none; transform: none; }
 }
+
+/* スマホのトップ：ポスターが流れる2列（PosterMarquee）。上の列は左へ、下の列は右へ */
+@keyframes posterMarquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.poster-marquee-row {
+  animation: posterMarquee 32s linear infinite;
+}
+
+.poster-marquee-row--reverse {
+  animation-direction: reverse;
+  animation-duration: 38s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-marquee-row { animation: none; }
+}
