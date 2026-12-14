@@ -294,17 +294,18 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
             onSubmit={handleSearch}
           />
 
-          <MobileSearchOverlay posts={posts} filters={filters} advanced />
+          <MobileSearchOverlay posts={posts} popularTags={popularTags} filters={filters} advanced />
 
+          {/* PC：タグと締切の月。スマホでは検索画面（MobileSearchOverlay）の中に出す */}
           {popularTags.length > 0 && (
-            <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="人気のタグ">
+            <div role="group" className="mb-5 hidden flex-wrap items-center gap-2 md:flex" aria-label="人気のタグ">
               <span className="text-xs font-bold text-navy-sub">人気のタグ</span>
               {popularTags.map((tag) => <TagChip key={tag} tag={tag} />)}
             </div>
           )}
 
           {deadlineMonths.length > 0 && (
-            <nav aria-labelledby="deadline-months-label" className="mb-5 flex flex-wrap items-center gap-2">
+            <nav aria-labelledby="deadline-months-label" className="mb-5 hidden flex-wrap items-center gap-2 md:flex">
               <span id="deadline-months-label" className="text-xs font-bold text-navy-sub">締切の月</span>
               <DeadlineMonthPills months={deadlineMonths} />
             </nav>

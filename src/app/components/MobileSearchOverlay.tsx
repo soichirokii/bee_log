@@ -7,10 +7,12 @@ import type { Post } from "@/types/notion";
 import { CATEGORY_NAMES, GRADES, FORMATS } from "@/constants/categories";
 import { NAVY_BUTTON_CLASS } from "@/constants/buttons";
 import { buildSearchUrl, countFilteredPosts, type SearchFilters } from "@/lib/search-filters";
+import { DEADLINES_LABEL, openDeadlineMonths } from "@/lib/deadline-months";
 import { inertOthers } from "@/lib/inert-others";
 import { track } from "@/lib/track";
 import ArrowCapsule from "./ArrowCapsule";
 import CloseButton from "./CloseButton";
+import { DeadlineMonthPills } from "./DeadlineMonthLinks";
 import FilterOptions from "./FilterOptions";
 import SearchIcon from "./SearchIcon";
 import { FAB_BASE_CLASS } from "./MobileSearchFab";
@@ -18,7 +20,7 @@ import { FAB_BASE_CLASS } from "./MobileSearchFab";
 type Section = "keyword" | "categories" | "grades" | "advanced";
 const EMPTY = { keyword: "", categories: [], grades: [], formats: [], freeOnly: false, tag: "", page: 1 } satisfies SearchFilters;
 
-export default function MobileSearchOverlay({ posts, filters = EMPTY, advanced = false }: { posts: Post[]; filters?: SearchFilters; advanced?: boolean }) {
+export default function MobileSearchOverlay({ posts, popularTags, filters = EMPTY, advanced = false }: { posts: Post[]; popularTags: string[]; filters?: SearchFilters; advanced?: boolean }) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
@@ -32,6 +34,7 @@ export default function MobileSearchOverlay({ posts, filters = EMPTY, advanced =
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const composingRef = useRef(false);
   const count = useMemo(() => countFilteredPosts(posts, draft), [posts, draft]);
+  const deadlineMonths = useMemo(() => openDeadlineMonths(posts), [posts]);
   const activeCount = filters.categories.length + filters.grades.length + filters.formats.length + Number(filters.freeOnly) + Number(Boolean(filters.tag));
   const update = (patch: Partial<SearchFilters>) => setDraft((current) => ({ ...current, ...patch, page: 1 }));
   const close = useCallback(() => {
@@ -96,7 +99,7 @@ export default function MobileSearchOverlay({ posts, filters = EMPTY, advanced =
   }, [open]);
 
   const sections: { key: Section; title: string; summary: string }[] = [
-    { key: "keyword", title: "何を探す？", summary: draft.keyword || "キーワード" },
+    { key: "keyword", title: "何を探す？", summary: [draft.keyword, draft.tag].filter(Boolean).join("・") || "キーワード・タグ" },
     { key: "categories", title: "どんな活動？", summary: draft.categories.join("・") || "カテゴリ" },
     { key: "grades", title: "いま何年生？", summary: draft.grades.join("・") || "学年" },
     ...(advanced ? [{ key: "advanced" as const, title: "形式・無料のみ", summary: [...draft.formats, ...(draft.freeOnly ? ["無料のみ"] : [])].join("・") || "指定なし" }] : []),
@@ -106,7 +109,7 @@ export default function MobileSearchOverlay({ posts, filters = EMPTY, advanced =
     <button id="search-box" ref={capsuleRef} type="button" onClick={(event) => show(event.currentTarget)} aria-haspopup="dialog" aria-expanded={open}
       className="mb-4 flex w-full items-center gap-3 rounded-full border border-line bg-surface p-4 text-left text-navy md:hidden">
       <SearchIcon size={22} />
-      <span className="min-w-0 flex-1"><span className="block font-bold">活動を探す</span><span className="block truncate text-xs text-navy-sub">キーワード・カテゴリ・学年</span></span>
+      <span className="min-w-0 flex-1"><span className="block font-bold">活動を探す</span><span className="block truncate text-xs text-navy-sub">キーワード・カテゴリ・学年・締切の月</span></span>
       {activeCount > 0 && <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-navy px-2 text-xs font-bold text-white" aria-label={`選択中の条件${activeCount}件`}>{activeCount}</span>}
     </button>
     {!capsuleVisible && <button type="button" aria-label="活動を探す" onClick={(event) => show(event.currentTarget)}
@@ -132,11 +135,12 @@ export default function MobileSearchOverlay({ posts, filters = EMPTY, advanced =
               </button>
               <div id={`mobile-search-${key}`} inert={section !== key} className={`search-accordion ${section === key ? "search-accordion--open" : ""}`}>
                 <div className="overflow-hidden"><div className="pt-3">
-                  {key === "keyword" ? <input ref={inputRef} type="search" name="q" aria-label="活動を検索" enterKeyHint="search" value={draft.keyword} placeholder="活動名、スキル、主催者など"
+                  {key === "keyword" ? <div className="space-y-4"><input ref={inputRef} type="search" name="q" aria-label="活動を検索" enterKeyHint="search" value={draft.keyword} placeholder="活動名、スキル、主催者など"
                     onChange={(event) => update({ keyword: event.target.value })}
                     onCompositionStart={() => { composingRef.current = true; }} onCompositionEnd={() => { composingRef.current = false; }}
                     onKeyDown={(event) => { if (event.key === "Enter" && (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) event.preventDefault(); }}
                     className="w-full rounded-full border border-line bg-[#FFFFF0] px-4 py-3 text-base placeholder:text-navy-sub" />
+                    {popularTags.length > 0 && <FilterOptions label="人気のタグ" options={popularTags} selected={draft.tag ? [draft.tag] : []} multiple={false} onChange={([tag = ""]) => update({ tag })} />}</div>
                   : key === "categories" ? <FilterOptions label="カテゴリ" options={CATEGORY_NAMES} selected={draft.categories} onChange={(categories) => update({ categories })} />
                   : key === "grades" ? <FilterOptions label="対象学年" options={GRADES} selected={draft.grades} onChange={(grades) => update({ grades })} />
                   : <div className="space-y-4"><FilterOptions label="形式" options={FORMATS} selected={draft.formats} multiple={false} onChange={(formats) => update({ formats })} />
@@ -144,7 +148,13 @@ export default function MobileSearchOverlay({ posts, filters = EMPTY, advanced =
                 </div></div>
               </div>
             </section>)}
-            {draft.tag && <button type="button" onClick={() => update({ tag: "" })} className="text-link text-sm">タグ「{draft.tag}」を解除</button>}
+            {/* 人気のタグにないタグ（詳細ページのタグから来たときなど）は、上のボタンで外せないのでここで外す */}
+            {draft.tag && !popularTags.includes(draft.tag) && <button type="button" onClick={() => update({ tag: "" })} className="text-link text-sm">タグ「{draft.tag}」を解除</button>}
+            {/* 月は絞り込みの条件ではなく、月ごとのまとめページへのリンク */}
+            {deadlineMonths.length > 0 && <nav aria-labelledby="mobile-search-months" className="pt-2">
+              <p id="mobile-search-months" className="text-sm font-bold">{DEADLINES_LABEL}</p>
+              <DeadlineMonthPills months={deadlineMonths} scroll onNavigate={close} />
+            </nav>}
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <button type="button" className="text-link min-h-11 text-sm font-bold" onClick={() => setDraft(EMPTY)}>すべてクリア</button>
