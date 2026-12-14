@@ -2,10 +2,9 @@
 
 import { useState, useEffect } from "react";
 import CloseButton from "@/app/components/CloseButton";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LINE_URL } from "@/lib/site-links";
 import LineIcon from "./LineIcon";
+import LineLink from "./LineLink";
 import { LINE_BUTTON_CLASS } from "@/constants/buttons";
 
 const STORAGE_KEY = "line_popup_dismissed";
@@ -77,15 +76,10 @@ export default function LinePopup() {
           <p className="text-[#092040] text-xs md:text-sm font-bold mb-2 md:mb-3">
             締切・新着を毎週お届け🐝
           </p>
-          <Link
-            href={LINE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={LINE_BUTTON_CLASS}
-          >
+          <LineLink placement="popup" className={LINE_BUTTON_CLASS}>
             <LineIcon />
             友だち追加する
-          </Link>
+          </LineLink>
         </div>
       </div>
     </div>

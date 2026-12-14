@@ -561,6 +561,7 @@ export default async function PostDetailPage({
 
             {isClosed && (
               <ClosedNotice
+                activity={{ id: post.id, slug: post.slug }}
                 deadline={post.deadline}
                 recruitSeason={post.recruitSeason}
                 // 主催者のサイトへのリンクは毎年開催の記事だけ（応募URLがフォームや紹介サイトなら出さない）
@@ -653,7 +654,7 @@ export default async function PostDetailPage({
             </dl>
 
             {/* 締切後は上の案内に LINE ボタンがあるので重ねない */}
-            {!isClosed && <LineInlineCta />}
+            {!isClosed && <LineInlineCta activity={{ id: post.id, slug: post.slug }} />}
           </div>
 
           {/* 右：締切と応募の sticky 枠（PC のみ） */}

@@ -14,6 +14,7 @@
     "replace-cover-images": "npx ts-node --project tsconfig.json scripts/replace-cover-images.ts",
     "check:deadline": "node scripts/check-deadline.mts",
     "check:apply-button": "node scripts/check-apply-button.mjs",
+    "check:admin-todos": "node scripts/check-admin-todos.mts",
     "check:notion-fetch": "node scripts/check-notion-fetch.mts",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit --incremental false"

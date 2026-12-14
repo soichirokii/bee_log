@@ -285,12 +285,16 @@ const readArchivedPosts = unstable_cache(
   { revalidate: REVALIDATE },
 );
 
+// 締切後に非公開になった記事のうち、ページを「募集終了」で残しているもの。
+// 締切前に手で公開を外した記事（直しているところなど）は含めない
+export const getArchivedPosts = cache(async (): Promise<Post[]> =>
+  (await readArchivedPosts())
+    .filter((post) => getDeadlineStatus(post.deadline).kind === "closed")
+    .map((post) => ({ ...post, isArchived: true }))
+);
+
 async function findArchivedPostBySlug(slug: string): Promise<Post | null> {
-  const posts = await readArchivedPosts();
-  const found = posts.find((post) => post.slug === slug);
-  // 締切前に手で公開を外した記事（直しているところなど）は出さない
-  if (!found || getDeadlineStatus(found.deadline).kind !== "closed") return null;
-  return { ...found, isArchived: true };
+  return (await getArchivedPosts()).find((post) => post.slug === slug) ?? null;
 }
 
 // 公開中で、応募締切が明日（JST）以前の活動。締切済みかどうかの最終判定は呼び出し側で deadline.ts を使う。

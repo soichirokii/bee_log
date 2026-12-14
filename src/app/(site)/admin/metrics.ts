@@ -1,3 +1,4 @@
+import type { LinePlacement } from "@/lib/line-placements";
 import type { DailyMetric } from "@/lib/admin-constants";
 
 // 1つの指標はページ内のどこでも同じ色。Honey は塗りにだけ使い、文字色にはしない。
@@ -28,10 +29,9 @@ export const formatMonthDay = (value: string | number) => {
 
 export const postHref = (slug: string) => `/posts/${slug}`;
 
-// X と Instagram からの流入。流入元は色で分け、訪問は実線・端末は点線にする
+// X と Instagram からの流入。流入元は色で分ける
 export const SOCIAL_LABELS = { x: "X", instagram: "Instagram" } as const;
 export const SOCIAL_COLORS = { x: NAVY, instagram: HONEY } as const;
-export const DEVICE_DASH = "5 4";
 
 // AI からの流入（docs/db/ai_traffic.sql の流入元）
 export const AI_LABELS = {
@@ -51,4 +51,13 @@ const jstMonthDayFmt = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo"
 export const formatJstMonthDay = (value: string) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "" : jstMonthDayFmt.format(date);
+};
+
+// LINE の友だち追加ボタンの置き場所
+export const LINE_PLACEMENT_LABELS: Record<LinePlacement, string> = {
+  closed: "締切後の記事の案内",
+  inline: "募集中の記事の下（スマホ）",
+  popup: "右下のポップアップ",
+  search_empty: "検索結果が0件のとき",
+  footer: "フッター",
 };

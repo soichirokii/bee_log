@@ -1,7 +1,4 @@
-import AdminCharts from "./AdminCharts";
-import { AttentionOverview, WeekOverview } from "./AdminSummary";
-import AiTraffic from "./AiTraffic";
-import SocialTraffic from "./SocialTraffic";
+import { CATEGORY_NAMES } from "@/constants/categories";
 import {
   getActivityRanking,
   getAiTraffic,
@@ -9,17 +6,28 @@ import {
   getDailySeries,
   getFilterStats,
   getHourlyHeatmap,
+  getLineClicks,
   getLowApplyActivities,
-  getPublishedCount,
   getRecentTopActivities,
   getSocialTraffic,
   getTagRanking,
   summarizeWeek,
 } from "@/lib/admin-stats";
+import { pickAdminTodos } from "@/lib/admin-todos";
+import { getAllPublishedPosts } from "@/lib/notion";
+import { ActivitiesPanel, SearchPanel, TrendPanel } from "./AdminCharts";
+import { AttentionOverview, WeekOverview } from "./AdminSummary";
+import AiTraffic from "./AiTraffic";
+import DetailTabs from "./DetailTabs";
+import LineClicks from "./LineClicks";
+import SocialTraffic from "./SocialTraffic";
+import TodoList from "./TodoList";
+import type { AdminView } from "./admin-params";
 
-// アナリティクスタブ。タブ化する前の /admin の中身そのまま
-export default async function AnalyticsTab() {
+// 上から「今日見ておきたいこと」「直近7日」「くわしい数字（タブ）」。上ほど、開いてすぐ使うもの
+export default async function AnalyticsTab({ view, unhandledCount }: { view: AdminView; unhandledCount: number | null }) {
   const [
+    posts,
     dailySeries,
     activityRanking,
     applyRates,
@@ -28,10 +36,11 @@ export default async function AnalyticsTab() {
     filterStats,
     tagRanking,
     hourlyHeatmap,
-    publishedCount,
+    lineClicks,
     socialTraffic,
     aiTraffic,
   ] = await Promise.all([
+    getAllPublishedPosts(),
     getDailySeries(),
     getActivityRanking(),
     getApplyRates(),
@@ -40,25 +49,51 @@ export default async function AnalyticsTab() {
     getFilterStats(),
     getTagRanking(),
     getHourlyHeatmap(),
-    getPublishedCount(),
+    getLineClicks(),
     getSocialTraffic(),
     getAiTraffic(),
   ]);
 
+  // 活動の数字は失敗しても空の配列で返るので、空なら読めなかったものとして扱う
+  const hasActivityStats = activityRanking.length > 0;
+  const todos = pickAdminTodos({
+    posts,
+    activities: hasActivityStats ? activityRanking : null,
+    categories: CATEGORY_NAMES,
+    unhandledCount,
+  });
+
   return (
-    <div className="space-y-10 sm:space-y-12">
+    <div className="space-y-8 sm:space-y-10">
+      <TodoList todos={todos} complete={hasActivityStats} />
       <WeekOverview summary={dailySeries.length > 0 ? summarizeWeek(dailySeries) : null} />
-      <AttentionOverview lowApply={lowApply} recentTop={recentTop} />
-      <SocialTraffic traffic={socialTraffic} />
-      <AiTraffic traffic={aiTraffic} />
-      <AdminCharts
-        dailySeries={dailySeries}
-        activityRanking={activityRanking}
-        applyRates={applyRates}
-        filterStats={filterStats}
-        tagRanking={tagRanking}
-        hourlyHeatmap={hourlyHeatmap}
-        publishedCount={publishedCount}
+      <DetailTabs
+        initialView={view}
+        tabs={[
+          {
+            view: "activities",
+            label: "記事",
+            panel: (
+              <>
+                <AttentionOverview lowApply={lowApply} recentTop={recentTop} />
+                <ActivitiesPanel activityRanking={activityRanking} applyRates={applyRates} tagRanking={tagRanking} />
+              </>
+            ),
+          },
+          {
+            view: "traffic",
+            label: "流入",
+            panel: (
+              <div className="space-y-8">
+                <AiTraffic traffic={aiTraffic} />
+                <SocialTraffic traffic={socialTraffic} />
+              </div>
+            ),
+          },
+          { view: "search", label: "探され方", panel: <SearchPanel filterStats={filterStats} /> },
+          { view: "trend", label: "推移", panel: <TrendPanel dailySeries={dailySeries} hourlyHeatmap={hourlyHeatmap} /> },
+          { view: "line", label: "LINE", panel: <LineClicks clicks={lineClicks} /> },
+        ]}
       />
     </div>
   );

@@ -38,5 +38,7 @@ jobs:
         run: npm run check:deadline
       - name: Apply button regression
         run: npm run check:apply-button
+      - name: Admin todo regression
+        run: npm run check:admin-todos
       - name: Mocked Notion transport regression
         run: npm run check:notion-fetch

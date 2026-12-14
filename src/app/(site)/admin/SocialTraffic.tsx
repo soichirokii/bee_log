@@ -1,14 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { Fragment, useId, useState } from "react";
 import {
   Bar,
   BarChart,
-  CartesianGrid,
   Legend,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -21,14 +17,14 @@ import type {
   SocialPoint,
   SocialTraffic as SocialTrafficData,
 } from "@/lib/admin-stats";
+import ActivityTitle from "./ActivityTitle";
+import Notes from "./Notes";
 import { SectionHeading } from "./AdminSummary";
-import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState, RANGES, Segmented } from "./ChartParts";
+import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState, Segmented } from "./ChartParts";
 import {
-  DEVICE_DASH,
   DEVICE_LABEL,
   FILTER_COLOR,
   GRAY_DARK,
-  GRID,
   METRICS,
   NAVY,
   NO_UTM_VALUE_LABEL,
@@ -48,94 +44,81 @@ const UNITS = [
 type Unit = (typeof UNITS)[number]["value"];
 
 const TABLE_PREVIEW_ROWS = 10;
+const VISIT_PREVIEW_ROWS = 5;
 const BAR_ROW_HEIGHT = 44;
 const BAR_LABEL_WIDTH = 120;
+
+const NUMBER_CELL = "py-2.5 pl-3 text-right align-top tabular-nums";
+
+const NUMBER_HEAD = "whitespace-nowrap pb-2 pl-3 text-right font-bold";
 
 const valueOrNone = (value: string) => value || NO_UTM_VALUE_LABEL;
 const formatWeek = (value: string | number) => `${formatMonthDay(value)}〜`;
 
-function SocialChart({ daily, weekly }: { daily: SocialPoint[]; weekly: SocialPoint[] }) {
-  const [unit, setUnit] = useState<Unit>("day");
-  const [rangeDays, setRangeDays] = useState<number>(30);
-  const series = unit === "week" ? weekly : rangeDays === 0 ? daily : daily.slice(-rangeDays);
-  const keys = SOCIAL_SOURCES.flatMap((source) => [`${source}_visits`, `${source}_devices`] as const);
-  const max = Math.max(0, ...series.map((point) => Math.max(...keys.map((key) => point[key]))));
-  const yAxisWidth = Math.max(32, formatNumber(max).length * 8 + 12);
-  const labelFormatter = unit === "week" ? formatWeek : formatMonthDay;
+// 1日に数件なので、折れ線ではなく数字の表で出す。訪問のなかった日・週は並べない
+function VisitTable({ daily, weekly }: { daily: SocialPoint[]; weekly: SocialPoint[] }) {
+  const tableId = useId();
+  const [unit, setUnit] = useState<Unit>("week");
+  const [showAll, setShowAll] = useState(false);
+  const rows = (unit === "week" ? weekly : daily)
+    .filter((point) => SOCIAL_SOURCES.some((source) => point[`${source}_visits`] > 0 || point[`${source}_devices`] > 0))
+    .reverse();
+  const visible = showAll ? rows : rows.slice(0, VISIT_PREVIEW_ROWS);
 
   return (
     <DetailCard
-      title="X と Instagram からの訪問"
-      description={
-        unit === "week"
-          ? "週ごとの訪問と端末の数（月曜始まり・日本時間）。"
-          : "日ごとの訪問と端末の数（日本時間）。"
-      }
-      aside={
-        <div className="flex flex-wrap gap-2">
-          <Segmented label="集計の単位" options={UNITS} value={unit} onChange={setUnit} />
-          {unit === "day" && <Segmented label="表示する期間" options={RANGES} value={rangeDays} onChange={setRangeDays} />}
-        </div>
-      }
+      title="訪問の数"
+      description={`${unit === "week" ? "週ごと（月曜始まり）" : "日ごと"}・新しい順。訪問がなかった${unit === "week" ? "週" : "日"}は出していません。`}
+      aside={<Segmented label="集計の単位" options={UNITS} value={unit} onChange={setUnit} />}
     >
-      {max === 0 ? (
+      {rows.length === 0 ? (
         <EmptyState />
       ) : (
-        <div className="h-[300px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={series} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke={GRID} vertical={false} />
-              <XAxis
-                dataKey="period"
-                tickFormatter={formatMonthDay}
-                tick={AXIS_TICK}
-                tickLine={false}
-                axisLine={{ stroke: GRID }}
-                minTickGap={20}
-                interval="preserveStartEnd"
-              />
-              <YAxis
-                width={yAxisWidth}
-                allowDecimals={false}
-                tickFormatter={formatNumber}
-                tick={AXIS_TICK}
-                tickLine={false}
-                axisLine={false}
-              />
-              <Tooltip content={<ChartTooltip labelFormatter={labelFormatter} />} cursor={{ stroke: GRID }} />
-              <Legend
-                iconType="plainline"
-                wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
-                formatter={(value) => <span style={{ color: GRAY_DARK }}>{value}</span>}
-              />
-              {SOCIAL_SOURCES.flatMap((source) => [
-                <Line
-                  key={`${source}_visits`}
-                  type="linear"
-                  dataKey={`${source}_visits`}
-                  name={`${SOCIAL_LABELS[source]}・${VISIT_LABEL}`}
-                  stroke={SOCIAL_COLORS[source]}
-                  strokeWidth={2}
-                  dot={series.length <= 31 ? { r: 2, strokeWidth: 0, fill: SOCIAL_COLORS[source] } : false}
-                  activeDot={{ r: 4 }}
-                  isAnimationActive={false}
-                />,
-                <Line
-                  key={`${source}_devices`}
-                  type="linear"
-                  dataKey={`${source}_devices`}
-                  name={`${SOCIAL_LABELS[source]}・${DEVICE_LABEL}`}
-                  stroke={SOCIAL_COLORS[source]}
-                  strokeWidth={2}
-                  strokeDasharray={DEVICE_DASH}
-                  dot={false}
-                  activeDot={{ r: 4 }}
-                  isAnimationActive={false}
-                />,
-              ])}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+        <>
+          <table id={tableId} className="w-full text-sm">
+            <thead className="border-b border-gray-200 text-xs text-navy-sub">
+              <tr>
+                <th scope="col" className="pb-2 text-left font-bold">
+                  {unit === "week" ? "週" : "日"}
+                </th>
+                {SOCIAL_SOURCES.map((source) => (
+                  <th key={source} scope="col" className={NUMBER_HEAD}>
+                    {SOCIAL_LABELS[source]}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {visible.map((point) => (
+                <tr key={point.period}>
+                  <th scope="row" className="py-2.5 text-left align-top font-normal tabular-nums text-[#092040]">
+                    {unit === "week" ? formatWeek(point.period) : formatMonthDay(point.period)}
+                  </th>
+                  {SOCIAL_SOURCES.map((source) => (
+                    <td key={source} className={NUMBER_CELL}>
+                      <span className="font-bold">{formatNumber(point[`${source}_visits`])}</span>
+                      <span className="ml-1.5 text-xs text-navy-sub">
+                        {formatNumber(point[`${source}_devices`])}
+                        {DEVICE_LABEL}
+                      </span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {rows.length > VISIT_PREVIEW_ROWS && (
+            <button
+              type="button"
+              aria-expanded={showAll}
+              aria-controls={tableId}
+              onClick={() => setShowAll((value) => !value)}
+              className="mt-3 rounded-md border border-gray-200 px-3 py-1.5 text-sm font-bold text-[#092040] transition-colors duration-fast ease-enter hover:bg-gray-100"
+            >
+              {showAll ? `新しい${VISIT_PREVIEW_ROWS}件だけ表示` : `全${formatNumber(rows.length)}件を表示`}
+            </button>
+          )}
+        </>
       )}
     </DetailCard>
   );
@@ -188,8 +171,6 @@ function CampaignBars({ campaigns }: { campaigns: SocialCampaignStat[] }) {
   );
 }
 
-const NUMBER_CELL = "py-2.5 pl-3 text-right align-top tabular-nums";
-const NUMBER_HEAD = "whitespace-nowrap pb-2 pl-3 text-right font-bold";
 
 function ContentActivities({ row }: { row: SocialContentStat }) {
   if (row.activities.length === 0) {
@@ -220,19 +201,7 @@ function ContentActivities({ row }: { row: SocialContentStat }) {
         {row.activities.map((activity) => (
           <tr key={activity.activityId}>
             <td className="py-1.5 pr-2 align-top">
-              {activity.isPublished ? (
-                <Link
-                  href={postHref(activity.slug)}
-                  className="text-[#092040] underline decoration-[#092040]/30 underline-offset-4 transition-colors duration-fast ease-enter hover:decoration-[#092040]"
-                >
-                  {activity.title}
-                </Link>
-              ) : (
-                <span className="text-[#092040]">
-                  {activity.title}
-                  <span className="ml-2 text-xs text-navy-sub">非公開</span>
-                </span>
-              )}
+              <ActivityTitle title={activity.title} href={postHref(activity.slug)} status={activity.status} />
             </td>
             <td className="py-1.5 pl-3 text-right align-top tabular-nums">{formatNumber(activity.pageViewCount)}</td>
             <td className="py-1.5 pl-3 text-right align-top tabular-nums">{formatNumber(activity.deviceCount)}</td>
@@ -261,7 +230,7 @@ function ContentTable({ contents }: { contents: SocialContentStat[] }) {
   if (contents.length === 0) return <EmptyState />;
   return (
     <>
-      <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div className="relative -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <table id={tableId} className="w-full min-w-[640px] text-sm">
           <thead className="border-b border-gray-200 text-xs text-navy-sub">
             <tr>
@@ -361,15 +330,14 @@ export default function SocialTraffic({ traffic }: { traffic: SocialTrafficData 
     <section aria-labelledby="social-heading" className="space-y-4">
       <SectionHeading
         id="social-heading"
-        step="③"
-        title="X と Instagram からの流入"
-        description="utm 付きのリンクから来た訪問だけを数えています。"
+        title="X と Instagram"
+        description="utm 付きのリンクから来た訪問"
       />
 
-      <SocialChart daily={traffic.daily} weekly={traffic.weekly} />
+      <VisitTable daily={traffic.daily} weekly={traffic.weekly} />
 
       <DetailCard
-        title="campaign 別"
+        title="リンクの種類（campaign）別"
         description="X は投稿の型、Instagram はプロフィール（bio）・ストーリーズ（story）・QR ごとの訪問（直近1年）。"
       >
         <CampaignBars campaigns={traffic.campaigns} />
@@ -377,12 +345,12 @@ export default function SocialTraffic({ traffic }: { traffic: SocialTrafficData 
 
       <DetailCard
         title="投稿（content）別"
-        description="どの投稿から来て、何を見て、応募ボタンを押したか（直近1年・最後の訪問が新しい順）。行を押すと、見た記事が出ます。"
+        description="直近1年・新しい順。行を押すと、見た記事が出ます。"
       >
         <ContentTable contents={traffic.contents} />
       </DetailCard>
 
-      <ul className="list-disc space-y-1 pl-5 text-xs text-navy-sub">
+      <Notes>
         <li>
           {VISIT_LABEL}はタブを開いた回数、{DEVICE_LABEL}は来た端末の数です。アプリ内ブラウザと Safari
           は別の端末として数えるので、{DEVICE_LABEL}は実際の人数より少し多めに出ます。
@@ -390,7 +358,7 @@ export default function SocialTraffic({ traffic }: { traffic: SocialTrafficData 
         <li>閲覧と応募クリックは、utm 付きのリンクから来たタブの中で起きたものだけです。</li>
         <li>/admin を開いた端末からは記録しません。自分でリンクを試しても数に入りません。</li>
         <li>数え始めは、この集計を本番に反映した日からです。1年より前の分は消えます。</li>
-      </ul>
+      </Notes>
     </section>
   );
 }
