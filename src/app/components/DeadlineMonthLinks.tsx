@@ -8,9 +8,9 @@ import { deadlineMonthPath, fullMonthLabel, monthLabel, yearLabel, type Deadline
 
 const PILL_CLASS = "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors";
 
-// scroll：折り返さず、画面の端まで使って横にスクロールさせる（スマホの検索画面。左右の余白 px-5 に合わせる）。
+// scroll：折り返さず、カードの端まで使って横にスクロールさせる（スマホの検索画面。カードの余白 p-4 に合わせる）。
 // 上下の余白は、フォーカスの枠がスクロール領域で切れないようにするため
-const SCROLL_CLASS = "scrollbar-hide -mx-5 overflow-x-auto px-5 py-1.5";
+const SCROLL_CLASS = "scrollbar-hide -mx-4 overflow-x-auto px-4 py-1.5";
 
 export function DeadlineMonthPills({ months, current, scroll = false, onNavigate }: { months: DeadlineMonth[]; current?: string; scroll?: boolean; onNavigate?: () => void }) {
   return (

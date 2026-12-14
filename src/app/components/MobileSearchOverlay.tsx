@@ -134,12 +134,17 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
                 <span className="font-bold">{title}</span><span className="max-w-[50%] truncate text-xs text-navy-sub">{summary}</span>
               </button>
               <div id={`mobile-search-${key}`} inert={section !== key} className={`search-accordion ${section === key ? "search-accordion--open" : ""}`}>
-                <div className="overflow-hidden"><div className="pt-3">
+                <div className="-mx-4 overflow-hidden"><div className="px-4 pt-3">
                   {key === "keyword" ? <div className="space-y-4"><input ref={inputRef} type="search" name="q" aria-label="活動を検索" enterKeyHint="search" value={draft.keyword} placeholder="活動名、スキル、主催者など"
                     onChange={(event) => update({ keyword: event.target.value })}
                     onCompositionStart={() => { composingRef.current = true; }} onCompositionEnd={() => { composingRef.current = false; }}
                     onKeyDown={(event) => { if (event.key === "Enter" && (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) event.preventDefault(); }}
                     className="w-full rounded-full border border-line bg-[#FFFFF0] px-4 py-3 text-base placeholder:text-navy-sub" />
+                    {/* 月は絞り込みの条件ではなく、月ごとのまとめページへのリンク。キーボードが出ていても見えるよう、入力欄のすぐ下に置く */}
+                    {deadlineMonths.length > 0 && <nav aria-labelledby="mobile-search-months">
+                      <p id="mobile-search-months" className="mb-0.5 text-sm font-bold">{DEADLINES_LABEL}</p>
+                      <DeadlineMonthPills months={deadlineMonths} scroll onNavigate={close} />
+                    </nav>}
                     {popularTags.length > 0 && <FilterOptions label="人気のタグ" options={popularTags} selected={draft.tag ? [draft.tag] : []} multiple={false} onChange={([tag = ""]) => update({ tag })} />}</div>
                   : key === "categories" ? <FilterOptions label="カテゴリ" options={CATEGORY_NAMES} selected={draft.categories} onChange={(categories) => update({ categories })} />
                   : key === "grades" ? <FilterOptions label="対象学年" options={GRADES} selected={draft.grades} onChange={(grades) => update({ grades })} />
@@ -150,11 +155,6 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
             </section>)}
             {/* 人気のタグにないタグ（詳細ページのタグから来たときなど）は、上のボタンで外せないのでここで外す */}
             {draft.tag && !popularTags.includes(draft.tag) && <button type="button" onClick={() => update({ tag: "" })} className="text-link text-sm">タグ「{draft.tag}」を解除</button>}
-            {/* 月は絞り込みの条件ではなく、月ごとのまとめページへのリンク */}
-            {deadlineMonths.length > 0 && <nav aria-labelledby="mobile-search-months" className="pt-2">
-              <p id="mobile-search-months" className="text-sm font-bold">{DEADLINES_LABEL}</p>
-              <DeadlineMonthPills months={deadlineMonths} scroll onNavigate={close} />
-            </nav>}
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <button type="button" className="text-link min-h-11 text-sm font-bold" onClick={() => setDraft(EMPTY)}>すべてクリア</button>
