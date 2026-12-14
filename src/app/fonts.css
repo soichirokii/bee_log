@@ -1,0 +1,18 @@
+/* Noto Sans JP。フォントは npm パッケージ（@fontsource-variable）に入っているので、ビルド中に Google Fonts へ取りに行かない。
+   Google Fonts と同じ124分割で、ブラウザはページに出てくる文字の分だけ読み込む。
+   next/font/local はファイルごとの unicode-range を指定できず、分割したまま使えないので CSS で読み込む。 */
+@import "@fontsource-variable/noto-sans-jp/wght.css";
+
+/* 読み込み中の代わりの書体。Noto Sans JP と寸法を揃え、切り替わるときのずれを抑える（値は next/font/google が出していたもの）。 */
+@font-face {
+  font-family: "Noto Sans JP Fallback";
+  src: local("Arial");
+  ascent-override: 110.73%;
+  descent-override: 27.49%;
+  line-gap-override: 0%;
+  size-adjust: 104.76%;
+}
+
+:root {
+  --font-noto-sans-jp: "Noto Sans JP Variable", "Noto Sans JP Fallback";
+}

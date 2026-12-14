@@ -178,14 +178,14 @@ About ページは Tailwind を使わず 1,957 行の専用CSSを持ち、独自
 
 ### 6.1 フォントファミリ（[layout.tsx](../src/app/layout.tsx)）
 
-2系統（どちらも `next/font/google`）。方針は §4 を参照。外部フォント配信（Adobe Fonts 等）は使わない。
+2系統。どちらも npm パッケージ（`@fontsource-variable/*`）のバリアブルフォントを自サイトから配信する。方針は §4 を参照。外部フォント配信（Adobe Fonts 等）は使わない。`next/font/google` はビルド中に Google Fonts へ取りに行き、失敗するとビルド全体が止まるため使わない（2026-12-14 に切り替え）。
 
 | フォント | 読み込み方式 | ウェイト | CSS変数 | 出典 |
 |---|---|---|---|---|
-| Noto Sans JP | `next/font/google` | 400,500,700,800,900 | `--font-noto-sans-jp` | [layout.tsx:11-17](../src/app/layout.tsx) |
-| Inter | `next/font/google` | 500,700,800 | `--font-inter` | [layout.tsx:19-24](../src/app/layout.tsx) |
+| Noto Sans JP | CSS の `@import` | 100〜900（使用は400,500,700,900） | `--font-noto-sans-jp` | [fonts.css](../src/app/fonts.css) |
+| Inter | `next/font/local`（latin のみ） | 500〜800 | `--font-inter` | [layout.tsx](../src/app/layout.tsx) |
 
-- `next/font` の Noto Sans JP は `preload: false`、`display: "swap"`（[layout.tsx:16-17](../src/app/layout.tsx)）。
+- Noto Sans JP は Google Fonts と同じ124分割（`unicode-range`）で、ページに出る文字の分だけ読み込む。preload はせず、`font-display: swap`。`next/font/local` はファイルごとの `unicode-range` を指定できないので使わない。
 - Tailwind の `font-sans` は `var(--font-noto-sans-jp) → Noto Sans JP → sans-serif`（[tailwind.config.js:12-14](../tailwind.config.js)）。`<body>` に `font-sans` を付与（[layout.tsx:90](../src/app/layout.tsx)）。
 - 以前は活動カードに Adobe Fonts の `toppan-bunkyu-midashi-gothic` を指定していた。キットが dynamic subsetting 設定で CSS 埋め込みでは配信されず（412）、ファミリー名もキット側（`toppan-bunkyu-midashi-go-std`）と一致していなかったため、実際には一度も表示されていなかった。2026-09-28 に削除し、カードも Noto Sans JP に統一した。
 - **Inter** は本体UIでは変数公開のみで適用0箇所。実適用は About の `.map-caption` 等4セレクタのみ（FAQ の `.faq-eyebrow` を含む）（§4・§13 参照）。
