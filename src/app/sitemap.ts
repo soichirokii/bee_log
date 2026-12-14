@@ -4,6 +4,7 @@ import { BASE_URL } from "@/constants/site";
 import { CATEGORY_NAMES } from "@/constants/categories";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { categoryListingPath } from "@/lib/seo";
+import { DEADLINES_PATH, deadlineMonthPath, isListedInMonths, openDeadlineMonths, postsInMonth } from "@/lib/deadline-months";
 import type { Post } from "@/types/notion";
 
 // 一覧の更新日は、載っている活動のうち最後に更新されたもの。活動がなければ省く（毎回「今日」と申告しない）
@@ -38,6 +39,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     }));
 
+  // 締切月のまとめ。募集中の活動がある月だけ載せる（それ以外の月は noindex）
+  const deadlineMonths = openDeadlineMonths(openPosts);
+  const deadlineUrls = deadlineMonths.length === 0 ? [] : [
+    {
+      url: `${BASE_URL}${DEADLINES_PATH}`,
+      lastModified: latestUpdate(openPosts.filter(isListedInMonths)),
+      changeFrequency: "daily" as const,
+      priority: 0.8,
+    },
+    ...deadlineMonths.map(({ month }) => ({
+      url: `${BASE_URL}${deadlineMonthPath(month)}`,
+      lastModified: latestUpdate(postsInMonth(openPosts, month)),
+      changeFrequency: "daily" as const,
+      priority: 0.8,
+    })),
+  ];
+
   return [
     {
       url: BASE_URL,
@@ -52,6 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     ...categoryUrls,
+    ...deadlineUrls,
     {
       url: `${BASE_URL}/about`,
       changeFrequency: "monthly",

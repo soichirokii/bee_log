@@ -77,3 +77,9 @@ export function formatDeadline(dateStr: string): string {
   const date = formatJstDateWithWeekday(dateStr);
   return time ? `${date}${time}` : date;
 }
+
+/** 締切の表示で、今年でも必ず年を付ける（"2027年1月15日（金）"）。月ごとのまとめのように、あとから読まれるページ用 */
+export function formatDeadlineWithYear(dateStr: string): string {
+  const deadline = formatDeadline(dateStr);
+  return /^\d{4}年/.test(deadline) ? deadline : `${toJstDateString(dateStr).slice(0, 4)}年${deadline}`;
+}
