@@ -7,19 +7,23 @@ import LinePopup from "./components/LinePopup";
 import TrackSessionStart from "./components/TrackSessionStart";
 import MobileSearchFab from "./components/MobileSearchFab";
 import ArrowCapsuleMotion from "./components/ArrowCapsuleMotion";
-import { INSTAGRAM_URL, LINE_URL, X_URL } from "@/lib/site-links";
+import { OFFICIAL_PROFILE_URLS } from "@/lib/site-links";
 import { Analytics } from "@vercel/analytics/react";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { BASE_URL } from "@/constants/site";
 import { GA_ID } from "@/constants/analytics";
 import { safeJsonLd } from "@/lib/json-ld";
-import { SITE_TITLE } from "@/lib/seo";
+import { ORGANIZATION_ID, SITE_DESCRIPTION, SITE_TITLE } from "@/lib/seo";
 
 const websiteJsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
   name: "BEE log",
+  alternateName: "ビーログ",
   url: BASE_URL,
+  description: SITE_DESCRIPTION,
+  inLanguage: "ja",
+  publisher: { "@id": ORGANIZATION_ID },
   potentialAction: {
     "@type": "SearchAction",
     target: {
@@ -33,14 +37,14 @@ const websiteJsonLd = {
 const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
+  // 記事の著者・発行元（posts/[slug]）と同じ組織だと伝える ID
+  "@id": ORGANIZATION_ID,
   name: "BEE log",
+  alternateName: "ビーログ",
+  description: SITE_DESCRIPTION,
   url: BASE_URL,
   logo: `${BASE_URL}/ogp.png`,
-  sameAs: [
-    INSTAGRAM_URL,
-    X_URL,
-    LINE_URL,
-  ],
+  sameAs: OFFICIAL_PROFILE_URLS,
 };
 
 // ── フォント定義 ──────────
@@ -59,8 +63,7 @@ export const metadata: Metadata = {
     default: SITE_TITLE,
     template: "%s | BEE log",
   },
-  description:
-    "BEE logは、10代のための探究・課外活動メディアです。コンテスト、インターン、留学、イベントなどの挑戦の機会を見つけ、自分の興味や可能性を広げるきっかけを届けます。",
+  description: SITE_DESCRIPTION,
   verification: {
     google: "ZH1OcT_VNklTaZEHfcloZ-MN-K_RjwZ21yedcNFRoU4",
   },

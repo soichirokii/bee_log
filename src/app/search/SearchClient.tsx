@@ -7,6 +7,7 @@ import LineIcon from "../components/LineIcon";
 import { useSearchParams } from "next/navigation";
 import { Post } from "@/types/notion";
 import { useRouter } from "next/navigation";
+import Pagination from "./Pagination";
 import Footer from "../components/Footer";
 import LoadingIndicator from "../components/LoadingIndicator";
 import Navbar from "../components/Navbar";
@@ -19,7 +20,7 @@ import { DeadlineMonthPills } from "../components/DeadlineMonthLinks";
 import TagChip from "../components/TagChip";
 import LineLink from "@/app/components/LineLink";
 import { CATEGORY_NAMES, CATEGORY_TAG_CLASS, GRADES, FORMATS } from "@/constants/categories";
-import { readSearchFilters, buildSearchUrl, filterPosts, type SearchFilters } from "@/lib/search-filters";
+import { readSearchFilters, buildSearchUrl, filterPosts, SEARCH_PAGE_SIZE, type SearchFilters } from "@/lib/search-filters";
 import { categoryListingHeading, categoryListingIntro, isListingCategory } from "@/lib/seo";
 import { openDeadlineMonths } from "@/lib/deadline-months";
 import { track, trackSearch } from "@/lib/track";
@@ -58,7 +59,6 @@ function ResultsCount({ count }: { count: number }) {
 const ACTIVE_FILTER_CHIP_CLASS =
   "flex items-center gap-1 bg-[#092040] text-[#FFFFF0] border-2 border-[#092040] text-xs font-bold px-2.5 py-1 rounded-full transition-colors hover:bg-[#FFFFF0] hover:text-[#092040] animate-fadeInDown";
 
-const PAGE_SIZE = 12;
 // 入力がこれだけ止まったら、その語で検索したとみなして記録する
 const SEARCH_IDLE_MS = 1500;
 
@@ -251,8 +251,8 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
   }, [scheduleSearchTracking]);
 
   const deadlineMonths = useMemo(() => openDeadlineMonths(posts), [posts]);
-  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
-  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const totalPages = Math.ceil(filtered.length / SEARCH_PAGE_SIZE);
+  const paginated = filtered.slice((page - 1) * SEARCH_PAGE_SIZE, page * SEARCH_PAGE_SIZE);
 
 
   return (
@@ -407,45 +407,12 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
             </ul>
           )}
 
-          {totalPages > 1 && (() => {
-            const btnBase = "w-10 h-10 rounded-full font-bold transition-colors bg-[#FFFFF0] border-2 border-[#092040] text-[#092040] hover:bg-[#FCBC2A] hover:border-[#FCBC2A]";
-            const btnActive = "w-10 h-10 rounded-full font-bold border-2 border-[#092040] bg-[#092040] text-white";
-            const btnArrow = "w-10 h-10 rounded-full font-bold transition-colors bg-[#FFFFF0] border-2 border-[#092040] text-[#092040] hover:bg-[#FCBC2A] hover:border-[#FCBC2A] disabled:opacity-20 disabled:pointer-events-none flex items-center justify-center";
-            const left = Math.max(1, page - 2);
-            const right = Math.min(totalPages, page + 2);
-            const windowPages = Array.from({ length: right - left + 1 }, (_, i) => left + i);
-            return (
-              <div className="flex justify-center items-center gap-2 pb-6">
-                <button onClick={() => goToPage(Math.max(1, page - 1))} disabled={page === 1}
-                  aria-label="前のページ" className={btnArrow}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#092040" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="15 6 9 12 15 18" />
-                  </svg>
-                </button>
-                {left > 1 && (
-                  <>
-                    <button onClick={() => goToPage(1)} className={btnBase}>1</button>
-                    {left > 2 && <span className="text-[#092040] font-bold px-1">…</span>}
-                  </>
-                )}
-                {windowPages.map((p) => (
-                  <button key={p} onClick={() => goToPage(p)} className={page === p ? btnActive : btnBase}>{p}</button>
-                ))}
-                {right < totalPages && (
-                  <>
-                    {right < totalPages - 1 && <span className="text-[#092040] font-bold px-1">…</span>}
-                    <button onClick={() => goToPage(totalPages)} className={btnBase}>{totalPages}</button>
-                  </>
-                )}
-                <button onClick={() => goToPage(Math.min(totalPages, page + 1))} disabled={page === totalPages}
-                  aria-label="次のページ" className={btnArrow}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#092040" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="9 6 15 12 9 18" />
-                  </svg>
-                </button>
-              </div>
-            );
-          })()}
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            hrefFor={(target) => buildSearchUrl({ ...filters, keyword, page: target })}
+            onNavigate={goToPage}
+          />
         </main>
       </div>
       <Footer />
