@@ -33,6 +33,10 @@ const categoryPath = await pickListedCategoryPath();
 const cases: Case[] = [
   { path: "/search", canonical: "/search", noindex: false },
   { path: categoryPath, canonical: categoryPath, noindex: false },
+  // 13件目からの活動が載る続きのページは、1ページ目とは別の正規 URL で検索結果に出す（募集中が13件以上ある前提）
+  { path: "/search?page=2", canonical: "/search?page=2", noindex: false },
+  // 中身のない範囲外のページは noindex
+  { path: "/search?page=99", canonical: "/search?page=99", noindex: true },
   // キーワード検索は noindex（robots も <head> に出ているか確かめる）
   { path: "/search?q=check", canonical: "/search", noindex: true },
 ];
@@ -75,6 +79,10 @@ for (const [uaName, ua] of Object.entries(USER_AGENTS)) {
     }
   }
 }
+
+// 一覧のページ送りが、JavaScript なしでたどれるリンクになっているか
+const listingHtml = await (await fetch(`${base}/search`, { headers: { "User-Agent": USER_AGENTS.GPTBot } })).text();
+check(listingHtml.includes('href="/search?page=2"'), "/search：2ページ目へのリンクが HTML にある");
 
 console.log(failures === 0 ? "\nすべて OK" : `\n${failures} 件 NG`);
 process.exit(failures === 0 ? 0 : 1);

@@ -30,7 +30,7 @@ import { closedOfficialUrl } from "@/lib/official-url";
 import { cloudinaryImage, cloudinaryOgpImage, coverImageSrc, isCloudinaryUrl, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { isFree } from "@/lib/fee";
 import { safeJsonLd } from "@/lib/json-ld";
-import { ALL_OPEN_ACTIVITIES_LABEL, categoryListingHeading, categoryListingPath, isListingCategory, postMetaDescription, postTitle, toMetaDescription } from "@/lib/seo";
+import { ALL_OPEN_ACTIVITIES_LABEL, categoryListingHeading, categoryListingPath, isListingCategory, ORGANIZATION_ID, postMetaDescription, postTitle, toMetaDescription } from "@/lib/seo";
 
 export const revalidate = 1800;
 
@@ -430,8 +430,8 @@ export default async function PostDetailPage({
     datePublished: post.publishedAt,
     dateModified: post.updatedAt,
     // 記事を書いたのは BEE log。主催者は Event の organizer で表す
-    author: { "@type": "Organization", name: "BEE log", url: BASE_URL },
-    publisher: { "@type": "Organization", name: "BEE log", url: BASE_URL, logo: { "@type": "ImageObject", url: `${BASE_URL}/ogp.png` } },
+    author: { "@type": "Organization", "@id": ORGANIZATION_ID, name: "BEE log", url: BASE_URL },
+    publisher: { "@type": "Organization", "@id": ORGANIZATION_ID, name: "BEE log", url: BASE_URL, logo: { "@type": "ImageObject", url: `${BASE_URL}/ogp.png` } },
     url: postUrl,
     mainEntityOfPage: postUrl,
   };

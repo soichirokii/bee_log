@@ -5,7 +5,15 @@ export const NAV_LINKS = [
   { href: "/about", label: "About us" },
 ] as const;
 
-// 公式SNS（フッター・LINE誘導・構造化データの sameAs で共通）
+// 公式SNS（フッター・LINE誘導で共通。共有用のパラメータ付き）
 export const INSTAGRAM_URL = "https://www.instagram.com/beelog_jp?igsh=MTNieHBjanBkOTc4cA==";
 export const X_URL = "https://x.com/beelog_jp?s=21";
 export const LINE_URL = "https://lin.ee/FD2mNHZ";
+
+// 構造化データの sameAs に載せる、公式アカウントそのものの URL（共有用のパラメータなし）
+export const OFFICIAL_PROFILE_URLS = [
+  "https://www.instagram.com/beelog_jp",
+  "https://x.com/beelog_jp",
+  "https://note.com/beelog",
+  LINE_URL,
+];

@@ -10,6 +10,13 @@ import { isFree } from "@/lib/fee";
 
 export const SITE_TITLE = "BEE log｜中学生・高校生向けの課外活動・コンテスト・イベント情報を探せる探究メディア";
 
+/** サイトの紹介文（トップの説明文・構造化データ・llms.txt で共通） */
+export const SITE_DESCRIPTION =
+  "BEE logは、10代のための探究・課外活動メディアです。コンテスト、インターン、留学、イベントなどの挑戦の機会を見つけ、自分の興味や可能性を広げるきっかけを届けます。";
+
+/** 構造化データで BEE log という組織を指す ID */
+export const ORGANIZATION_ID = `${BASE_URL}/#organization`;
+
 /** 検索結果の説明文の目安（日本語で120字前後を超えると切れて表示される） */
 const META_DESCRIPTION_MAX = 120;
 
@@ -158,6 +165,11 @@ export function categoryListingIntro(category: string | null): string | null {
 
 export function categoryListingPath(category: string): string {
   return `/search?category=${encodeURIComponent(category)}`;
+}
+
+/** 一覧の2ページ目以降の URL。ページごとに中身が違うので、1ページ目とは別の正規 URL にする */
+export function listingPagePath(path: string, page: number): string {
+  return page > 1 ? `${path}${path.includes("?") ? "&" : "?"}page=${page}` : path;
 }
 
 /** 活動一覧の ItemList（トップ・/search）。並び順は画面と同じにする */

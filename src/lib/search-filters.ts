@@ -2,6 +2,9 @@ import type { Post } from "@/types/notion";
 import { isFree } from "@/lib/fee";
 import { matchesFormat, normalizeFormat } from "@/constants/categories";
 
+/** 探すページの1ページに並べる件数 */
+export const SEARCH_PAGE_SIZE = 12;
+
 export type SearchFilters = {
   keyword: string;
   categories: string[];

@@ -1,13 +1,12 @@
 import type { Post } from "@/types/notion";
 import { BASE_URL } from "@/constants/site";
 import { toJstDateString } from "@/lib/date";
+import { SITE_DESCRIPTION } from "@/lib/seo";
 
 // /llms.txt・/llms-full.txt（LLM向けサイト案内, https://llmstxt.org/）の本文を組み立てる。
 // 記事データは呼び出し側で getPublishedPosts() から渡す（Notionのブロック本文は使わない）。
 
 const SITE_NAME = "BEE log";
-const SITE_SUMMARY =
-  "BEE logは、10代のための探究・課外活動メディアです。コンテスト、インターン、留学、イベントなどの挑戦の機会を見つけ、自分の興味や可能性を広げるきっかけを届けます。";
 
 const MAIN_PAGES = [
   { name: "トップ", path: "", description: "おすすめの活動とカテゴリ別の新着活動" },
@@ -30,7 +29,7 @@ function buildHeader(): string[] {
   return [
     `# ${SITE_NAME}`,
     "",
-    `> ${SITE_SUMMARY}`,
+    `> ${SITE_DESCRIPTION}`,
     "",
     "## 主要ページ",
     "",
