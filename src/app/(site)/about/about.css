@@ -1,4 +1,4 @@
-/* About リッチレイヤー。フォントは next/font/google (layout.tsx) の --font-inter / --font-noto-sans-jp を使う。
+/* About リッチレイヤー。フォントは fonts.css / layout.tsx の --font-inter / --font-noto-sans-jp を使う。
    ページの CSS はクライアント遷移の後も残るため、html / body / img などの要素セレクタは使わず、
    すべて .about-page の中に閉じ込める（他のページに漏れて崩れるのを防ぐ）。 */
 

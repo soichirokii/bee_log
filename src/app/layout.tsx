@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Noto_Sans_JP, Inter } from "next/font/google";
+import localFont from "next/font/local";
+import "./fonts.css";
 import "./globals.css";
 import PageTransition from "./components/PageTransition";
 import LinePopup from "./components/LinePopup";
@@ -42,18 +43,11 @@ const organizationJsonLd = {
   ],
 };
 
-// ── フォント定義（ビルド時ダウンロード → ローカル配信 → FOUT ゼロ） ──────────
-const notoSansJP = Noto_Sans_JP({
-  subsets: ["latin"],
-  weight: ["400", "500", "700", "800", "900"],
-  variable: "--font-noto-sans-jp",
-  display: "swap",
-  preload: false, // 日本語フォントはサイズが大きいため preload しない
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["500", "700", "800"],
+// ── フォント定義 ──────────
+// どちらも npm パッケージのファイルを使い、ビルド中に外部へ取りに行かない。Noto Sans JP は fonts.css で読み込む。
+const inter = localFont({
+  src: "../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+  weight: "500 800", // この範囲の外の太さは、今までどおり 500 か 800 で表示される
   variable: "--font-inter",
   display: "swap",
 });
@@ -113,7 +107,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ja" className={`${notoSansJP.variable} ${inter.variable}`}>
+    <html lang="ja" className={inter.variable}>
       <head>
         <meta name="theme-color" content="#092040" />
       </head>
