@@ -17,10 +17,7 @@
 
 ## 画面比較
 
-- [変更前375px](phase2-screenshots/before-375.jpg)
-- [変更後375px](phase2-screenshots/after-375.jpg)
-- [変更前1440px](phase2-screenshots/before-1440.jpg)
-- [変更後1440px](phase2-screenshots/after-1440.jpg)
+スクリーンショット（変更前後の375px・1440px）は、主催者のロゴなどが写るためリポジトリから削除した（2026-12）。
 
 画面幅変更によるChrome確認。スマホ実機・ユーザーテストではない。変更前はmain、変更後はPhase 2の本番ビルドをローカル起動した画面。Phase 1のデータ修正後に両方を撮影し直した。
 
@@ -38,7 +35,7 @@
 - 本番コードの追加修正が必要な不具合は見つからず、最終レビューでは検証記録と古い画面の証跡のみ更新。新しい仕様・文言・デザイン変更なし。
 - ESLintは既存設定でビルド時スキップ。独立lint成功とは扱わない。スマホ実機・中高生のユーザーテスト、実デバイスの性能測定は未実施。SEO順位向上を保証する検証ではない。
 
-追加の証跡：[320px](phase2-screenshots/after-320.jpg)、[430px](phase2-screenshots/after-430.jpg)、[おすすめと締切](phase2-screenshots/recommended-430.jpg)、[無料＋オンライン検索](phase2-screenshots/search-free-online-375.jpg)、[詳細](phase2-screenshots/detail-stanford-375.jpg)、[768px検索](phase2-screenshots/search-768.jpg)、[LINE本文内](phase2-screenshots/line-inline-375.jpg)。最終コードの画面へ更新済み。掲載データはNotion更新・ISRにより撮影時点間でも変わり得る。
+追加の証跡（320px・430px・おすすめと締切・検索・詳細・768px検索・LINE本文内）も同じ理由で削除した。
 
 判定：現在の変更範囲でマージ可。マージ／本番デプロイは実施していない。以下は削除作業の履歴。
 
