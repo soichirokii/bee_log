@@ -236,8 +236,10 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
 
 // トップの h1。コピーとメディアの説明を、PC・スマホ共通の1つの見出しにする。
 // スマホでは意味の切れ目で2行に分け、PCでは1行で表示する。
-// スマホだけ、見出しの上に募集中の件数を出し、見出しを1行ずつ下から出す（globals.css の .hero-line）。
+// スマホだけ、見出しの上に募集中の件数を出し、見出しを下から出す（globals.css の .hero-lines）。
 // 文字は HTML の時点で入っていて、出る動きは 0 秒待ちで 0.5 秒以内に終わる（LCP を遅らせない）。
+// 動きは2行まとめて少し上がるだけにし、透明からは出さない。Chrome は透明から現れる文字を LCP に数えず、
+// 行ごとに動かすと1行ずつの小さな要素に分かれる。どちらでも、あとから描かれたポスターが LCP になって遅くなる（Lighthouse で確認）。
 // このファーストビューの文字は灰色に見えないよう、紺の単色にする。
 function HeroHeading({ openCount }: { openCount: number }) {
   return (
@@ -248,9 +250,8 @@ function HeroHeading({ openCount }: { openCount: number }) {
         </p>
       )}
       <h1 className="text-[#092040]">
-        <span className="block text-[clamp(26px,8.2vw,32px)] md:text-[clamp(30px,3.5vw,48px)] font-black leading-[1.38] md:leading-[1.35] max-md:[font-feature-settings:'palt']">
-          <span className="hero-line block md:inline">まだ知らない自分に</span>
-          <span className="hero-line hero-line--second block md:inline">会いに行こう</span>
+        <span className="hero-lines block text-[clamp(26px,8.2vw,32px)] md:text-[clamp(30px,3.5vw,48px)] font-black leading-[1.38] md:leading-[1.35] max-md:[font-feature-settings:'palt']">
+          まだ知らない自分に<br className="md:hidden" />会いに行こう
         </span>
         {/* メインコピーとメディアの説明の間に、見出しとして読むための区切りを入れる */}
         {" "}

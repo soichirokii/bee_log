@@ -393,8 +393,8 @@ input[type="search"]::-webkit-textfield-decoration-container {
   from { transform: translateX(var(--from)); opacity: 0; }
   25% { opacity: 1; }
 }
-@keyframes heroLineIn {
-  from { transform: translateY(12px); opacity: 0; }
+@keyframes heroRise {
+  from { transform: translateY(12px); }
 }
 @media (prefers-reduced-motion: no-preference) {
   /* 上の列は右から、下の列は 0.12 秒遅れて左から滑り込み、そのまま流れる（左へ40秒・右へ48秒で1周） */
@@ -406,8 +406,8 @@ input[type="search"]::-webkit-textfield-decoration-container {
   /* 画面の外・裏のタブでは止める（PosterMarquee が data-paused を切り替える） */
   .poster-marquee[data-paused="true"] .poster-marquee__row { animation-play-state: paused; }
 }
-/* 見出しは1行ずつ下から（2行目は 0.12 秒遅れ）。LCP なので待ちは 0、長さは --dur-slow（450ms） */
+/* 見出しは2行まとめて下から少し上がる。LCP なので待ちは 0、長さは --dur-slow（450ms）。
+   透明から出す・行ごとに動かすと、LCP が見出しではなくあとから描かれるポスターになる（TopPageClient の HeroHeading） */
 @media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
-  .hero-line { animation: heroLineIn var(--dur-slow) var(--ease-enter) both; }
-  .hero-line--second { animation-delay: 0.12s; }
+  .hero-lines { animation: heroRise var(--dur-slow) var(--ease-enter) both; }
 }
