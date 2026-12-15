@@ -15,9 +15,11 @@ import { coverImageSrc } from "@/lib/cloudinary-url";
 // ここが LCP になったときに読み込み済みでも描画が遅れる。読めなかった画像は隠して下地の色を見せる。
 const POSTER_WIDTH = 176;
 const MAX_POSTERS = 12;
-// 開いたときに見える位置の数枚だけすぐ読み込み、残りは遅延読み込みにする（列ごとに2枚＝計4枚）。
-// ポスターは LCP になりやすいので、見えている要素そのものを遅延読み込みにしない
-const EAGER_PER_ROW = 2;
+// 滑り込みの間に画面に入るポスターだけすぐ読み込み、残りは遅延読み込みにする（390px 幅で測った枚数）。
+// ポスターは LCP になりやすい。遅延読み込みの1枚が滑り込みのあとで丸ごと見えた状態で描かれると、
+// そこで LCP が更新されて遅くなる（Lighthouse で確認）。
+// 上の列は右から入り、先頭の3枚が通る。下の列は左から入るため、止まる位置より右の並びが先に見え、5枚が通る。
+const EAGER = { left: 3, right: 5 } as const;
 
 function pickPosters(posts: Post[]): Post[] {
   const withImage = posts.filter((post) => post.imageUrl);
@@ -27,8 +29,8 @@ function pickPosters(posts: Post[]): Post[] {
 }
 
 function PosterRow({ posts, direction }: { posts: Post[]; direction: "left" | "right" }) {
-  // 上の列は 0 から、下の列は -50% から流れ始めるので、開いたときに見えているのは
-  // 上の列では1回目の並びの先頭、下の列では2回目の並びの先頭。
+  // 上の列は 0 から、下の列は -50% から流れ始めるので、最初に見えるのは
+  // 上の列では1回目の並びの先頭、下の列では2回目の並びの先頭から。
   const firstVisible = direction === "left" ? 0 : posts.length;
   return (
     <div className={`poster-marquee__slide poster-marquee__slide--from-${direction === "left" ? "right" : "left"}`}>
@@ -46,7 +48,7 @@ function PosterRow({ posts, direction }: { posts: Post[]; direction: "left" | "r
               alt=""
               fill
               sizes={`${POSTER_WIDTH}px`}
-              loading={index >= firstVisible && index < firstVisible + EAGER_PER_ROW ? "eager" : "lazy"}
+              loading={index >= firstVisible && index < firstVisible + EAGER[direction] ? "eager" : "lazy"}
               className="object-cover"
               onError={(event) => {
                 event.currentTarget.style.visibility = "hidden";
