@@ -1,14 +1,20 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import FallbackImage from "@/components/FallbackImage";
 import type { Post } from "@/types/notion";
 import { coverImageSrc } from "@/lib/cloudinary-url";
 
-// スマホのトップのファーストビュー：活動のポスターが2列で斜めにゆっくり流れる。
-// 1列ぶんを2回並べて -50% まで動かし、つなぎ目なく回す。
+// スマホのトップのファーストビュー：活動のポスターが2列で斜めに流れる。
+// 開いたときに1回だけ、上の列は右から・下の列は少し遅れて左から滑り込み、そのまま流れ続ける。
+// 1列ぶんを2回並べて -50% まで動かし、つなぎ目なく回す。動きの中身は globals.css の .poster-marquee。
 // 飾りとして読み上げ・Tab移動からは外す（同じ活動は下の「おすすめ」「締切が近い」から辿れる）。
-// 「視差効果を減らす」設定では止める（globals.css の .poster-marquee-row）。
-const POSTER_WIDTH = 168;
+// 画面の外に出たとき・タブが裏に回ったときは流れを止める（data-paused）。
+const POSTER_WIDTH = 176;
 const MAX_POSTERS = 12;
+// 開いたときに見える位置の数枚だけすぐ読み込み、残りは遅延読み込みにする（列ごとに先頭2枚＝計4枚）
+const EAGER_PER_ROW = 2;
 
 function pickPosters(posts: Post[]): Post[] {
   const withImage = posts.filter((post) => post.imageUrl);
@@ -17,42 +23,70 @@ function pickPosters(posts: Post[]): Post[] {
   return [...featured, ...others].slice(0, MAX_POSTERS);
 }
 
-function PosterRow({ posts, reverse }: { posts: Post[]; reverse?: boolean }) {
+function PosterRow({ posts, direction }: { posts: Post[]; direction: "left" | "right" }) {
+  // 下の列は -50% から 0 へ流れるので、開いたときに見えているのは2回目の並びの先頭。
+  // 2回目も同じ画像なので、1回目の先頭を先に読めばキャッシュから出る。
   return (
-    <div className={`poster-marquee-row flex w-max gap-2.5 ${reverse ? "poster-marquee-row--reverse" : ""}`}>
-      {[...posts, ...posts].map((post, index) => (
-        <Link
-          key={`${post.id}-${index}`}
-          href={`/posts/${post.slug}`}
-          tabIndex={-1}
-          className="relative block aspect-video shrink-0 overflow-hidden rounded-[10px] border-2 border-navy bg-surface"
-          style={{ width: POSTER_WIDTH }}
-        >
-          <FallbackImage
-            src={coverImageSrc(post.imageUrl, post.id, "wide", 400)}
-            alt=""
-            fill
-            sizes={`${POSTER_WIDTH}px`}
-            className="object-cover"
-          />
-        </Link>
-      ))}
+    <div className={`poster-marquee__slide poster-marquee__slide--from-${direction === "left" ? "right" : "left"}`}>
+      <div className={`poster-marquee__row poster-marquee__row--${direction} flex w-max gap-3`}>
+        {[...posts, ...posts].map((post, index) => (
+          <Link
+            key={`${post.id}-${index}`}
+            href={`/posts/${post.slug}`}
+            tabIndex={-1}
+            className="poster-marquee__poster relative block aspect-video shrink-0 overflow-hidden rounded-[12px] bg-surface"
+            style={{ width: POSTER_WIDTH }}
+          >
+            <FallbackImage
+              src={coverImageSrc(post.imageUrl, post.id, "wide", 400)}
+              alt=""
+              fill
+              sizes={`${POSTER_WIDTH}px`}
+              loading={index < EAGER_PER_ROW ? "eager" : "lazy"}
+              className="object-cover"
+            />
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }
 
 export default function PosterMarquee({ posts }: { posts: Post[] }) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const posters = pickPosters(posts);
-  if (posters.length < 2) return null;
+  const visible = posters.length >= 2;
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!visible || !root) return;
+    let onScreen = true;
+    const update = () => {
+      root.dataset.paused = String(!onScreen || document.hidden);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      update();
+    });
+    observer.observe(root);
+    document.addEventListener("visibilitychange", update);
+    update();
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [visible]);
+
+  if (!visible) return null;
   const half = Math.ceil(posters.length / 2);
   const top = posters.slice(0, half);
   const bottom = posters.length > 3 ? posters.slice(half) : posters;
 
   return (
-    <div aria-hidden="true" className="-mx-[5vw] overflow-hidden py-4">
-      <div className="-mx-8 flex -rotate-[4deg] flex-col gap-2.5">
-        <PosterRow posts={top} />
-        <PosterRow posts={bottom} reverse />
+    <div ref={rootRef} aria-hidden="true" className="poster-marquee -mx-[5vw]">
+      <div className="-mx-10 flex -rotate-[3deg] flex-col gap-3">
+        <PosterRow posts={top} direction="left" />
+        <PosterRow posts={bottom} direction="right" />
       </div>
     </div>
   );

@@ -236,23 +236,25 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
 
 // トップの h1。コピーとメディアの説明を、PC・スマホ共通の1つの見出しにする。
 // スマホでは意味の切れ目で2行に分け、PCでは1行で表示する。
-// スマホだけ、見出しの上に募集中の件数を出し、「行こう」に蜜色のマーカーを引く。
+// スマホだけ、見出しの上に募集中の件数を出し、見出しを1行ずつ下から出す（globals.css の .hero-line）。
+// 文字は HTML の時点で入っていて、出る動きは 0 秒待ちで 0.5 秒以内に終わる（LCP を遅らせない）。
+// このファーストビューの文字は灰色に見えないよう、紺の単色にする。
 function HeroHeading({ openCount }: { openCount: number }) {
   return (
-    <div className="text-center px-[5vw] pt-[6vw] pb-[4vw] md:px-16 md:pt-12 md:pb-8">
+    <div className="text-center px-[5vw] pt-8 md:px-16 md:pt-12 md:pb-8">
       {openCount > 0 && (
-        <p className="md:hidden mb-[2.5vw] inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-1 text-[13px] font-bold text-[#FFFFF0]">
-          <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full bg-yellow" />
-          いま応募できる活動 <span className="text-[15px] text-yellow">{openCount}</span>件
+        <p className="md:hidden mb-3 text-[12px] font-medium text-[#092040]">
+          いま応募できる活動 <span className="text-[15px] font-black">{openCount}</span>件
         </p>
       )}
       <h1 className="text-[#092040]">
-        <span className="block text-[clamp(26px,7.8vw,32px)] md:text-[clamp(30px,3.5vw,48px)] font-black leading-[1.4] md:leading-[1.35]">
-          まだ知らない自分に<br className="md:hidden" />会いに<span className="bg-[linear-gradient(transparent_58%,#FCBC2A_58%)] md:bg-none">行こう</span>
+        <span className="block text-[clamp(26px,8.2vw,32px)] md:text-[clamp(30px,3.5vw,48px)] font-black leading-[1.38] md:leading-[1.35] max-md:[font-feature-settings:'palt']">
+          <span className="hero-line block md:inline">まだ知らない自分に</span>
+          <span className="hero-line hero-line--second block md:inline">会いに行こう</span>
         </span>
         {/* メインコピーとメディアの説明の間に、見出しとして読むための区切りを入れる */}
         {" "}
-        <span className="block text-[3.4vw] text-[#092040] md:text-xl font-bold mt-[2vw] md:mt-3">10代のための探究メディア</span>
+        <span className="block mt-3 text-[12px] font-medium tracking-[0.08em] md:text-xl md:font-bold md:tracking-normal">10代のための探究メディア</span>
       </h1>
     </div>
   );
@@ -288,7 +290,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
         <PosterMarquee posts={posts} />
-        <div className="mt-[6vw] mb-6">
+        <div className="mb-10">
           <MobileSearchOverlay posts={posts} popularTags={popularTags} />
         </div>
         {featuredPosts.length > 0 && (
