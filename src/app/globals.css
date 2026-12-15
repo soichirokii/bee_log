@@ -23,8 +23,19 @@
   --color-line-strong: rgb(9 32 64 / 0.35);   /* 線の hover */
   --radius-card: 16px;
   --shadow-card: 0 8px 24px rgb(9 32 64 / 0.12); /* カードの hover・締切カード */
+  /* 固定ナビ（スクロール前）の高さ。JS が実測で上書きする前の初期値で、JS なしでもこの値になる。
+     実測とずらすと、JS が動いた瞬間に下の本文が動く（CLS）。Navbar.tsx のクラスを変えたらここも直す
+     モバイル: ロゴ 10vw とメニューボタン 40px の大きい方 ＋ 上下の余白 3vw×2 ＋ 下線 2px */
+  --navbar-h: calc(max(10vw, 40px) + 6vw + 2px);
   /* 画面上部に貼りつく要素の top。ナビの高さ ＋ ナビの影 4px ＋ すき間 16px */
-  --sticky-top: calc(var(--navbar-h, 80px) + 4px + 16px);
+  --sticky-top: calc(var(--navbar-h) + 4px + 16px);
+}
+
+/* PC: 上下の余白 16px×2 ＋ ロゴ 48px ＋ 下線 2px */
+@media (min-width: 768px) {
+  :root {
+    --navbar-h: 82px;
+  }
 }
 
 /* 0 にすると transitionend が発火しないため 1ms にとどめる */

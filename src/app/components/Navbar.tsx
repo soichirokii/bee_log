@@ -95,7 +95,8 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
     let raf = 0;
     const setVar = () => {
       raf = 0;
-      const h = Math.round(el.offsetHeight);
+      // 丸めない。CSS の初期値（globals.css の --navbar-h）は小数になるため、丸めると最大0.5px動く
+      const h = el.getBoundingClientRect().height;
       if (h === last) return;
       last = h;
       document.documentElement.style.setProperty("--navbar-h", `${h}px`);
@@ -220,7 +221,7 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
 
   return (
     <>
-      {isFixed && <div style={{ height: "var(--navbar-h, 80px)" }} aria-hidden="true" />}
+      {isFixed && <div style={{ height: "var(--navbar-h)" }} aria-hidden="true" />}
       <div
         ref={wrapRef}
         data-ready={ready ? "" : undefined}
