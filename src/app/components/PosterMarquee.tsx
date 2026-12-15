@@ -1,8 +1,8 @@
-"use client";
-
+// "use client" は付けない。TopPageClient（クライアント側）からだけ読むので要らず、
+// 付けると Next.js の CSS の束ね方が変わり、描画を止める CSS ファイルが1つ増える（Lighthouse で確認）。
 import { useEffect, useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import FallbackImage from "@/components/FallbackImage";
 import type { Post } from "@/types/notion";
 import { coverImageSrc } from "@/lib/cloudinary-url";
 
@@ -11,6 +11,8 @@ import { coverImageSrc } from "@/lib/cloudinary-url";
 // 1列ぶんを2回並べて -50% まで動かし、つなぎ目なく回す。動きの中身は globals.css の .poster-marquee。
 // 飾りとして読み上げ・Tab移動からは外す（同じ活動は下の「おすすめ」「締切が近い」から辿れる）。
 // 画面の外に出たとき・タブが裏に回ったときは流れを止める（data-paused）。
+// 画像は FallbackImage を使わない。あれは JS が動くまで画像を透明にしておくため、
+// ここが LCP になったときに読み込み済みでも描画が遅れる。読めなかった画像は隠して下地の色を見せる。
 const POSTER_WIDTH = 176;
 const MAX_POSTERS = 12;
 // 開いたときに見える位置の数枚だけすぐ読み込み、残りは遅延読み込みにする（列ごとに先頭2枚＝計4枚）
@@ -37,13 +39,16 @@ function PosterRow({ posts, direction }: { posts: Post[]; direction: "left" | "r
             className="poster-marquee__poster relative block aspect-video shrink-0 overflow-hidden rounded-[12px] bg-surface"
             style={{ width: POSTER_WIDTH }}
           >
-            <FallbackImage
+            <Image
               src={coverImageSrc(post.imageUrl, post.id, "wide", 400)}
               alt=""
               fill
               sizes={`${POSTER_WIDTH}px`}
               loading={index < EAGER_PER_ROW ? "eager" : "lazy"}
               className="object-cover"
+              onError={(event) => {
+                event.currentTarget.style.visibility = "hidden";
+              }}
             />
           </Link>
         ))}
