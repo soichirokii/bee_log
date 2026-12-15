@@ -14,7 +14,6 @@ import TagChip from "@/app/components/TagChip";
 import SegmentedSearch from "@/app/components/SegmentedSearch";
 import MobileSearchOverlay from "@/app/components/MobileSearchOverlay";
 import PosterMarquee from "@/app/components/PosterMarquee";
-import { buildSearchUrl } from "@/lib/search-filters";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { ALL_OPEN_ACTIVITIES_LABEL, categoryListingHeading, categoryListingPath } from "@/lib/seo";
 import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
@@ -259,13 +258,6 @@ function HeroHeading({ openCount }: { openCount: number }) {
   );
 }
 
-// スマホのファーストビューで検索の下に並べる近道
-const MOBILE_SHORTCUTS = [
-  { label: "コンテスト", href: categoryListingPath("コンテスト・大会") },
-  { label: "留学・国際", href: categoryListingPath("留学・国際") },
-  { label: "無料", href: buildSearchUrl({ freeOnly: true }) },
-];
-
 function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
   posts: Post[];
   keyword: string;
@@ -296,16 +288,8 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
         <PosterMarquee posts={posts} />
-        <div className="mt-[6vw] mb-10">
-          <MobileSearchOverlay posts={posts} popularTags={popularTags} variant="hero" />
-          <nav aria-label="よく見られる条件" className="mt-4 flex flex-wrap justify-center gap-2">
-            {MOBILE_SHORTCUTS.map((item) => (
-              <Link key={item.label} href={item.href} className="inline-flex min-h-9 items-center rounded-full border-[1.5px] border-navy px-3.5 text-[13px] font-bold text-navy">{item.label}</Link>
-            ))}
-            {deadlineSoonPosts.length > 0 && (
-              <a href="#mobile-deadlines-heading" className="inline-flex min-h-9 items-center rounded-full border-[1.5px] border-navy bg-yellow px-3.5 text-[13px] font-bold text-navy">締切が近い</a>
-            )}
-          </nav>
+        <div className="mt-[6vw] mb-6">
+          <MobileSearchOverlay posts={posts} popularTags={popularTags} />
         </div>
         {featuredPosts.length > 0 && (
           <section aria-labelledby="mobile-featured-heading" className="mb-8">

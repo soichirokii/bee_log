@@ -20,8 +20,7 @@ import { FAB_BASE_CLASS } from "./MobileSearchFab";
 type Section = "keyword" | "categories" | "grades" | "advanced";
 const EMPTY = { keyword: "", categories: [], grades: [], formats: [], freeOnly: false, tag: "", page: 1 } satisfies SearchFilters;
 
-// variant="hero"：トップのファーストビュー用。白地に紺の線と影、右端に紺の丸い虫眼鏡
-export default function MobileSearchOverlay({ posts, popularTags, filters = EMPTY, advanced = false, variant = "default" }: { posts: Post[]; popularTags: string[]; filters?: SearchFilters; advanced?: boolean; variant?: "default" | "hero" }) {
+export default function MobileSearchOverlay({ posts, popularTags, filters = EMPTY, advanced = false }: { posts: Post[]; popularTags: string[]; filters?: SearchFilters; advanced?: boolean }) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
@@ -108,17 +107,10 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
 
   return <>
     <button id="search-box" ref={capsuleRef} type="button" onClick={(event) => show(event.currentTarget)} aria-haspopup="dialog" aria-expanded={open}
-      className={variant === "hero"
-        ? "flex h-[60px] w-full items-center gap-3 rounded-full border-2 border-navy bg-white pl-[22px] pr-2 text-left text-navy shadow-[0_4px_0_#092040] transition-transform duration-fast active:translate-y-[2px] active:shadow-[0_2px_0_#092040] md:hidden"
-        : "mb-4 flex w-full items-center gap-3 rounded-full border border-line bg-surface p-4 text-left text-navy md:hidden"}>
-      {variant === "hero" ? <>
-        <span className="min-w-0 flex-1 text-[15px] font-bold">どんな活動を探す？</span>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy"><SearchIcon size={20} color="#FCBC2A" /></span>
-      </> : <>
-        <SearchIcon size={22} />
-        <span className="min-w-0 flex-1"><span className="block font-bold">活動を探す</span><span className="block truncate text-xs text-navy-sub">キーワード・カテゴリ・学年・締切の月</span></span>
-        {activeCount > 0 && <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-navy px-2 text-xs font-bold text-white" aria-label={`選択中の条件${activeCount}件`}>{activeCount}</span>}
-      </>}
+      className="mb-4 flex w-full items-center gap-3 rounded-full border border-line bg-surface p-4 text-left text-navy md:hidden">
+      <SearchIcon size={22} />
+      <span className="min-w-0 flex-1"><span className="block font-bold">活動を探す</span><span className="block truncate text-xs text-navy-sub">キーワード・カテゴリ・学年・締切の月</span></span>
+      {activeCount > 0 && <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-navy px-2 text-xs font-bold text-white" aria-label={`選択中の条件${activeCount}件`}>{activeCount}</span>}
     </button>
     {!capsuleVisible && <button type="button" aria-label="活動を探す" onClick={(event) => show(event.currentTarget)}
       className={`${FAB_BASE_CLASS} mobile-fab fixed bottom-[calc(env(safe-area-inset-bottom,0px)+3.5rem)] right-4 z-50 md:hidden`}><SearchIcon size={22} /></button>}
