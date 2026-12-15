@@ -253,7 +253,7 @@ function HeroHeading({ openCount }: { openCount: number }) {
         </span>
         {/* メインコピーとメディアの説明の間に、見出しとして読むための区切りを入れる */}
         {" "}
-        <span className="block text-[3.4vw] text-navy-sub md:text-xl md:text-[#092040] font-bold mt-[2vw] md:mt-3">10代のための探究メディア</span>
+        <span className="block text-[3.4vw] text-[#092040] md:text-xl font-bold mt-[2vw] md:mt-3">10代のための探究メディア</span>
       </h1>
     </div>
   );
