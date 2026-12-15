@@ -118,8 +118,9 @@ export default function ActivityCard({
         {/* 紹介文があるときは、スマホでは画像の下まで幅いっぱいに使い、md 以上では画像の左に収める */}
         <div className={intro === undefined ? "flex items-start gap-4" : "grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_1fr] items-start gap-x-4"}>
           <div className="flex min-w-0 flex-1 flex-col">
-            {/* 2列で並ぶ幅（lg 以上）のときだけ、タイトルの高さを2行分そろえる */}
-            <CardHeading post={post} titleClass={intro === undefined ? "text-base lg:min-h-[2lh]" : "text-base"} />
+            {/* タイトルは常に2行分の高さを取る。2列で並ぶ幅（lg 以上）で高さがそろうほか、
+                読み込み中の代わりのフォントと本来のフォントで行数が変わっても、カードの高さが変わらない（CLS） */}
+            <CardHeading post={post} titleClass={intro === undefined ? "text-base min-h-[2lh]" : "text-base"} />
             {intro === undefined && <CardLabels post={post} />}
           </div>
           {/* shrink-0 と固定の幅で、長いタイトルや主催者名に押されてもつぶれない */}
