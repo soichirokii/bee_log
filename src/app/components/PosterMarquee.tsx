@@ -1,5 +1,5 @@
-// "use client" は付けない。TopPageClient（クライアント側）からだけ読むので要らず、
-// 付けると Next.js の CSS の束ね方が変わり、描画を止める CSS ファイルが1つ増える（Lighthouse で確認）。
+"use client";
+
 import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
