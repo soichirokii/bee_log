@@ -15,7 +15,8 @@ import { coverImageSrc } from "@/lib/cloudinary-url";
 // ここが LCP になったときに読み込み済みでも描画が遅れる。読めなかった画像は隠して下地の色を見せる。
 const POSTER_WIDTH = 176;
 const MAX_POSTERS = 12;
-// 開いたときに見える位置の数枚だけすぐ読み込み、残りは遅延読み込みにする（列ごとに先頭2枚＝計4枚）
+// 開いたときに見える位置の数枚だけすぐ読み込み、残りは遅延読み込みにする（列ごとに2枚＝計4枚）。
+// ポスターは LCP になりやすいので、見えている要素そのものを遅延読み込みにしない
 const EAGER_PER_ROW = 2;
 
 function pickPosters(posts: Post[]): Post[] {
@@ -26,8 +27,9 @@ function pickPosters(posts: Post[]): Post[] {
 }
 
 function PosterRow({ posts, direction }: { posts: Post[]; direction: "left" | "right" }) {
-  // 下の列は -50% から 0 へ流れるので、開いたときに見えているのは2回目の並びの先頭。
-  // 2回目も同じ画像なので、1回目の先頭を先に読めばキャッシュから出る。
+  // 上の列は 0 から、下の列は -50% から流れ始めるので、開いたときに見えているのは
+  // 上の列では1回目の並びの先頭、下の列では2回目の並びの先頭。
+  const firstVisible = direction === "left" ? 0 : posts.length;
   return (
     <div className={`poster-marquee__slide poster-marquee__slide--from-${direction === "left" ? "right" : "left"}`}>
       <div className={`poster-marquee__row poster-marquee__row--${direction} flex w-max gap-3`}>
@@ -44,7 +46,7 @@ function PosterRow({ posts, direction }: { posts: Post[]; direction: "left" | "r
               alt=""
               fill
               sizes={`${POSTER_WIDTH}px`}
-              loading={index < EAGER_PER_ROW ? "eager" : "lazy"}
+              loading={index >= firstVisible && index < firstVisible + EAGER_PER_ROW ? "eager" : "lazy"}
               className="object-cover"
               onError={(event) => {
                 event.currentTarget.style.visibility = "hidden";
