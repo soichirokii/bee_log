@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, Suspense, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Post } from "@/types/notion";
 import Link from "next/link";
 import FallbackImage from "@/components/FallbackImage";
@@ -393,9 +393,7 @@ export default function TopPageClient({ posts, popularTags }: { posts: Post[]; p
     <>
       {/* トップは ISR で作り直されるため、現在地をパスで判定させず明示する（Navbar の currentPath を参照） */}
       <Navbar currentPath="/" />
-      <Suspense fallback={<div className="min-h-screen bg-[#FFFFF0]" />}>
-        <TopPageInner posts={posts} keyword={keyword} setKeyword={setKeyword} popularTags={popularTags} />
-      </Suspense>
+      <TopPageInner posts={posts} keyword={keyword} setKeyword={setKeyword} popularTags={popularTags} />
     </>
   );
 }

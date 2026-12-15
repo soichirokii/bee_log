@@ -400,8 +400,8 @@ CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#0
 
 ### 9.10 その他
 
-- **PageTransition**: ルート遷移時に全画面 `bg-[#FFFFF0] z-[999]` オーバーレイ＋LoadingIndicator を1秒表示（[PageTransition.tsx](../src/app/components/PageTransition.tsx)）。
-- **LoadingIndicator**: ロゴ（`animate-pulse`）＋プログレスバー（`bg-[#092040]/20` トラックに `bg-[#FCBC2A] animate-loading-bar`）＋「読み込み中...」（[LoadingIndicator.tsx](../src/app/components/LoadingIndicator.tsx)）。
+- **PageTransition**: 初回表示とルート遷移時に全画面 `bg-[#FFFFF0] z-[999]` オーバーレイ＋LoadingIndicator を出し、先頭の優先画像が読み込めたら消す（最長8秒）。JS が動かない環境では `<noscript>` のスタイルで最初から出さない（[PageTransition.tsx](../src/app/components/PageTransition.tsx)）。
+- **LoadingIndicator**: ロゴ（動きなし）＋プログレスバー（`bg-[#092040]/20` トラックに `bg-[#FCBC2A] animate-loading-bar`）＋「読み込み中...」（紺の単色 `text-navy`。灰色に見える紺50%は使わない）（[LoadingIndicator.tsx](../src/app/components/LoadingIndicator.tsx)）。
 - **LinePopup**: 右下固定カード（白地・`shadow-2xl`）。ヘッダー `bg-[#092040]`、CTA `bg-[#06C755]`。localStorage で一度閉じたら非表示（[LinePopup.tsx](../src/app/components/LinePopup.tsx)）。
 - **FallbackImage**: `next/image` ラッパー。読み込み失敗で `/noimage.svg` に差し替え（[src/components/FallbackImage.tsx](../src/components/FallbackImage.tsx)）。
 - **SkeletonCard / FadeInCard**: 検索ページ内に定義。スケルトンは `animate-pulse`、FadeInは `IntersectionObserver` で `opacity/translateY` を遷移（`delay = index * 40ms`、[SearchClient.tsx:39-75,479](../src/app/search/SearchClient.tsx)）。
