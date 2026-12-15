@@ -3,10 +3,32 @@
    next/font/local はファイルごとの unicode-range を指定できず、分割したまま使えないので CSS で読み込む。 */
 @import "@fontsource-variable/noto-sans-jp/wght.css";
 
-/* 読み込み中の代わりの書体。Noto Sans JP と寸法を揃え、切り替わるときのずれを抑える（値は next/font/google が出していたもの）。 */
+/* 読み込み中の代わりの書体。Noto Sans JP と寸法を揃え、切り替わるときのずれを抑える（標準の太さの値は next/font/google が出していたもの）。
+   太字（600〜）は Arial Bold を使う。標準の Arial を機械的に太らせると英字が Noto Sans JP の太字より6〜9%狭く、
+   切り替わったときに見出しの行数が変わる。拡大率は英字の見出しで幅が合うよう太さごとに決め（700 は 102%、900 は 104.76%）、
+   ascent / descent は拡大率で割り戻して同じ行の高さにする。日本語の文字は Arial にないので、この指定は効かない */
 @font-face {
   font-family: "Noto Sans JP Fallback";
-  src: local("Arial");
+  src: local("Arial"), local("ArialMT");
+  font-weight: 100 599;
+  ascent-override: 110.73%;
+  descent-override: 27.49%;
+  line-gap-override: 0%;
+  size-adjust: 104.76%;
+}
+@font-face {
+  font-family: "Noto Sans JP Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 600 799;
+  ascent-override: 113.73%;
+  descent-override: 28.23%;
+  line-gap-override: 0%;
+  size-adjust: 102%;
+}
+@font-face {
+  font-family: "Noto Sans JP Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 800 900;
   ascent-override: 110.73%;
   descent-override: 27.49%;
   line-gap-override: 0%;
