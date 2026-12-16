@@ -11,6 +11,7 @@ import { formatDeadline, formatDeadlineWithYear } from "@/lib/date";
 import DeadlineBadge from "./DeadlineBadge";
 import { isFree } from "@/lib/fee";
 import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
+import { NOIMAGE_SRC } from "@/lib/noimage";
 import { track } from "@/lib/track";
 
 // 面：温かいアイボリー、線は紺8%、角丸16px。hover と キーボードのフォーカスで線が濃くなり、画像が少し寄る。影は hover だけ
@@ -127,7 +128,7 @@ export default function ActivityCard({
           <div data-card-image className={`relative aspect-square w-24 shrink-0 overflow-hidden rounded-lg bg-[#FFFFF0] xl:w-32 ${intro === undefined ? "" : "md:row-span-2"}`}>
             <div className={IMAGE_ZOOM_CLASS}>
               <FallbackImage
-                src={post.imageUrl ? coverImageSrc(post.imageUrl, post.id, "square", IMAGE_WIDTH.thumb) : "/noimage.svg"}
+                src={post.imageUrl ? coverImageSrc(post.imageUrl, post.id, "square", IMAGE_WIDTH.thumb) : NOIMAGE_SRC}
                 alt={alt}
                 fill
                 sizes="128px"
@@ -153,7 +154,7 @@ export default function ActivityCard({
       <div data-card-image className="relative w-full aspect-video shrink-0 overflow-hidden bg-[#FFFFF0]">
         <div className={IMAGE_ZOOM_CLASS}>
           <FallbackImage
-            src={post.imageUrl ? coverImageSrc(post.imageUrl, post.id) : "/noimage.svg"}
+            src={post.imageUrl ? coverImageSrc(post.imageUrl, post.id) : NOIMAGE_SRC}
             alt={alt}
             fill
             sizes="(max-width: 768px) 100vw, 33vw"
