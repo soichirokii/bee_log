@@ -13,6 +13,7 @@ import GlassButton from "@/app/components/GlassButton";
 import TagChip from "@/app/components/TagChip";
 import SegmentedSearch from "@/app/components/SegmentedSearch";
 import MobileSearchOverlay from "@/app/components/MobileSearchOverlay";
+import PosterMarquee from "@/app/components/PosterMarquee";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { ALL_OPEN_ACTIVITIES_LABEL, categoryListingHeading, categoryListingPath } from "@/lib/seo";
 import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
@@ -235,16 +236,28 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
 
 // トップの h1。コピーとメディアの説明を、PC・スマホ共通の1つの見出しにする。
 // スマホでは意味の切れ目で2行に分け、PCでは1行で表示する。
-function HeroHeading() {
+// スマホだけ、見出しの上に募集中の件数を出し、見出しを下から出す（globals.css の .hero-lines）。
+// 文字は HTML の時点で入っていて、出る動きは 0 秒待ちで 0.5 秒以内に終わる（LCP を遅らせない）。
+// 動きは2行まとめて少し上がるだけにし、透明からは出さない。Chrome は透明から現れる文字を LCP に数えず、
+// 行ごとに動かすと1行ずつの小さな要素に分かれる。どちらでも、あとから描かれたポスターが LCP になって遅くなる（Lighthouse で確認）。
+// このファーストビューの文字は灰色に見えないよう、紺の単色にする。
+function HeroHeading({ openCount }: { openCount: number }) {
   return (
-    <h1 className="text-[#092040] text-center px-[5vw] pt-[6vw] pb-[4vw] md:px-16 md:pt-12 md:pb-8">
-      <span className="block text-[clamp(26px,7vw,32px)] md:text-[clamp(30px,3.5vw,48px)] font-black leading-[1.5] md:leading-[1.35]">
-        まだ知らない自分に<br className="md:hidden" />会いに行こう
-      </span>
-      {/* メインコピーとメディアの説明の間に、見出しとして読むための区切りを入れる */}
-      {" "}
-      <span className="block text-[4vw] md:text-xl font-bold mt-[2vw] md:mt-3">10代のための探究メディア</span>
-    </h1>
+    <div className="text-center px-[5vw] pt-8 md:px-16 md:pt-12 md:pb-8">
+      {openCount > 0 && (
+        <p className="md:hidden mb-3 text-[12px] font-medium text-[#092040]">
+          いま応募できる活動 <span className="text-[15px] font-black">{openCount}</span>件
+        </p>
+      )}
+      <h1 className="text-[#092040]">
+        <span className="hero-lines block text-[clamp(26px,8.2vw,32px)] md:text-[clamp(30px,3.5vw,48px)] font-black leading-[1.38] md:leading-[1.35] max-md:[font-feature-settings:'palt']">
+          まだ知らない自分に<br className="md:hidden" />会いに行こう
+        </span>
+        {/* メインコピーとメディアの説明の間に、見出しとして読むための区切りを入れる */}
+        {" "}
+        <span className="block mt-3 text-[12px] font-medium tracking-[0.08em] md:text-xl md:font-bold md:tracking-normal">10代のための探究メディア</span>
+      </h1>
+    </div>
   );
 }
 
@@ -273,11 +286,14 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
 
   return (
     <div className="min-h-screen bg-[#FFFFF0]">
-      <HeroHeading />
+      <HeroHeading openCount={posts.length} />
 
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
-        <MobileSearchOverlay posts={posts} popularTags={popularTags} />
+        <PosterMarquee posts={posts} />
+        <div className="mb-10">
+          <MobileSearchOverlay posts={posts} popularTags={popularTags} />
+        </div>
         {featuredPosts.length > 0 && (
           <section aria-labelledby="mobile-featured-heading" className="mb-8">
             <h2 id="mobile-featured-heading" className="text-navy text-lg font-black mb-2">おすすめの活動</h2>
@@ -291,7 +307,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
         )}
         {deadlineSoonPosts.length > 0 && (
           <section aria-labelledby="mobile-deadlines-heading" className="mb-6">
-            <h2 id="mobile-deadlines-heading" className="text-navy text-lg font-black mb-2">締切が近い活動</h2>
+            <h2 id="mobile-deadlines-heading" className="scroll-mt-24 text-navy text-lg font-black mb-2">締切が近い活動</h2>
             <p className="text-sm text-navy-sub mb-4">応募に必要な準備も、詳細ページで確認しよう。</p>
             <ul className="flex flex-col gap-4">
               {deadlineSoonPosts.map((post) => (
