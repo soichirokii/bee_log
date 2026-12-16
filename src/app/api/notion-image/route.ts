@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { notionRead, NotionApiError } from "@/lib/notion-fetch";
 import { cloudinaryImage, cloudinaryBodyImage, IMAGE_WIDTH } from "@/lib/cloudinary-url";
+import { NOIMAGE_SRC } from "@/lib/noimage";
 
 type ImagePage = { properties?: { "公開"?: { checkbox?: boolean }; "ファイル&メディア"?: { files?: { file?: { url: string }; external?: { url: string } }[] } } };
 type ImageBlock = { parent?: { type?: string; page_id?: string; block_id?: string }; image?: { type?: string; external?: { url: string }; file?: { url: string } } };
 
 const CACHE_HEADER = "public, max-age=1800, stale-while-revalidate=60";
-const NOIMAGE = "/noimage.svg";
 
 // Notion ID（ハイフンあり/なしのUUID）。API へ渡す前の形式検証に使う。
 const NOTION_ID = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
@@ -53,11 +53,11 @@ export async function GET(request: NextRequest) {
     if (pageId) {
       const page = await notionRead<ImagePage>(`/v1/pages/${pageId}`, { next: { revalidate: 1800 }, signal });
       if (page.properties?.["公開"]?.checkbox !== true) {
-        return NextResponse.redirect(new URL(NOIMAGE, origin));
+        return NextResponse.redirect(new URL(NOIMAGE_SRC, origin));
       }
       const files = page.properties?.["ファイル&メディア"]?.files;
       const url: string | undefined = files?.[0]?.file?.url ?? files?.[0]?.external?.url;
-      if (!url) return NextResponse.redirect(new URL(NOIMAGE, origin));
+      if (!url) return NextResponse.redirect(new URL(NOIMAGE_SRC, origin));
       // どの大きさで使われるか分からないので、いちばん大きい幅で返す（Cloudinary 以外のURLはそのまま）
       return NextResponse.redirect(cloudinaryImage(url, "wide", IMAGE_WIDTH.large), {
         status: 302,
