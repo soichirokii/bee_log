@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./fonts.css";
 import "./globals.css";
-import PageTransition from "./components/PageTransition";
 import LinePopup from "./components/LinePopup";
 import TrackSessionStart from "./components/TrackSessionStart";
 import MobileSearchFab from "./components/MobileSearchFab";
@@ -124,7 +123,6 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationJsonLd) }}
         />
         <script src="/sw-register.js" defer />
-        <PageTransition />
         <TrackSessionStart />
         {children}
         <MobileSearchFab />

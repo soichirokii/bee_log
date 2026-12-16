@@ -38,10 +38,7 @@ export default function FallbackImage({
   }, [imgSrc, src]);
 
   return (
-    <div
-      className="absolute inset-0"
-      data-page-transition-image={priority ? "true" : undefined}
-    >
+    <div className="absolute inset-0">
       <div
         aria-hidden="true"
         className={`absolute inset-0 bg-[#FFFFF0] ${isLoaded ? "hidden" : ""}`}

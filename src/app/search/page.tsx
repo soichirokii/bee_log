@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getPublishedPosts, getPopularTags } from "@/lib/notion";
 import { Post } from "@/types/notion";
 import SearchClient from "./SearchClient";
-import { Suspense } from "react";
 import { safeJsonLd } from "@/lib/json-ld";
 import { SEARCH_PAGE_SIZE } from "@/lib/search-filters";
 import {
@@ -92,9 +91,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           dangerouslySetInnerHTML={{ __html: safeJsonLd(activityItemListJsonLd(listed, categoryListingHeading(category))) }}
         />
       )}
-      <Suspense fallback={<div>読み込み中...</div>}>
-        <SearchClient posts={posts} popularTags={popularTags} />
-      </Suspense>
+      {/* loading.tsx や <Suspense> で包まない。包むと React 19 が一覧を HTML の末尾の hidden な場所へ回し、
+          JS で差し替えるまで出さない（JS なしでは出ないまま）。このページは毎回サーバーで組み立てる（force-dynamic）ので、
+          useSearchParams はサーバーでも今の URL の値を返し、Suspense がなくても止まらない */}
+      <SearchClient posts={posts} popularTags={popularTags} />
     </>
   );
 }

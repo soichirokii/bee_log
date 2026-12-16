@@ -1,5 +1,5 @@
 // ローディング全画面オーバーレイの中身（ロゴ＋プログレスバー）。
-// PageTransition（ルート遷移）と search/loading.tsx（Suspenseフォールバック）で共通利用。
+// /admin の loading.tsx（Suspenseフォールバック）で使う。
 // 外側の全画面コンテナ（pointer-events等）は利用側で持つ。
 export default function LoadingIndicator() {
   return (

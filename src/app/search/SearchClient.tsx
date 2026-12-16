@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, Suspense, useEffect, useRef, useCallback, type CSSProperties } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback, useSyncExternalStore, type CSSProperties } from "react";
 import { prefersReducedMotion, readDurationToken, usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { LINE_BUTTON_CLASS, NAVY_ACTION_BUTTON_CLASS } from "@/constants/buttons";
 import LineIcon from "../components/LineIcon";
@@ -9,7 +9,6 @@ import { Post } from "@/types/notion";
 import { useRouter } from "next/navigation";
 import Pagination from "./Pagination";
 import Footer from "../components/Footer";
-import LoadingIndicator from "../components/LoadingIndicator";
 import Navbar from "../components/Navbar";
 import ActivityCard from "../components/ActivityCard";
 import MobileSearchOverlay from "../components/MobileSearchOverlay";
@@ -26,15 +25,34 @@ import { openDeadlineMonths } from "@/lib/deadline-months";
 import { track, trackSearch } from "@/lib/track";
 
 /* ⑥ スクロールfadeInラッパー */
+const subscribeNothing = () => () => {};
+// サーバーの HTML を引き継ぐ描画（hydration）では false、そのあと新しく作られたときは true
+const useIsClientMount = () => useSyncExternalStore(subscribeNothing, () => true, () => false);
+
 // カード一覧（ul）の直下に置く li。グリッドアイテムを兼ねる。
+// HTML に入っているカードは見える状態で出す（JS が動く前の最初の描画で一覧を空にしない）。JS が動いたら、
+// 画面外のカードだけを動かさずに隠し、画面に入ったら出す。絞り込みやページ送りで作り直したカードは透明から出す
 function FadeInCard({ children, index = 0 }: { children: React.ReactNode; index?: number }) {
   const ref = useRef<HTMLLIElement>(null);
-  const [visible, setVisible] = useState(false);
+  const isClientMount = useIsClientMount();
+  // 最初の値だけ使う（hydration のあとで isClientMount が true に変わっても、見えているカードは隠さない）
+  const [visible, setVisible] = useState(() => !isClientMount);
+  const [instant, setInstant] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const obs = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) { setVisible(true); obs.disconnect(); } },
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInstant(false);
+          setVisible(true);
+          obs.disconnect();
+        } else {
+          // 画面外なので見た目は変わらない。消える動きを出さないよう、遷移なしで隠す
+          setInstant(true);
+          setVisible(false);
+        }
+      },
       { threshold: 0.05 }
     );
     obs.observe(el);
@@ -42,7 +60,13 @@ function FadeInCard({ children, index = 0 }: { children: React.ReactNode; index?
   }, []);
   return (
     // 動きは globals.css の .fade-in-card（--i で少しずつ遅らせる）
-    <li ref={ref} className="fade-in-card" data-visible={visible ? "" : undefined} style={{ "--i": index } as CSSProperties}>
+    <li
+      ref={ref}
+      className="fade-in-card"
+      data-visible={visible ? "" : undefined}
+      data-instant={instant ? "" : undefined}
+      style={{ "--i": index } as CSSProperties}
+    >
       {children}
     </li>
   );
@@ -428,19 +452,7 @@ export default function SearchClient({ posts, popularTags }: { posts: Post[]; po
   return (
     <>
       <Navbar />
-      {/* useSearchParams の解決中も全画面ローディングを表示する。 */}
-      <Suspense fallback={
-        <div
-          role="status"
-          aria-busy="true"
-          aria-live="polite"
-          className="fixed inset-0 z-[999] flex items-center justify-center bg-[#FFFFF0]"
-        >
-          <LoadingIndicator />
-        </div>
-      }>
-        <SearchInner posts={posts} popularTags={popularTags} keyword={keyword} setKeyword={setKeyword} />
-      </Suspense>
+      <SearchInner posts={posts} popularTags={popularTags} keyword={keyword} setKeyword={setKeyword} />
     </>
   );
 }
