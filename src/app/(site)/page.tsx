@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getPublishedPosts, getPopularTags } from "@/lib/notion";
 import TopPageClient from "./TopPageClient";
@@ -30,9 +29,9 @@ export default async function Home() {
         BEE logは、10代向けにコンテスト、インターン、留学、探究活動、イベントなどの挑戦機会を紹介するメディアです。
       </p>
 
-      <Suspense fallback={<div className="min-h-screen bg-[#FFFFF0]" />}>
-        <TopPageClient posts={posts} popularTags={popularTags} />
-      </Suspense>
+      {/* Suspense で包まない。React 19 は 12.8KB を超える境界の中身を末尾へ回し、
+          JS で差し替えるまで fallback を見せる（JS なしでは本文が出ず、LCP も遅れる） */}
+      <TopPageClient posts={posts} popularTags={popularTags} />
     </main>
   );
 }

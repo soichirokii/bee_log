@@ -73,13 +73,20 @@ export default function PageTransition() {
   if (!show) return null;
 
   return (
-    <div
-      role="status"
-      aria-busy="true"
-      aria-live="polite"
-      className="fixed inset-0 bg-[#FFFFF0] flex flex-col items-center justify-center z-[999]"
-    >
-      <LoadingIndicator />
-    </div>
+    <>
+      {/* 初回はサーバーの HTML に含まれ、消すのは JS。JS が動かない環境では最初から出さない */}
+      <noscript>
+        <style>{"[data-page-transition]{display:none}"}</style>
+      </noscript>
+      <div
+        data-page-transition
+        role="status"
+        aria-busy="true"
+        aria-live="polite"
+        className="fixed inset-0 bg-[#FFFFF0] flex flex-col items-center justify-center z-[999]"
+      >
+        <LoadingIndicator />
+      </div>
+    </>
   );
 }
