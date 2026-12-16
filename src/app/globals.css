@@ -112,7 +112,8 @@
 }
 
 /* 探すページの結果カード。画面に入ると下から順に現れる（--i 番目ほど少し遅れる。メニューのリンクと同じ書き方）。
-   JS が動かないときと、動きを減らす設定では最初から見せる */
+   サーバーの HTML では data-visible 付きで出すので、JS が動く前・JS なしでも見える。
+   画面外のカードを隠すときは data-instant で動かさない（SearchClient.tsx の FadeInCard） */
 .fade-in-card {
   opacity: 0;
   transform: translateY(12px);
@@ -124,11 +125,8 @@
   opacity: 1;
   transform: none;
 }
-@media (scripting: none) {
-  .fade-in-card {
-    opacity: 1;
-    transform: none;
-  }
+.fade-in-card[data-instant] {
+  transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .fade-in-card {

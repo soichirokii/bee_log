@@ -400,11 +400,11 @@ CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#0
 
 ### 9.10 その他
 
-- **PageTransition**: 初回表示とルート遷移時に全画面 `bg-[#FFFFF0] z-[999]` オーバーレイ＋LoadingIndicator を出し、先頭の優先画像が読み込めたら消す（最長8秒）。JS が動かない環境では `<noscript>` のスタイルで最初から出さない（[PageTransition.tsx](../src/app/components/PageTransition.tsx)）。
-- **LoadingIndicator**: ロゴ（動きなし）＋プログレスバー（`bg-[#092040]/20` トラックに `bg-[#FCBC2A] animate-loading-bar`）＋「読み込み中...」（紺の単色 `text-navy`。灰色に見える紺50%は使わない）（[LoadingIndicator.tsx](../src/app/components/LoadingIndicator.tsx)）。
+- **全画面の読み込み画面は出さない**: 初回表示はサーバーの HTML をそのまま見せ、クライアント遷移も前のページを残したまま次のページに切り替える。以前の PageTransition（初回と遷移のたびに全画面オーバーレイを出し、優先画像を待って消す）は、HTML にある本文を隠し、遷移では新しいページが一瞬見えてから覆われていたので廃止した。`loading.tsx` は /admin だけ。
+- **LoadingIndicator**: /admin の `loading.tsx` で使う。ロゴ（動きなし）＋プログレスバー（`bg-[#092040]/20` トラックに `bg-[#FCBC2A] animate-loading-bar`）＋「読み込み中...」（紺の単色 `text-navy`。灰色に見える紺50%は使わない）（[LoadingIndicator.tsx](../src/app/components/LoadingIndicator.tsx)）。
 - **LinePopup**: 右下固定カード（白地・`shadow-2xl`）。ヘッダー `bg-[#092040]`、CTA `bg-[#06C755]`。localStorage で一度閉じたら非表示（[LinePopup.tsx](../src/app/components/LinePopup.tsx)）。
 - **FallbackImage**: `next/image` ラッパー。読み込み失敗で `/noimage.svg` に差し替え（[src/components/FallbackImage.tsx](../src/components/FallbackImage.tsx)）。
-- **SkeletonCard / FadeInCard**: 検索ページ内に定義。スケルトンは `animate-pulse`、FadeInは `IntersectionObserver` で `opacity/translateY` を遷移（`delay = index * 40ms`、[SearchClient.tsx:39-75,479](../src/app/search/SearchClient.tsx)）。
+- **FadeInCard**: 探すページの結果カード。`IntersectionObserver` で `opacity/translateY` を遷移（`delay = index * 40ms`、動きは `globals.css` の `.fade-in-card`）。サーバーの HTML のカードは見える状態で出し、JS が動いたら画面外のカードだけを遷移なしで隠して、画面に入ったら出す。絞り込み・ページ送りで作り直したカードは透明から出す（[SearchClient.tsx](../src/app/search/SearchClient.tsx)）。
 - **記事本文レンダラ**: Notionブロック→HTML。見出し `h2` は `<span className="w-1 h-6 bg-[#FCBC2A]">` の黄色いバー付き（[posts/[slug]/page.tsx:94-98](../src/app/posts/[slug]/page.tsx)）。
 
 ---

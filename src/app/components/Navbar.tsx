@@ -9,6 +9,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { NAV_LINKS } from "@/lib/site-links";
 import { buildSearchUrl } from "@/lib/search-filters";
 import SearchIcon from "./SearchIcon";
+import { LOGO_IMAGE } from "@/constants/site";
 
 const MOBILE_MENU_ID = "mobile-menu";
 const QUICK_SEARCH_ID = "nav-quick-search";
@@ -238,10 +239,8 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
         >
           <Link href="/" className="mr-8 shrink-0">
             <Image
-              src="/Logo.svg"
+              {...LOGO_IMAGE}
               alt="BEE log"
-              width={120}
-              height={48}
               className={`w-auto h-12 origin-left transition-transform duration-slow ease-enter motion-reduce:transition-none ${scrolled ? "scale-[0.9167]" : "scale-100"}`}
             />
           </Link>
@@ -338,10 +337,8 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
           <div className="flex-1" />
           <Link href="/" className={`flex items-center justify-center ${scrolled ? "h-[9.5vw]" : "h-[10vw]"}`}>
             <Image
-              src="/Logo.svg"
+              {...LOGO_IMAGE}
               alt="BEE log"
-              width={120}
-              height={48}
               className={`w-auto h-[10vw] origin-center transition-transform duration-slow ease-enter motion-reduce:transition-none ${scrolled ? "scale-[0.95]" : "scale-100"}`}
             />
           </Link>

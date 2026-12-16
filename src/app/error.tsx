@@ -4,6 +4,7 @@ import Link from "next/link";
 import { NAVY_ACTION_BUTTON_CLASS, OUTLINE_BUTTON_CLASS } from "@/constants/buttons";
 import Image from "next/image";
 import { useEffect } from "react";
+import { LOGO_IMAGE } from "@/constants/site";
 
 export default function Error({
   error,
@@ -20,7 +21,7 @@ export default function Error({
   return (
     <div className="min-h-screen bg-[#FFFFF0] flex flex-col items-center justify-center px-6">
       <Link href="/" className="mb-8">
-        <Image src="/Logo.svg" alt="BEE log" width={120} height={48} className="h-12 w-auto" />
+        <Image {...LOGO_IMAGE} alt="BEE log" className="h-12 w-auto" />
       </Link>
       <div className="text-6xl mb-4">🐝</div>
       <h1 className="text-[#092040] text-2xl font-black mb-2">一時的なエラーが発生しました</h1>

@@ -54,10 +54,7 @@ export default function FallbackImage({
   );
 
   return (
-    <div
-      className="absolute inset-0"
-      data-page-transition-image={priority ? "true" : undefined}
-    >
+    <div className="absolute inset-0">
       {/* 読み込み中・切り替え中に見える下地 */}
       <div aria-hidden="true" className="absolute inset-0 bg-[#FFFFF0]" />
       <Image

@@ -6,6 +6,7 @@ import { categoryListingPath } from "@/lib/seo";
 import { INSTAGRAM_URL, NAV_LINKS, X_URL } from "@/lib/site-links";
 import LineIcon from "./LineIcon";
 import LineLink from "./LineLink";
+import { LOGO_IMAGE } from "@/constants/site";
 
 // hover で少し薄くなる（globals.css の .text-link）。flex-col の中で幅いっぱいに伸びないよう self-start
 const LINK_CLASS = "self-start text-[#092040] font-bold text-sm";
@@ -19,7 +20,7 @@ export default function Footer() {
           {/* ロゴ */}
           <div className="shrink-0">
             <Link href="/">
-              <Image src="/Logo.svg" alt="BEE log" width={120} height={48} className="h-12 w-auto" />
+              <Image {...LOGO_IMAGE} alt="BEE log" className="h-12 w-auto" />
             </Link>
           </div>
 
