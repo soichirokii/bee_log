@@ -42,9 +42,10 @@ export const APPLY_BUTTON_DISABLED_CLASS = `flex w-full ${BUTTON_SHAPE} ${WITHOU
 
 // チップ（タグ・締切の月・絞り込みの選択肢）の押下。少し縮む（速さはボタンと同じ）
 export const CHIP_PRESS_CLASS = "[transition:color_var(--dur-fast)_var(--ease-enter),background-color_var(--dur-fast)_var(--ease-enter),border-color_var(--dur-fast)_var(--ease-enter),transform_var(--press-dur)_var(--ease-enter)] active:scale-press";
-// カード（活動カード・締切の月のカード）の hover。線と影はゆっくり（--dur-slow）、
+// カード（活動カード・締切の月のカード）の hover。線と影はすぐ応える（--dur-base）。
+// 写真の拡大は大きく動くのでゆっくり（--dur-slow、ActivityCard の IMAGE_ZOOM_CLASS）。
 // 押下の縮みは --press-dur（押すと速く、離すとゆっくり）にするため、transition は性質ごとに書く
 export const CARD_MOTION_CLASS =
-  "[transition:border-color_var(--dur-slow)_var(--ease-enter),box-shadow_var(--dur-slow)_var(--ease-enter),transform_var(--press-dur)_var(--ease-enter)] hover:border-line-strong hover:shadow-card";
+  "[transition:border-color_var(--dur-base)_var(--ease-enter),box-shadow_var(--dur-base)_var(--ease-enter),transform_var(--press-dur)_var(--ease-enter)] hover:border-line-strong hover:shadow-card";
 // 矢印カプセルのないカードの押下。幅が広いので縮みは浅い --press-scale-wide（矢印付きのカードは矢印だけが縮む）
 export const CARD_PRESS_CLASS = "active:scale-press-wide";
