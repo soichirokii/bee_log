@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import CloseButton from "@/app/components/CloseButton";
 import { usePathname } from "next/navigation";
 import LineIcon from "./LineIcon";
 import LineLink from "./LineLink";
 import { LINE_BUTTON_CLASS } from "@/constants/buttons";
+import { canFocus, focusableBefore } from "@/lib/focusable";
 
 const STORAGE_KEY = "line_popup_dismissed";
 
@@ -19,6 +20,9 @@ export default function LinePopup() {
   // mounted: DOM に置くか / shown: 見せるか。分けておくと出入りの両方でフェードできる
   const [mounted, setMounted] = useState(false);
   const [shown, setShown] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // キーボードで案内の中に入ってくる直前にいた場所。閉じたらそこへ戻す
+  const returnFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     // 一度閉じたユーザーには表示しない（ストレージが使えない環境では毎回出す）
@@ -44,6 +48,15 @@ export default function LinePopup() {
   }, [mounted]);
 
   const dismiss = () => {
+    // 閉じると inert になり、中にあったフォーカスは行き場を失って body に落ちる。
+    // その前に、入ってくる直前の場所（なければページの並びで1つ前）へ移しておく。
+    // この案内は自分から出てくるもので開くボタンがないので、戻り先はこの2つで決める
+    const root = rootRef.current;
+    if (root && root.contains(document.activeElement)) {
+      const back = returnFocusRef.current;
+      const target = canFocus(back) && !root.contains(back) ? back : focusableBefore(root);
+      target?.focus({ preventScroll: true });
+    }
     setShown(false);
     try {
       localStorage.setItem(STORAGE_KEY, "1");
@@ -54,7 +67,19 @@ export default function LinePopup() {
 
   return (
     <div
+      ref={rootRef}
       inert={!shown}
+      onFocus={(e) => {
+        const from = e.relatedTarget;
+        if (from instanceof HTMLElement && !e.currentTarget.contains(from)) returnFocusRef.current = from;
+      }}
+      // 中にフォーカスがあるときだけ Esc で閉じる。ページ全体の Esc や端末の「戻る」は横取りしない
+      // （開いたままでも読むのを邪魔しない、モーダルでない案内なので）
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || e.nativeEvent.isComposing) return;
+        e.preventDefault();
+        dismiss();
+      }}
       onTransitionEnd={(e) => {
         if (e.target === e.currentTarget && e.propertyName === "opacity" && !shown) setMounted(false);
       }}

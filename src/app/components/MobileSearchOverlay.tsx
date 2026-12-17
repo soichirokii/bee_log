@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { focusablesIn } from "@/lib/focusable";
 import { createPortal, flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import type { Post } from "@/types/notion";
@@ -69,7 +70,7 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
     const restore = inertOthers([dialog]);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
-      const items = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input, a[href]')).filter((element) => !element.closest("[inert]") && element.getClientRects().length > 0);
+      const items = focusablesIn(dialog);
       const first = items[0], last = items[items.length - 1];
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { FOCUSABLE } from "@/lib/focusable";
 import { inertOthers } from "@/lib/inert-others";
 import { useCloseRequest } from "@/lib/use-close-request";
 import CloseButton from "@/app/components/CloseButton";
@@ -14,7 +15,6 @@ import { LOGO_IMAGE } from "@/constants/site";
 
 const MOBILE_MENU_ID = "mobile-menu";
 const QUICK_SEARCH_ID = "nav-quick-search";
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 function useScrolled(threshold: number, enabled: boolean) {
   const [scrolled, setScrolled] = useState(false);
