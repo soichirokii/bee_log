@@ -15,6 +15,8 @@ module.exports = {
         fast: "var(--dur-fast)",
         base: "var(--dur-base)",
         slow: "var(--dur-slow)",
+        // 押下の縮み。押しているあいだは速く、離すとゆっくり（globals.css の --press-dur）
+        press: "var(--press-dur)",
       },
       transitionTimingFunction: {
         DEFAULT: "var(--ease-enter)",
@@ -31,6 +33,11 @@ module.exports = {
         "navy-sub": "var(--color-navy-sub)",
         line: "var(--color-line)",
         "line-strong": "var(--color-line-strong)",
+      },
+      // 押したときの縮み（globals.css の --press-scale）。active:scale-press / active:scale-press-wide
+      scale: {
+        press: "var(--press-scale)",
+        "press-wide": "var(--press-scale-wide)",
       },
       borderRadius: {
         card: "var(--radius-card)",

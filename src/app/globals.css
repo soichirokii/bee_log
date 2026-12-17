@@ -4,7 +4,8 @@
 
 /* 動きのトークン。速さとカーブはこの中から選ぶ（Tailwind の duration-fast / ease-enter などからも参照） */
 :root {
-  --dur-fast: 160ms;   /* 色・押下 */
+  --dur-press: 100ms;  /* 押した瞬間の縮み（離したときは --dur-base でゆっくり戻る） */
+  --dur-fast: 160ms;   /* 色・小さな出入り */
   --dur-base: 280ms;   /* ホバーの浮き・フェード */
   --dur-slow: 450ms;   /* ナビの変形・パネル開閉 */
   --dur-reveal: 700ms; /* 全画面メニューの円展開 */
@@ -14,6 +15,13 @@
   /* 上の 2 本を時間反転したもの。開いた動きをそのまま巻き戻して閉じるときに使う */
   --ease-enter-reverse: cubic-bezier(0.64, 0, 0.78, 0);
   --ease-spring-reverse: cubic-bezier(0.36, 0, 0.66, -0.56);
+  /* 押したときの縮み。小さい部品（ボタン・チップ・丸ボタン）と、幅の広い部品（全幅のボタン・カード）の 2 段階。
+     広いものを同じ割合で縮めると端が大きく動くので浅くする */
+  --press-scale: 0.96;
+  --press-scale-wide: 0.98;
+  /* 縮む・戻る動きの長さ。押しているあいだは下の :active で --dur-press に変わり、速く縮む。
+     離すと --dur-base に戻り、ゆっくり元の大きさへ戻る。押下の transform の transition はこれを使う（Tailwind では duration-press） */
+  --press-dur: var(--dur-base);
 
   /* 色と面のトークン。Tailwind の text-navy-sub / border-line / rounded-card などからも参照する */
   --color-surface: #F7F5E8;
@@ -45,6 +53,9 @@
     --dur-base: 1ms;
     --dur-slow: 1ms;
     --dur-reveal: 1ms;
+    --dur-press: 1ms;
+    --press-scale: 1;
+    --press-scale-wide: 1;
   }
 }
 
@@ -52,6 +63,19 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+}
+
+/* 押しているあいだだけ、縮む動きを速くする（子の要素にも引き継がれる） */
+:active {
+  --press-dur: var(--dur-press);
+}
+
+/* 押せるものの共通の作法。
+   - iOS のタップ時の灰色の四角は出さない（角丸のボタンに四角が重なるため）。押した反応は各部品の :active で出す
+   - 二度押しで画面が拡大しないようにする（矢印を素早く2回押したときなど）。ピンチでの拡大はそのまま */
+a, button, input, select, textarea, label, summary, [role="button"], [role="switch"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 /* 細い二色の輪郭で、明るい面と写真の上の両方で位置を示す。 */
@@ -148,7 +172,7 @@
   overflow: hidden;
   background-color: #092040;
   color: #FCBC2A;
-  transition: transform var(--dur-fast) var(--ease-enter);
+  transition: transform var(--press-dur) var(--ease-enter);
 }
 .arrow-capsule[data-size="lg"] {
   width: 60px;
@@ -181,7 +205,7 @@
   height: 18px;
 }
 :is(a, button):active .arrow-capsule {
-  transform: scale(0.96);
+  transform: scale(var(--press-scale));
 }
 :is(a, button):disabled .arrow-capsule {
   transform: none;
@@ -196,6 +220,10 @@
    hover で文字が少し薄くなる（不透明度 70%）。アイコン付きのリンクやボタンも、全体ごと薄くする */
 .text-link {
   transition: opacity var(--dur-fast) var(--ease-enter);
+}
+/* タップした瞬間も hover と同じ薄さにする（タップ時の灰色の四角を消した代わり） */
+.text-link:active {
+  opacity: 0.7;
 }
 @media (hover: hover) {
   .text-link:hover {
@@ -240,7 +268,7 @@ body.menu-open .navbar-fixed {
   right: var(--scrollbar-comp, 0px);
 }
 
-/* PC ナビのピル。hover は黄色になるだけ。押したときは 0.96 倍（ほかのボタンとそろえる） */
+/* PC ナビのピル。hover は黄色になるだけ。押したときは --press-scale（ほかのボタンとそろえる） */
 .nav-pill {
   font-weight: 700;
   color: #092040;
@@ -248,7 +276,7 @@ body.menu-open .navbar-fixed {
   white-space: nowrap;
   transition:
     background-color var(--dur-fast) var(--ease-enter),
-    transform var(--dur-fast) var(--ease-enter),
+    transform var(--press-dur) var(--ease-enter),
     padding var(--dur-slow) var(--ease-enter);
 }
 .nav-pill[aria-current="page"],
@@ -261,17 +289,18 @@ body.menu-open .navbar-fixed {
   }
 }
 .nav-pill:active {
-  transform: scale(0.96);
+  transform: scale(var(--press-scale));
 }
 
 /* モバイル全画面メニュー。--menu-x / --menu-y / --menu-r は Navbar.tsx が実寸で入れる */
-/* 閉じる動きも開く時と同じ速さ・カーブで、ゆっくり畳む */
+/* 閉じる動きは開くより1段短く（--dur-slow）、だんだん速くなって畳む（--ease-exit）。
+   出したものは「閉じるは開くより1段短く」で統一（docs/ui-quality-benchmark-2026-12.md） */
 .mobile-menu {
   clip-path: circle(0px at var(--menu-x, 100%) var(--menu-y, 0px));
   visibility: hidden;
   transition:
-    clip-path var(--dur-reveal) var(--ease-enter),
-    visibility 0s linear var(--dur-reveal);
+    clip-path var(--dur-slow) var(--ease-exit),
+    visibility 0s linear var(--dur-slow);
 }
 .mobile-menu[data-state="open"] {
   clip-path: circle(var(--menu-r, 150vmax) at var(--menu-x, 100%) var(--menu-y, 0px));
@@ -301,10 +330,10 @@ body.menu-open .navbar-fixed {
     transform var(--dur-slow) var(--ease-enter) calc(200ms + var(--i, 0) * 60ms);
 }
 .mobile-menu-link {
-  transition: transform var(--dur-fast) var(--ease-enter);
+  transition: transform var(--press-dur) var(--ease-enter);
 }
 .mobile-menu-link:active {
-  transform: scale(0.96);
+  transform: scale(var(--press-scale));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -358,13 +387,15 @@ input[type="search"]::-webkit-textfield-decoration-container {
   opacity: 0;
   transform: translateY(16px);
   pointer-events: none;
-  transition: opacity var(--dur-base) var(--ease-exit), transform var(--dur-base) var(--ease-exit), visibility var(--dur-base);
+  /* 閉じるは開くより1段短く（--dur-fast） */
+  transition: opacity var(--dur-fast) var(--ease-exit), transform var(--dur-fast) var(--ease-exit), visibility var(--dur-fast);
 }
 .mobile-search-overlay--open {
   visibility: visible;
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
+  transition-duration: var(--dur-base);
   transition-timing-function: var(--ease-enter);
 }
 .search-accordion {

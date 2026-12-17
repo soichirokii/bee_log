@@ -14,6 +14,7 @@
 |---|---|
 | [カード・検索・詳細の再設計](card-search-detail-redesign-plan.md) | #46の計画・実施記録。ポスター拡大は後続#48で削除済み |
 | [お問い合わせ計画](contact-form-plan.md) | #10の設計・適用記録。現在のAPI・環境変数は実装と開発ガイドで確認 |
+| [部品の品質ベンチマーク（2026-12-16）](ui-quality-benchmark-2026-12.md) | Linear・Stripe・Apple・Airbnb の実測値と各ガイドラインの作法、BEElog との差。数値は調査時点 |
 | [次期アップデート調査](major-update-research-plan.md) | 調査時点の数値と提案。承認済みの実装一覧ではない |
 | [毎年開催候補（2026-11-22）](annual-candidates-2026-11-22.md) | 当時の掲載状態と候補。「明日締切」等は当時の表現。現在値として流用しない |
 | [Phase 1品質改善](phase1-content-quality.md) | 過去のNotion修正記録と保留事項。現在のデータを確認した記録ではない。未解決#66・#67あり |

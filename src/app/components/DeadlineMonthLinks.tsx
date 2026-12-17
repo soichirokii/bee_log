@@ -1,12 +1,13 @@
 import Link from "next/link";
 import ArrowCapsule from "./ArrowCapsule";
+import { CARD_MOTION_CLASS, CHIP_PRESS_CLASS } from "@/constants/buttons";
 import { deadlineMonthPath, fullMonthLabel, monthLabel, yearLabel, type DeadlineMonth } from "@/lib/deadline-months";
 
 // 締切月のまとめ（/deadlines/YYYY-MM）へのリンク。同じ月の一覧から2つの形を作る。
 //   - DeadlineMonthPills：1行に並ぶボタン（まとめページの上・PCのトップと探すページ・スマホの検索画面）
 //   - DeadlineMonthTiles：カード（まとめページの下）
 
-const PILL_CLASS = "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors";
+const PILL_CLASS = `inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium ${CHIP_PRESS_CLASS}`;
 
 // scroll：折り返さず、カードの端まで使って横にスクロールさせる（スマホの検索画面。カードの余白 p-4 に合わせる）。
 // 上下の余白は、フォーカスの枠がスクロール領域で切れないようにするため
@@ -43,7 +44,7 @@ export function DeadlineMonthTiles({ months }: { months: DeadlineMonth[] }) {
         <li key={month}>
           <Link
             href={deadlineMonthPath(month)}
-            className="flex h-full flex-col rounded-card border border-line bg-surface p-4 text-navy transition-[border-color,box-shadow] duration-slow ease-enter hover:border-line-strong hover:shadow-card"
+            className={`flex h-full flex-col rounded-card border border-line bg-surface p-4 text-navy ${CARD_MOTION_CLASS}`}
           >
             <span className="text-xs text-navy-sub">{yearLabel(month)}</span>
             <span className="text-xl font-black md:text-2xl">{monthLabel(month)}</span>
