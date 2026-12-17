@@ -18,6 +18,7 @@ import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { ALL_OPEN_ACTIVITIES_LABEL, categoryListingHeading, categoryListingPath } from "@/lib/seo";
 import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
+import { useRestoreScrollLeft } from "@/lib/use-restore-scroll-left";
 import { DeadlineMonthPills } from "@/app/components/DeadlineMonthLinks";
 import { DEADLINES_LABEL, openDeadlineMonths } from "@/lib/deadline-months";
 
@@ -174,8 +175,10 @@ function rowItemWidth(count: number): string {
   return count >= ROW_PEEK_MIN ? "calc(30% - 11px)" : "calc(33.333% - 11px)";
 }
 
-function ScrollRow({ children }: { children: React.ReactNode }) {
+// id：ページの中で列を見分ける名前。詳細から戻ったときに、この列の横の位置を戻すのに使う
+function ScrollRow({ id, children }: { id: string; children: React.ReactNode }) {
   const ref = useRef<HTMLUListElement>(null);
+  useRestoreScrollLeft(ref, id);
   const [canLeft, setCanLeft] = useState(false);
   const [canRight, setCanRight] = useState(false);
   const [arrowTop, setArrowTop] = useState<number | null>(null);
@@ -353,7 +356,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
                 <h2 className="text-[#092040] text-2xl font-black">おすすめ</h2>
                 <ViewMoreButton href="/search" label={ALL_OPEN_ACTIVITIES_LABEL} />
               </div>
-              <ScrollRow>
+              <ScrollRow id="featured">
                 {featuredPosts.map((post, index) => (
                   <li key={post.id} className="shrink-0" style={{ width: rowItemWidth(featuredPosts.length) }}>
                     <ActivityCard post={post} imagePriority={index < priorityFeaturedCount} />
@@ -371,7 +374,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
                 </h2>
                 <ViewMoreButton href={categoryListingPath(cat.name)} label={categoryListingHeading(cat.name)} />
               </div>
-              <ScrollRow>
+              <ScrollRow id={cat.slug}>
                 {filtered.map((post, postIndex) => (
                   <li key={post.id} className="shrink-0" style={{ width: rowItemWidth(filtered.length) }}>
                     <ActivityCard
