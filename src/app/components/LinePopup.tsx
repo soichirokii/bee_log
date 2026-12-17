@@ -58,8 +58,9 @@ export default function LinePopup() {
       onTransitionEnd={(e) => {
         if (e.target === e.currentTarget && e.propertyName === "opacity" && !shown) setMounted(false);
       }}
-      className={`line-popup fixed bottom-6 left-4 md:left-auto md:right-4 z-50 ${isPostPage ? "max-md:hidden" : ""} transition-[opacity,transform] duration-slow motion-reduce:translate-y-0 ${
-        shown ? "opacity-100 translate-y-0 ease-enter" : "opacity-0 translate-y-4 ease-exit pointer-events-none"
+      className={`line-popup fixed bottom-6 left-4 md:left-auto md:right-4 z-50 ${isPostPage ? "max-md:hidden" : ""} transition-[opacity,transform] motion-reduce:translate-y-0 ${
+        // 閉じるは開くより1段短く（450ms → 280ms）
+        shown ? "opacity-100 translate-y-0 duration-slow ease-enter" : "opacity-0 translate-y-4 duration-base ease-exit pointer-events-none"
       }`}
     >
       <div className="bg-surface shadow-2xl w-52 md:w-64 overflow-hidden rounded-2xl">

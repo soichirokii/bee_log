@@ -293,13 +293,14 @@ body.menu-open .navbar-fixed {
 }
 
 /* モバイル全画面メニュー。--menu-x / --menu-y / --menu-r は Navbar.tsx が実寸で入れる */
-/* 閉じる動きも開く時と同じ速さ・カーブで、ゆっくり畳む */
+/* 閉じる動きは開くより1段短く（--dur-slow）、だんだん速くなって畳む（--ease-exit）。
+   出したものは「閉じるは開くより1段短く」で統一（docs/ui-quality-benchmark-2026-12.md） */
 .mobile-menu {
   clip-path: circle(0px at var(--menu-x, 100%) var(--menu-y, 0px));
   visibility: hidden;
   transition:
-    clip-path var(--dur-reveal) var(--ease-enter),
-    visibility 0s linear var(--dur-reveal);
+    clip-path var(--dur-slow) var(--ease-exit),
+    visibility 0s linear var(--dur-slow);
 }
 .mobile-menu[data-state="open"] {
   clip-path: circle(var(--menu-r, 150vmax) at var(--menu-x, 100%) var(--menu-y, 0px));
@@ -386,13 +387,15 @@ input[type="search"]::-webkit-textfield-decoration-container {
   opacity: 0;
   transform: translateY(16px);
   pointer-events: none;
-  transition: opacity var(--dur-base) var(--ease-exit), transform var(--dur-base) var(--ease-exit), visibility var(--dur-base);
+  /* 閉じるは開くより1段短く（--dur-fast） */
+  transition: opacity var(--dur-fast) var(--ease-exit), transform var(--dur-fast) var(--ease-exit), visibility var(--dur-fast);
 }
 .mobile-search-overlay--open {
   visibility: visible;
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
+  transition-duration: var(--dur-base);
   transition-timing-function: var(--ease-enter);
 }
 .search-accordion {
