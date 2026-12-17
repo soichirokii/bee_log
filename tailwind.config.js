@@ -15,6 +15,8 @@ module.exports = {
         fast: "var(--dur-fast)",
         base: "var(--dur-base)",
         slow: "var(--dur-slow)",
+        // 押下の縮み。押しているあいだは速く、離すとゆっくり（globals.css の --press-dur）
+        press: "var(--press-dur)",
       },
       transitionTimingFunction: {
         DEFAULT: "var(--ease-enter)",

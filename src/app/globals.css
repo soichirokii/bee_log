@@ -4,7 +4,8 @@
 
 /* 動きのトークン。速さとカーブはこの中から選ぶ（Tailwind の duration-fast / ease-enter などからも参照） */
 :root {
-  --dur-fast: 160ms;   /* 色・押下 */
+  --dur-press: 100ms;  /* 押した瞬間の縮み（離したときは --dur-base でゆっくり戻る） */
+  --dur-fast: 160ms;   /* 色・小さな出入り */
   --dur-base: 280ms;   /* ホバーの浮き・フェード */
   --dur-slow: 450ms;   /* ナビの変形・パネル開閉 */
   --dur-reveal: 700ms; /* 全画面メニューの円展開 */
@@ -15,9 +16,12 @@
   --ease-enter-reverse: cubic-bezier(0.64, 0, 0.78, 0);
   --ease-spring-reverse: cubic-bezier(0.36, 0, 0.66, -0.56);
   /* 押したときの縮み。小さい部品（ボタン・チップ・丸ボタン）と、幅の広い部品（全幅のボタン・カード）の 2 段階。
-     広いものを同じ割合で縮めると端が大きく動くので浅くする。速さは --dur-fast */
+     広いものを同じ割合で縮めると端が大きく動くので浅くする */
   --press-scale: 0.96;
   --press-scale-wide: 0.98;
+  /* 縮む・戻る動きの長さ。押しているあいだは下の :active で --dur-press に変わり、速く縮む。
+     離すと --dur-base に戻り、ゆっくり元の大きさへ戻る。押下の transform の transition はこれを使う（Tailwind では duration-press） */
+  --press-dur: var(--dur-base);
 
   /* 色と面のトークン。Tailwind の text-navy-sub / border-line / rounded-card などからも参照する */
   --color-surface: #F7F5E8;
@@ -49,6 +53,7 @@
     --dur-base: 1ms;
     --dur-slow: 1ms;
     --dur-reveal: 1ms;
+    --dur-press: 1ms;
     --press-scale: 1;
     --press-scale-wide: 1;
   }
@@ -58,6 +63,11 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+}
+
+/* 押しているあいだだけ、縮む動きを速くする（子の要素にも引き継がれる） */
+:active {
+  --press-dur: var(--dur-press);
 }
 
 /* 押せるものの共通の作法。
@@ -162,7 +172,7 @@ a, button, input, select, textarea, label, summary, [role="button"], [role="swit
   overflow: hidden;
   background-color: #092040;
   color: #FCBC2A;
-  transition: transform var(--dur-fast) var(--ease-enter);
+  transition: transform var(--press-dur) var(--ease-enter);
 }
 .arrow-capsule[data-size="lg"] {
   width: 60px;
@@ -266,7 +276,7 @@ body.menu-open .navbar-fixed {
   white-space: nowrap;
   transition:
     background-color var(--dur-fast) var(--ease-enter),
-    transform var(--dur-fast) var(--ease-enter),
+    transform var(--press-dur) var(--ease-enter),
     padding var(--dur-slow) var(--ease-enter);
 }
 .nav-pill[aria-current="page"],
@@ -319,7 +329,7 @@ body.menu-open .navbar-fixed {
     transform var(--dur-slow) var(--ease-enter) calc(200ms + var(--i, 0) * 60ms);
 }
 .mobile-menu-link {
-  transition: transform var(--dur-fast) var(--ease-enter);
+  transition: transform var(--press-dur) var(--ease-enter);
 }
 .mobile-menu-link:active {
   transform: scale(var(--press-scale));

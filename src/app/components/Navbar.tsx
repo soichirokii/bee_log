@@ -319,7 +319,7 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
               aria-expanded={quickSearchOpen}
               aria-controls={QUICK_SEARCH_ID}
               onClick={() => (quickSearchOpen ? closeQuickSearch() : setQuickSearchOpen(true))}
-              className="w-11 h-11 flex items-center justify-center rounded-full bg-[#FCBC2A] border-2 border-[#092040] shadow-[0_3px_0_#092040] shrink-0 transition-transform active:scale-press"
+              className="w-11 h-11 flex items-center justify-center rounded-full bg-[#FCBC2A] border-2 border-[#092040] shadow-[0_3px_0_#092040] shrink-0 transition-transform duration-press ease-enter active:scale-press"
             >
               <SearchIcon />
             </button>
