@@ -9,6 +9,7 @@ import { NAVY_BUTTON_CLASS } from "@/constants/buttons";
 import { buildSearchUrl, countFilteredPosts, type SearchFilters } from "@/lib/search-filters";
 import { DEADLINES_LABEL, openDeadlineMonths } from "@/lib/deadline-months";
 import { inertOthers } from "@/lib/inert-others";
+import { useCloseRequest } from "@/lib/use-close-request";
 import { track } from "@/lib/track";
 import ArrowCapsule from "./ArrowCapsule";
 import CloseButton from "./CloseButton";
@@ -48,6 +49,9 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
     inputRef.current?.focus({ preventScroll: true });
   };
 
+  // Esc・端末の戻るボタンで閉じ、開いたボタンへフォーカスを戻す（close の中）
+  useCloseRequest(open, close);
+
   useEffect(() => { setMounted(true); }, []);
   useEffect(() => {
     const element = capsuleRef.current;
@@ -64,7 +68,6 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
     document.body.classList.add("menu-open");
     const restore = inertOthers([dialog]);
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); close(); }
       if (event.key !== "Tab") return;
       const items = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input, a[href]')).filter((element) => !element.closest("[inert]") && element.getClientRects().length > 0);
       const first = items[0], last = items[items.length - 1];

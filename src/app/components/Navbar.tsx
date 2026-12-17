@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { inertOthers } from "@/lib/inert-others";
+import { useCloseRequest } from "@/lib/use-close-request";
 import CloseButton from "@/app/components/CloseButton";
 import Link from "next/link";
 import Image from "next/image";
@@ -141,7 +142,7 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  // メニューを開いている間: 背景スクロールのロック、背景の inert 化、フォーカス管理、Esc で閉じる
+  // メニューを開いている間: 背景スクロールのロック、背景の inert 化、フォーカス管理（閉じる要求は useCloseRequest）
   useEffect(() => {
     if (!menuOpen) return;
     const root = document.documentElement;
@@ -160,11 +161,6 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
     });
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setMenuOpen(false);
-        hamburgerRef.current?.focus();
-        return;
-      }
       // inert 未対応ブラウザ向けに、Tab をナビとメニューの中で循環させる
       if (e.key !== "Tab") return;
       const items = focusables();
@@ -217,6 +213,13 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
     // 閉じたパネルは inert になるので、フォーカスを開くボタンへ戻す
     if (quickSearchOpen) quickToggleRef.current?.focus();
   };
+
+  // Esc・端末の戻るボタンで閉じる。メニューは閉じたあと開いたボタンへフォーカスを戻す（リンクで移ったときは移った先のまま）
+  useCloseRequest(menuOpen, () => {
+    setMenuOpen(false);
+    hamburgerRef.current?.focus({ preventScroll: true });
+  });
+  useCloseRequest(quickSearchOpen, closeQuickSearch);
 
   const pillPad = scrolled ? "px-6 py-3" : "px-6 py-2.5";
 
@@ -304,7 +307,6 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
                 onChange={(e) => setQuickKeyword(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229)) e.preventDefault();
-                  if (e.key === "Escape") closeQuickSearch();
                 }}
                 className="w-[190px] shrink-0 text-sm text-[#092040] placeholder-[#092040]/50 bg-transparent border-0 border-b-2 border-[#092040] py-1"
               />
