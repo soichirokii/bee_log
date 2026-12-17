@@ -14,6 +14,10 @@
   /* 上の 2 本を時間反転したもの。開いた動きをそのまま巻き戻して閉じるときに使う */
   --ease-enter-reverse: cubic-bezier(0.64, 0, 0.78, 0);
   --ease-spring-reverse: cubic-bezier(0.36, 0, 0.66, -0.56);
+  /* 押したときの縮み。小さい部品（ボタン・チップ・丸ボタン）と、幅の広い部品（全幅のボタン・カード）の 2 段階。
+     広いものを同じ割合で縮めると端が大きく動くので浅くする。速さは --dur-fast */
+  --press-scale: 0.96;
+  --press-scale-wide: 0.98;
 
   /* 色と面のトークン。Tailwind の text-navy-sub / border-line / rounded-card などからも参照する */
   --color-surface: #F7F5E8;
@@ -45,6 +49,8 @@
     --dur-base: 1ms;
     --dur-slow: 1ms;
     --dur-reveal: 1ms;
+    --press-scale: 1;
+    --press-scale-wide: 1;
   }
 }
 
@@ -52,6 +58,14 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+}
+
+/* 押せるものの共通の作法。
+   - iOS のタップ時の灰色の四角は出さない（角丸のボタンに四角が重なるため）。押した反応は各部品の :active で出す
+   - 二度押しで画面が拡大しないようにする（矢印を素早く2回押したときなど）。ピンチでの拡大はそのまま */
+a, button, input, select, textarea, label, summary, [role="button"], [role="switch"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 /* 細い二色の輪郭で、明るい面と写真の上の両方で位置を示す。 */
@@ -181,7 +195,7 @@
   height: 18px;
 }
 :is(a, button):active .arrow-capsule {
-  transform: scale(0.96);
+  transform: scale(var(--press-scale));
 }
 :is(a, button):disabled .arrow-capsule {
   transform: none;
@@ -196,6 +210,10 @@
    hover で文字が少し薄くなる（不透明度 70%）。アイコン付きのリンクやボタンも、全体ごと薄くする */
 .text-link {
   transition: opacity var(--dur-fast) var(--ease-enter);
+}
+/* タップした瞬間も hover と同じ薄さにする（タップ時の灰色の四角を消した代わり） */
+.text-link:active {
+  opacity: 0.7;
 }
 @media (hover: hover) {
   .text-link:hover {
@@ -240,7 +258,7 @@ body.menu-open .navbar-fixed {
   right: var(--scrollbar-comp, 0px);
 }
 
-/* PC ナビのピル。hover は黄色になるだけ。押したときは 0.96 倍（ほかのボタンとそろえる） */
+/* PC ナビのピル。hover は黄色になるだけ。押したときは --press-scale（ほかのボタンとそろえる） */
 .nav-pill {
   font-weight: 700;
   color: #092040;
@@ -261,7 +279,7 @@ body.menu-open .navbar-fixed {
   }
 }
 .nav-pill:active {
-  transform: scale(0.96);
+  transform: scale(var(--press-scale));
 }
 
 /* モバイル全画面メニュー。--menu-x / --menu-y / --menu-r は Navbar.tsx が実寸で入れる */
@@ -304,7 +322,7 @@ body.menu-open .navbar-fixed {
   transition: transform var(--dur-fast) var(--ease-enter);
 }
 .mobile-menu-link:active {
-  transform: scale(0.96);
+  transform: scale(var(--press-scale));
 }
 
 @media (prefers-reduced-motion: reduce) {

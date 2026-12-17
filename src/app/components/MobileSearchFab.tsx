@@ -7,9 +7,9 @@ import { buildSearchUrl } from "@/lib/search-filters";
 import SearchIcon from "./SearchIcon";
 
 // 丸い FAB の見た目（詳細ページ・全画面検索の入口で共通）。位置は使う側で付ける。
-// hover では何もせず、押したときだけ 0.96 倍（影は変えない）
+// hover では何もせず、押したときだけ少し縮む（--press-scale。影は変えない）
 export const FAB_BASE_CLASS =
-  "w-14 h-14 rounded-full bg-[#FCBC2A] border-2 border-[#092040] shadow-[0_4px_0_#092040] flex items-center justify-center shrink-0 transition-transform active:scale-[0.96] motion-reduce:transform-none";
+  "w-14 h-14 rounded-full bg-[#FCBC2A] border-2 border-[#092040] shadow-[0_4px_0_#092040] flex items-center justify-center shrink-0 transition-transform active:scale-press";
 
 export default function MobileSearchFab() {
   const pathname = usePathname();

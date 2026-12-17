@@ -13,12 +13,12 @@ import { isFree } from "@/lib/fee";
 import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { NOIMAGE_SRC } from "@/lib/noimage";
 import { track } from "@/lib/track";
+import { CARD_MOTION_CLASS, CARD_PRESS_CLASS } from "@/constants/buttons";
 
 // 面：温かいアイボリー、線は紺8%、角丸16px。hover と キーボードのフォーカスで線が濃くなり、画像が少し寄る。影は hover だけ
-// （フォーカスは全体共通のフォーカス枠が影の位置に出るため、重ねない）。
+// （フォーカスは全体共通のフォーカス枠が影の位置に出るため、重ねない）。押すとカード全体が少し縮む（幅が広いので浅い --press-scale-wide）。
 // h-full で親（li など）の高さいっぱいに伸びるので、行の中でいちばん高いカードに合う。
-const CARD_CLASS =
-  "group flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface transition-[border-color,box-shadow] duration-slow ease-enter hover:border-line-strong hover:shadow-card focus-visible:border-line-strong";
+const CARD_CLASS = `group flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface ${CARD_MOTION_CLASS} ${CARD_PRESS_CLASS} focus-visible:border-line-strong`;
 // 画像の寄り。拡大は外枠にかける（FallbackImage が画像自体に opacity の transition を持つため）
 const IMAGE_ZOOM_CLASS =
   "absolute inset-0 transition-transform duration-slow ease-enter group-hover:scale-[1.04] group-focus-visible:scale-[1.04]";

@@ -32,6 +32,11 @@ module.exports = {
         line: "var(--color-line)",
         "line-strong": "var(--color-line-strong)",
       },
+      // 押したときの縮み（globals.css の --press-scale）。active:scale-press / active:scale-press-wide
+      scale: {
+        press: "var(--press-scale)",
+        "press-wide": "var(--press-scale-wide)",
+      },
       borderRadius: {
         card: "var(--radius-card)",
       },
