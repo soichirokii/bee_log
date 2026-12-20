@@ -5,10 +5,16 @@ import CloseButton from "@/app/components/CloseButton";
 import { usePathname } from "next/navigation";
 import LineIcon from "./LineIcon";
 import LineLink from "./LineLink";
-import { LINE_BUTTON_CLASS } from "@/constants/buttons";
+import { CHIP_PRESS_CLASS, LINE_BUTTON_CLASS } from "@/constants/buttons";
 import { canFocus, focusableBefore } from "@/lib/focusable";
+import { INSTAGRAM_URL, X_URL } from "@/lib/site-links";
+import { InstagramIcon, XIcon } from "./SocialIcons";
 
-const STORAGE_KEY = "line_popup_dismissed";
+// LINE だけの案内だったときは "line_popup_dismissed"。Instagram・X を足したので、閉じた人にも一度だけ出し直す
+const STORAGE_KEY = "follow_popup_dismissed";
+
+// Instagram・X の丸ボタン。紺の線だけで、hover で紺に塗られる（押せる範囲は 44px）
+const SNS_BUTTON_CLASS = `flex size-11 items-center justify-center rounded-full border-2 border-[#092040] text-[#092040] hover:bg-[#092040] hover:text-[#FFFFF0] ${CHIP_PRESS_CLASS}`;
 
 export default function LinePopup() {
   const pathname = usePathname();
@@ -88,13 +94,13 @@ export default function LinePopup() {
         shown ? "opacity-100 translate-y-0 duration-slow ease-enter" : "opacity-0 translate-y-4 duration-base ease-exit pointer-events-none"
       }`}
     >
-      <div className="bg-surface shadow-2xl w-52 md:w-64 overflow-hidden rounded-2xl">
+      <div className="bg-surface shadow-2xl w-56 md:w-64 overflow-hidden rounded-2xl">
         {/* 閉じるボタン。紺の帯の上なのでクリームの×だけ（丸なし）。押せる範囲は 44px で、×が帯の中に収まる位置に置く */}
         <CloseButton onClick={dismiss} label="閉じる" tone="cream" size="sm" circle={false} className="absolute -top-1.5 -right-1.5 md:-top-0.5 md:-right-0.5 z-10" />
 
         {/* ヘッダー */}
         <div className="bg-[#092040] px-3 md:px-4 py-2 md:py-3">
-          <span className="text-white text-xs md:text-sm font-bold">BEE log LINE公式</span>
+          <span className="text-white text-xs md:text-sm font-bold">BEE logをフォロー</span>
         </div>
 
         {/* 本文 */}
@@ -106,6 +112,19 @@ export default function LinePopup() {
             <LineIcon />
             友だち追加する
           </LineLink>
+
+          {/* Instagram・X。文字は左、ボタンは右に寄せる */}
+          <div className="mt-2 md:mt-3 flex items-center justify-between gap-2">
+            <span className="text-[#092040] text-xs font-bold">SNSもフォロー</span>
+            <div className="flex gap-2">
+              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="Instagramでフォロー" className={SNS_BUTTON_CLASS}>
+                <InstagramIcon size={18} />
+              </a>
+              <a href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="Xでフォロー" className={SNS_BUTTON_CLASS}>
+                <XIcon size={16} />
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </div>
