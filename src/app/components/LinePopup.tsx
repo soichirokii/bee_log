@@ -149,7 +149,7 @@ export default function LinePopup() {
             </div>
             <div className="px-3 md:px-4 py-2 md:py-3">
               <p className="text-[#092040] text-xs md:text-sm font-bold mb-2 md:mb-3">
-                新着の活動をフォローでチェック🐝
+                新着の活動をチェック🐝
               </p>
               <div className="flex flex-col gap-2">
                 <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className={SNS_BUTTON_CLASS}>
