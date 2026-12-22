@@ -33,7 +33,12 @@ const SLIDES: Slide[] = [
 ];
 
 // X・Instagram のボタン。LINE のボタン（LINE_BUTTON_CLASS）と同じ形を紺で
-const SNS_BUTTON_CLASS = LINE_BUTTON_CLASS.replace("bg-[#06C755] text-white", "bg-[#092040] text-[#FFFFF0]");
+// X・Instagram のボタンは LINE と同じ形で、色だけそれぞれのアプリの色にする
+const X_BUTTON_CLASS = LINE_BUTTON_CLASS.replace("bg-[#06C755] text-white", "bg-black text-white");
+const INSTAGRAM_BUTTON_CLASS = LINE_BUTTON_CLASS.replace(
+  "bg-[#06C755] text-white",
+  "bg-[linear-gradient(45deg,#F58529_0%,#DD2A7B_50%,#8134AF_75%,#515BD4_100%)] text-white",
+);
 
 export default function LinePopup() {
   const pathname = usePathname();
@@ -169,7 +174,7 @@ export default function LinePopup() {
                       友だち追加する
                     </LineLink>
                   ) : (
-                    <a href={slide.key === "x" ? X_URL : INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className={SNS_BUTTON_CLASS}>
+                    <a href={slide.key === "x" ? X_URL : INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className={slide.key === "x" ? X_BUTTON_CLASS : INSTAGRAM_BUTTON_CLASS}>
                       {slide.key === "x" ? <XIcon size={18} /> : <InstagramIcon size={20} />}
                       フォローする
                     </a>
