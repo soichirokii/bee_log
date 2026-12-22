@@ -16,12 +16,20 @@ const STORAGE_KEY = "follow_popup_dismissed";
 // 次の案内に切り替わるまでの時間
 const SLIDE_INTERVAL_MS = 5000;
 
-type Slide = { key: "line" | "x" | "instagram"; label: string; header: string; text: string };
-// LINE → X → Instagram の順に切り替える。見た目は前からの LINE の案内（紺の帯＋本文）のまま
+type Slide = {
+  key: "line" | "x" | "instagram";
+  label: string;
+  header: string;
+  text: string;
+  // 帯の色。3枚がひと目で別のものとわかるよう、LINE は緑・X は紺・Instagram は BEE log の投稿と同じ黄色
+  bandClass: string;
+  closeTone: "navy" | "cream";
+};
+// LINE → X → Instagram の順に切り替える。形は前からの LINE の案内（帯＋本文）のまま
 const SLIDES: Slide[] = [
-  { key: "line", label: "LINE", header: "BEE log LINE公式", text: "締切・新着を毎週お届け🐝" },
-  { key: "x", label: "X", header: "BEE log X公式", text: "新着の活動を発信中🐝" },
-  { key: "instagram", label: "Instagram", header: "BEE log Instagram公式", text: "活動をポスターで紹介中🐝" },
+  { key: "line", label: "LINE", header: "LINE", text: "締切・新着を毎週お届け🐝", bandClass: "bg-[#06C755] text-[#092040]", closeTone: "navy" },
+  { key: "x", label: "X", header: "X", text: "新着の活動をいち早くポスト🐝", bandClass: "bg-[#092040] text-[#FFFFF0]", closeTone: "cream" },
+  { key: "instagram", label: "Instagram", header: "Instagram", text: "活動をポスターでまとめて見られる🐝", bandClass: "bg-[#FCBC2A] text-[#092040]", closeTone: "navy" },
 ];
 
 // X・Instagram のボタン。LINE のボタン（LINE_BUTTON_CLASS）と同じ形を紺で
@@ -132,8 +140,8 @@ export default function LinePopup() {
       }`}
     >
       <section aria-label="BEE logの公式アカウント" className="bg-surface shadow-2xl w-52 md:w-64 overflow-hidden rounded-2xl">
-        {/* 閉じるボタン。紺の帯の上なのでクリームの×だけ（丸なし）。押せる範囲は 44px で、×が帯の中に収まる位置に置く */}
-        <CloseButton onClick={dismiss} label="閉じる" tone="cream" size="sm" circle={false} className="absolute -top-1.5 -right-1.5 md:-top-0.5 md:-right-0.5 z-10" />
+        {/* 閉じるボタン。帯の色に合わせた×だけ（丸なし）。押せる範囲は 44px で、×が帯の中に収まる位置に置く */}
+        <CloseButton onClick={dismiss} label="閉じる" tone={SLIDES[index].closeTone} size="sm" circle={false} className="absolute -top-1.5 -right-1.5 md:-top-0.5 md:-right-0.5 z-10" />
 
         {/* 3枚を同じ場所に重ね、いちばん高い1枚に高さを合わせる（切り替えで大きさが変わらない） */}
         <div className="grid">
@@ -147,8 +155,9 @@ export default function LinePopup() {
                 className={`[grid-area:1/1] transition-opacity duration-base ease-enter motion-reduce:transition-none ${active ? "opacity-100" : "opacity-0 pointer-events-none"}`}
               >
                 {/* ヘッダー */}
-                <div className="bg-[#092040] px-3 md:px-4 py-2 md:py-3 pr-10">
-                  <span className="text-white text-xs md:text-sm font-bold">{slide.header}</span>
+                <div className={`flex items-center gap-1.5 px-3 md:px-4 py-2 md:py-3 pr-10 ${slide.bandClass}`}>
+                  {slide.key === "line" ? <LineIcon size={16} /> : slide.key === "x" ? <XIcon size={13} /> : <InstagramIcon size={15} />}
+                  <span className="text-xs md:text-sm font-bold">BEE log {slide.header}公式</span>
                 </div>
 
                 {/* 本文 */}
