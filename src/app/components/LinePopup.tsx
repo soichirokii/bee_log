@@ -29,7 +29,7 @@ type Slide = {
 const SLIDES: Slide[] = [
   { key: "line", label: "LINE", header: "LINE", text: "締切・新着を毎週お届け🐝", bandClass: "bg-[#06C755] text-[#092040]", closeTone: "navy" },
   { key: "x", label: "X", header: "X", text: "新着の活動をいち早くポスト🐝", bandClass: "bg-[#092040] text-[#FFFFF0]", closeTone: "cream" },
-  { key: "instagram", label: "Instagram", header: "Instagram", text: "活動をポスターでまとめて見られる🐝", bandClass: "bg-[#FCBC2A] text-[#092040]", closeTone: "navy" },
+  { key: "instagram", label: "Instagram", header: "Instagram", text: "活動をポスターで紹介中🐝", bandClass: "bg-[#FCBC2A] text-[#092040]", closeTone: "navy" },
 ];
 
 // X・Instagram のボタン。LINE のボタン（LINE_BUTTON_CLASS）と同じ形を紺で
