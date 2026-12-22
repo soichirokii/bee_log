@@ -28,8 +28,8 @@ type Slide = {
 // LINE → X → Instagram の順に切り替える。形は前からの LINE の案内（帯＋本文）のまま
 const SLIDES: Slide[] = [
   { key: "line", label: "LINE", header: "LINE", text: "締切・新着を毎週お届け🐝", bandClass: "bg-[#06C755] text-[#092040]", closeTone: "navy" },
-  { key: "x", label: "X", header: "X", text: "新着の活動をいち早くポスト🐝", bandClass: "bg-[#092040] text-[#FFFFF0]", closeTone: "cream" },
-  { key: "instagram", label: "Instagram", header: "Instagram", text: "活動をポスターで紹介中🐝", bandClass: "bg-[#FCBC2A] text-[#092040]", closeTone: "navy" },
+  { key: "x", label: "X", header: "X", text: "活動紹介と締切リマインド🐝", bandClass: "bg-[#092040] text-[#FFFFF0]", closeTone: "cream" },
+  { key: "instagram", label: "Instagram", header: "Instagram", text: "活動紹介と月ごとの締切まとめ🐝", bandClass: "bg-[#FCBC2A] text-[#092040]", closeTone: "navy" },
 ];
 
 // X・Instagram のボタン。LINE のボタン（LINE_BUTTON_CLASS）と同じ形を紺で
