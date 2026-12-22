@@ -161,11 +161,11 @@ export default function LinePopup() {
               >
                 {/* ヘッダー */}
                 {/* スマホは帯の左右の余白を 12px にそろえ（×の線の端まで）、ロゴは 16px の枠に入れて切り替えても文字の位置がずれないようにする */}
-                <div className={`flex items-center gap-2 px-3 md:px-4 py-2.5 md:py-3 pr-11 ${slide.bandClass}`}>
+                <div className={`flex items-center gap-1.5 px-3 md:px-4 py-2.5 md:py-3 pr-10 ${slide.bandClass}`}>
                   <span className="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true">
                     {slide.key === "line" ? <LineIcon size={16} /> : slide.key === "x" ? <XIcon size={13} /> : <InstagramIcon size={15} />}
                   </span>
-                  <span className="text-xs md:text-sm font-bold">BEE log {slide.header}公式</span>
+                  <span className="whitespace-nowrap text-xs md:text-sm font-bold">BEE log {slide.header}公式</span>
                 </div>
 
                 {/* 本文 */}
