@@ -5,7 +5,7 @@ import CloseButton from "@/app/components/CloseButton";
 import { usePathname } from "next/navigation";
 import LineIcon from "./LineIcon";
 import LineLink from "./LineLink";
-import { CHIP_PRESS_CLASS, LINE_BUTTON_CLASS } from "@/constants/buttons";
+import { LINE_BUTTON_CLASS } from "@/constants/buttons";
 import { canFocus, focusableBefore } from "@/lib/focusable";
 import { INSTAGRAM_URL, X_URL } from "@/lib/site-links";
 import { InstagramIcon, XIcon } from "./SocialIcons";
@@ -16,22 +16,16 @@ const STORAGE_KEY = "follow_popup_dismissed";
 // 次の案内に切り替わるまでの時間
 const SLIDE_INTERVAL_MS = 5000;
 
-type Slide = { key: "line" | "x" | "instagram"; label: string; title: string; text: string };
-// LINE → X → Instagram の順に切り替える
+type Slide = { key: "line" | "x" | "instagram"; label: string; header: string; text: string };
+// LINE → X → Instagram の順に切り替える。見た目は前からの LINE の案内（紺の帯＋本文）のまま
 const SLIDES: Slide[] = [
-  { key: "line", label: "LINE", title: "LINEで締切チェック", text: "締切・新着の活動を毎週お届けします。" },
-  { key: "x", label: "X", title: "Xでも発信中", text: "新着の活動や締切のお知らせを投稿しています。" },
-  { key: "instagram", label: "Instagram", title: "インスタで発信中", text: "締切まとめや新着の活動をポスターで紹介しています。" },
+  { key: "line", label: "LINE", header: "BEE log LINE公式", text: "締切・新着を毎週お届け🐝" },
+  { key: "x", label: "X", header: "BEE log X公式", text: "新着の活動を発信中🐝" },
+  { key: "instagram", label: "Instagram", header: "BEE log Instagram公式", text: "活動をポスターで紹介中🐝" },
 ];
 
-// 紺の主ボタン（X・Instagram）。LINE は LINE の緑（LINE_BUTTON_CLASS）
-const SNS_BUTTON_CLASS = `flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-[#092040] px-4 py-3 text-base font-bold text-[#FFFFF0] ${CHIP_PRESS_CLASS}`;
-
-function SlideIcon({ slideKey }: { slideKey: Slide["key"] }) {
-  if (slideKey === "line") return <span className="text-[#06C755]"><LineIcon size={28} /></span>;
-  if (slideKey === "x") return <XIcon size={24} />;
-  return <InstagramIcon size={26} />;
-}
+// X・Instagram のボタン。LINE のボタン（LINE_BUTTON_CLASS）と同じ形を紺で
+const SNS_BUTTON_CLASS = LINE_BUTTON_CLASS.replace("bg-[#06C755] text-white", "bg-[#092040] text-[#FFFFF0]");
 
 export default function LinePopup() {
   const pathname = usePathname();
@@ -137,10 +131,11 @@ export default function LinePopup() {
         shown ? "opacity-100 translate-y-0 duration-slow ease-enter" : "opacity-0 translate-y-4 duration-base ease-exit pointer-events-none"
       }`}
     >
-      <section aria-label="BEE logの公式アカウント" className="relative bg-surface shadow-2xl w-[17rem] md:w-80 rounded-2xl px-4 pt-4 pb-2 md:px-5 md:pt-5">
-        <CloseButton onClick={dismiss} label="閉じる" tone="navy" size="sm" circle={false} className="absolute top-1 right-1 z-10" />
+      <section aria-label="BEE logの公式アカウント" className="bg-surface shadow-2xl w-52 md:w-64 overflow-hidden rounded-2xl">
+        {/* 閉じるボタン。紺の帯の上なのでクリームの×だけ（丸なし）。押せる範囲は 44px で、×が帯の中に収まる位置に置く */}
+        <CloseButton onClick={dismiss} label="閉じる" tone="cream" size="sm" circle={false} className="absolute -top-1.5 -right-1.5 md:-top-0.5 md:-right-0.5 z-10" />
 
-        {/* 3枚を同じ場所に重ね、いちばん高い1枚に高さを合わせる（切り替えで高さが変わらない） */}
+        {/* 3枚を同じ場所に重ね、いちばん高い1枚に高さを合わせる（切り替えで大きさが変わらない） */}
         <div className="grid">
           {SLIDES.map((slide, i) => {
             const active = i === index;
@@ -149,16 +144,16 @@ export default function LinePopup() {
                 key={slide.key}
                 inert={!active}
                 aria-hidden={!active}
-                className={`[grid-area:1/1] transition-[opacity,transform] duration-base ease-enter motion-reduce:transition-none ${
-                  active ? "opacity-100 translate-x-0" : "opacity-0 translate-x-3 pointer-events-none"
-                }`}
+                className={`[grid-area:1/1] transition-opacity duration-base ease-enter motion-reduce:transition-none ${active ? "opacity-100" : "opacity-0 pointer-events-none"}`}
               >
-                <div className="flex items-center gap-3 pr-8">
-                  <span className="shrink-0 text-[#092040]"><SlideIcon slideKey={slide.key} /></span>
-                  <p className="text-[#092040] text-base md:text-lg font-bold leading-snug [word-break:auto-phrase]">{slide.title}</p>
+                {/* ヘッダー */}
+                <div className="bg-[#092040] px-3 md:px-4 py-2 md:py-3 pr-10">
+                  <span className="text-white text-xs md:text-sm font-bold">{slide.header}</span>
                 </div>
-                <p className="mt-2 text-[#092040] text-sm leading-relaxed [word-break:auto-phrase] [text-wrap:pretty]">{slide.text}</p>
-                <div className="mt-3">
+
+                {/* 本文 */}
+                <div className="px-3 md:px-4 pt-2 md:pt-3">
+                  <p className="text-[#092040] text-xs md:text-sm font-bold mb-2 md:mb-3">{slide.text}</p>
                   {slide.key === "line" ? (
                     <LineLink placement="popup" className={LINE_BUTTON_CLASS}>
                       <LineIcon />
@@ -166,7 +161,8 @@ export default function LinePopup() {
                     </LineLink>
                   ) : (
                     <a href={slide.key === "x" ? X_URL : INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className={SNS_BUTTON_CLASS}>
-                      @beelog_jp を見る<span aria-hidden="true">→</span>
+                      {slide.key === "x" ? <XIcon size={18} /> : <InstagramIcon size={20} />}
+                      フォローする
                     </a>
                   )}
                 </div>
@@ -175,8 +171,8 @@ export default function LinePopup() {
           })}
         </div>
 
-        {/* どれを見ているかの点。押すとその案内に切り替わる（押せる範囲は 44px） */}
-        <div className="-ml-3 flex">
+        {/* どれを見ているかの点。押すとその案内に切り替わる（押せる範囲は 32px） */}
+        <div className="flex justify-center pb-0.5">
           {SLIDES.map((slide, i) => (
             <button
               key={slide.key}
@@ -184,11 +180,11 @@ export default function LinePopup() {
               aria-label={`${slide.label}の案内を表示`}
               aria-current={i === index}
               onClick={() => setIndex(i)}
-              className="group flex size-11 items-center justify-center"
+              className="group flex h-7 w-7 items-center justify-center"
             >
               <span
-                className={`block h-2 rounded-full bg-[#092040] transition-[width,opacity] duration-base ease-enter ${
-                  i === index ? "w-5" : "w-2 opacity-30 group-hover:opacity-60"
+                className={`block h-1.5 rounded-full bg-[#092040] transition-[width,opacity] duration-base ease-enter ${
+                  i === index ? "w-4" : "w-1.5 opacity-30 group-hover:opacity-60"
                 }`}
               />
             </button>
