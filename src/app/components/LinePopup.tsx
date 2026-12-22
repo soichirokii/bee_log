@@ -21,23 +21,23 @@ type Slide = {
   label: string;
   header: string;
   text: string;
-  // 帯の色。3枚がひと目で別のものとわかるよう、LINE は緑・X は紺・Instagram は BEE log の投稿と同じ黄色
+  // 帯は3枚とも紺（元の LINE の案内と同じ）
   bandClass: string;
   closeTone: "navy" | "cream";
 };
 // LINE → X → Instagram の順に切り替える。形は前からの LINE の案内（帯＋本文）のまま
 const SLIDES: Slide[] = [
-  { key: "line", label: "LINE", header: "LINE", text: "締切・新着を毎週お届け🐝", bandClass: "bg-[#06C755] text-[#092040]", closeTone: "navy" },
+  { key: "line", label: "LINE", header: "LINE", text: "締切・新着を毎週お届け🐝", bandClass: "bg-[#092040] text-[#FFFFF0]", closeTone: "cream" },
   { key: "x", label: "X", header: "X", text: "活動紹介と締切リマインド🐝", bandClass: "bg-[#092040] text-[#FFFFF0]", closeTone: "cream" },
-  { key: "instagram", label: "Instagram", header: "Instagram", text: "活動紹介と月ごとの締切まとめ🐝", bandClass: "bg-[#FCBC2A] text-[#092040]", closeTone: "navy" },
+  { key: "instagram", label: "Instagram", header: "Instagram", text: "活動紹介と月ごとの締切まとめ🐝", bandClass: "bg-[#092040] text-[#FFFFF0]", closeTone: "cream" },
 ];
 
 // X・Instagram のボタン。LINE のボタン（LINE_BUTTON_CLASS）と同じ形を紺で
-// X・Instagram のボタンは LINE と同じ形で、色だけそれぞれのアプリの色にする
+// X・Instagram のボタンは LINE と同じ形で、色だけそれぞれのアプリの色にする（Instagram はグラデーションだと派手なので単色）
 const X_BUTTON_CLASS = LINE_BUTTON_CLASS.replace("bg-[#06C755] text-white", "bg-black text-white");
 const INSTAGRAM_BUTTON_CLASS = LINE_BUTTON_CLASS.replace(
   "bg-[#06C755] text-white",
-  "bg-[linear-gradient(45deg,#F58529_0%,#DD2A7B_50%,#8134AF_75%,#515BD4_100%)] text-white",
+  "bg-[#C13584] text-white",
 );
 
 export default function LinePopup() {
