@@ -146,7 +146,7 @@ export default function LinePopup() {
     >
       <section aria-label="BEE logの公式アカウント" className="bg-surface shadow-2xl w-52 md:w-64 overflow-hidden rounded-2xl">
         {/* 閉じるボタン。帯の色に合わせた×だけ（丸なし）。押せる範囲は 44px で、×が帯の中に収まる位置に置く */}
-        <CloseButton onClick={dismiss} label="閉じる" tone={SLIDES[index].closeTone} size="sm" circle={false} className="absolute -top-1.5 -right-1.5 md:-top-0.5 md:-right-0.5 z-10" />
+        <CloseButton onClick={dismiss} label="閉じる" tone={SLIDES[index].closeTone} size="sm" circle={false} className="absolute -top-1 -right-[3px] md:-top-0.5 md:-right-0.5 z-10" />
 
         {/* 3枚を同じ場所に重ね、いちばん高い1枚に高さを合わせる（切り替えで大きさが変わらない） */}
         <div className="grid">
@@ -160,13 +160,16 @@ export default function LinePopup() {
                 className={`[grid-area:1/1] transition-opacity duration-base ease-enter motion-reduce:transition-none ${active ? "opacity-100" : "opacity-0 pointer-events-none"}`}
               >
                 {/* ヘッダー */}
-                <div className={`flex items-center gap-1.5 px-3 md:px-4 py-2 md:py-3 pr-10 ${slide.bandClass}`}>
-                  {slide.key === "line" ? <LineIcon size={16} /> : slide.key === "x" ? <XIcon size={13} /> : <InstagramIcon size={15} />}
+                {/* スマホは帯の左右の余白を 12px にそろえ（×の線の端まで）、ロゴは 16px の枠に入れて切り替えても文字の位置がずれないようにする */}
+                <div className={`flex items-center gap-2 px-3 md:px-4 py-2.5 md:py-3 pr-11 ${slide.bandClass}`}>
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true">
+                    {slide.key === "line" ? <LineIcon size={16} /> : slide.key === "x" ? <XIcon size={13} /> : <InstagramIcon size={15} />}
+                  </span>
                   <span className="text-xs md:text-sm font-bold">BEE log {slide.header}公式</span>
                 </div>
 
                 {/* 本文 */}
-                <div className="px-3 md:px-4 pt-2 md:pt-3">
+                <div className="px-3 md:px-4 pt-3">
                   <p className="text-[#092040] text-xs md:text-sm font-bold mb-2 md:mb-3">{slide.text}</p>
                   {slide.key === "line" ? (
                     <LineLink placement="popup" className={LINE_BUTTON_CLASS}>
