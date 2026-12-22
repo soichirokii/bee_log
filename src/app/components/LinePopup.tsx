@@ -33,11 +33,11 @@ const SLIDES: Slide[] = [
 ];
 
 // X・Instagram のボタン。LINE のボタン（LINE_BUTTON_CLASS）と同じ形を紺で
-// X・Instagram のボタンは LINE と同じ形で、色だけそれぞれのアプリの色にする（Instagram はグラデーションだと派手なので単色）
+// X・Instagram のボタンは LINE と同じ形で、色だけそれぞれのアプリの色にする（Instagram はグラデーションだと派手なのでオレンジ1色。白文字だと読みにくいので紺の文字）
 const X_BUTTON_CLASS = LINE_BUTTON_CLASS.replace("bg-[#06C755] text-white", "bg-black text-white");
 const INSTAGRAM_BUTTON_CLASS = LINE_BUTTON_CLASS.replace(
   "bg-[#06C755] text-white",
-  "bg-[#C13584] text-white",
+  "bg-[#F58529] text-[#092040]",
 );
 
 export default function LinePopup() {
