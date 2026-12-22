@@ -19,9 +19,9 @@ const SLIDE_INTERVAL_MS = 5000;
 type Slide = { key: "line" | "x" | "instagram"; label: string; title: string; text: string };
 // LINE → X → Instagram の順に切り替える
 const SLIDES: Slide[] = [
-  { key: "line", label: "LINE", title: "LINEで締切を見逃さない", text: "締切・新着の活動を毎週お届けします。" },
+  { key: "line", label: "LINE", title: "LINEで締切チェック", text: "締切・新着の活動を毎週お届けします。" },
   { key: "x", label: "X", title: "Xでも発信中", text: "新着の活動や締切のお知らせを投稿しています。" },
-  { key: "instagram", label: "Instagram", title: "インスタで活動をポスターで", text: "締切まとめや新着の活動を、ポスターで見られます。" },
+  { key: "instagram", label: "Instagram", title: "インスタで発信中", text: "締切まとめや新着の活動をポスターで紹介しています。" },
 ];
 
 // 紺の主ボタン（X・Instagram）。LINE は LINE の緑（LINE_BUTTON_CLASS）
@@ -155,9 +155,9 @@ export default function LinePopup() {
               >
                 <div className="flex items-center gap-3 pr-8">
                   <span className="shrink-0 text-[#092040]"><SlideIcon slideKey={slide.key} /></span>
-                  <p className="text-[#092040] text-base md:text-lg font-bold leading-snug">{slide.title}</p>
+                  <p className="text-[#092040] text-base md:text-lg font-bold leading-snug [word-break:auto-phrase]">{slide.title}</p>
                 </div>
-                <p className="mt-2 text-[#092040] text-sm leading-relaxed">{slide.text}</p>
+                <p className="mt-2 text-[#092040] text-sm leading-relaxed [word-break:auto-phrase] [text-wrap:pretty]">{slide.text}</p>
                 <div className="mt-3">
                   {slide.key === "line" ? (
                     <LineLink placement="popup" className={LINE_BUTTON_CLASS}>
