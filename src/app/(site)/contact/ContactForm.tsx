@@ -6,7 +6,7 @@ import { PRIMARY_BUTTON_CLASS } from "@/constants/buttons";
 import Link from "next/link";
 import Script from "next/script";
 import { CATEGORY_TAG_CLASS } from "@/constants/categories";
-import { CONTACT_KINDS, CONTACT_LIMITS, validateContactInput, type ContactErrors, type ContactField, type ContactKind } from "@/lib/contact";
+import { CONTACT_KINDS, CONTACT_LIMITS, isContactKind, validateContactInput, type ContactErrors, type ContactField, type ContactKind } from "@/lib/contact";
 
 const TURNSTILE_SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
@@ -92,6 +92,12 @@ export default function ContactForm() {
       widgetIdRef.current = undefined;
     };
   }, [scriptReady, done]);
+
+  // 「掲載を依頼する」などのリンク（/contact?kind=listing）から来たら、種類を選んだ状態にする。先に自分で選んでいたら変えない
+  useEffect(() => {
+    const kind = new URLSearchParams(window.location.search).get("kind");
+    if (isContactKind(kind)) setForm((prev) => (prev.kind ? prev : { ...prev, kind }));
+  }, []);
 
   const resetTurnstile = useCallback(() => {
     setTurnstileToken("");

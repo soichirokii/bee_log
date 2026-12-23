@@ -5,6 +5,12 @@ export const NAV_LINKS = [
   { href: "/about", label: "About us" },
 ] as const;
 
+// 掲載基準のページと、種類を選んだ状態で開くお問い合わせフォーム（ContactForm が ?kind= を読む）
+export const EDITORIAL_POLICY_PATH = "/editorial-policy";
+export const EDITORIAL_POLICY_LABEL = "掲載基準";
+export const CONTACT_LISTING_PATH = "/contact?kind=listing";
+export const CONTACT_CORRECTION_PATH = "/contact?kind=correction";
+
 // 公式SNS（フッター・LINE誘導で共通。共有用のパラメータ付き）
 export const INSTAGRAM_URL = "https://www.instagram.com/beelog_jp?igsh=MTNieHBjanBkOTc4cA==";
 export const X_URL = "https://x.com/beelog_jp?s=21";

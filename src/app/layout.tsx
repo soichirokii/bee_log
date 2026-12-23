@@ -6,7 +6,7 @@ import LinePopup from "./components/LinePopup";
 import TrackSessionStart from "./components/TrackSessionStart";
 import MobileSearchFab from "./components/MobileSearchFab";
 import ArrowCapsuleMotion from "./components/ArrowCapsuleMotion";
-import { OFFICIAL_PROFILE_URLS } from "@/lib/site-links";
+import { EDITORIAL_POLICY_PATH, OFFICIAL_PROFILE_URLS } from "@/lib/site-links";
 import { Analytics } from "@vercel/analytics/react";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { BASE_URL } from "@/constants/site";
@@ -44,6 +44,7 @@ const organizationJsonLd = {
   url: BASE_URL,
   logo: `${BASE_URL}/ogp.png`,
   sameAs: OFFICIAL_PROFILE_URLS,
+  publishingPrinciples: `${BASE_URL}${EDITORIAL_POLICY_PATH}`,
 };
 
 // ── フォント定義 ──────────
