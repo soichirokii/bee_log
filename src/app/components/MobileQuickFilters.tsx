@@ -6,6 +6,7 @@ import { CHIP_PRESS_CLASS } from "@/constants/buttons";
 import { FORMAT_ONLINE } from "@/constants/categories";
 import { deadlineMonthPath, monthLabel, type DeadlineMonth } from "@/lib/deadline-months";
 import { buildSearchUrl, countFilteredPosts, readSearchFilters } from "@/lib/search-filters";
+import { findTopic, postsInTopic, topicPath } from "@/lib/topics";
 import { track } from "@/lib/track";
 
 type QuickFilter = { label: string; count: number; href: string; metadata: Record<string, unknown> };
@@ -16,12 +17,12 @@ const NO_FILTERS = readSearchFilters(new URLSearchParams());
 // 「高校生」「無料」はほとんどの活動が当てはまって絞れないので出さない（2026-12時点で48件中47件・40件）。
 // 締切は「今月」と書かず、募集中の活動があるいちばん近い月を出す（月末に0件にならず、HTML も日付だけでは変わらない）
 export default function MobileQuickFilters({ posts, deadlineMonths }: { posts: Post[]; deadlineMonths: DeadlineMonth[] }) {
-  const juniorHigh = { grades: ["中学生"] };
+  const juniorHigh = findTopic("junior-high");
   const online = { formats: [FORMAT_ONLINE] };
   const nearest = deadlineMonths.at(0);
 
   const filters: QuickFilter[] = [
-    { label: "中学生", count: countFilteredPosts(posts, { ...NO_FILTERS, ...juniorHigh }), href: buildSearchUrl(juniorHigh), metadata: juniorHigh },
+    ...(juniorHigh ? [{ label: "中学生", count: postsInTopic(posts, juniorHigh).length, href: topicPath(juniorHigh), metadata: { grades: ["中学生"] } }] : []),
     { label: FORMAT_ONLINE, count: countFilteredPosts(posts, { ...NO_FILTERS, ...online }), href: buildSearchUrl(online), metadata: online },
     ...(nearest ? [{ label: monthLabel(nearest.month), count: nearest.count, href: deadlineMonthPath(nearest.month), metadata: { month: nearest.month } }] : []),
   ].filter(({ count }) => count > 0);

@@ -12,11 +12,22 @@ import { track } from "@/lib/track";
 import type { Post } from "@/types/notion";
 
 const NO_FILTERS: SearchFilters = { keyword: "", categories: [], grades: [], formats: [], freeOnly: false, tag: "", page: 1 };
-const MOBILE_FILTER_ID = "month-filter";
+const MOBILE_FILTER_ID = "activities-filter";
 
+type Props = {
+  posts: Post[];
+  intro: React.ReactNode;
+  /** 絞り込んで0件のときの「この条件に合う〇〇はありません。」に入れる言葉 */
+  subject: string;
+  /** 計測で、どのページの絞り込みかを分ける */
+  source: "deadline_month" | "topic";
+  hideGradeFilter?: boolean;
+};
+
+// 締切月のまとめと条件別のまとめで使う、締切日ごとに並べた一覧と絞り込み。
 // サーバーの HTML には必ず全件を入れる（検索エンジンや AI が JS なしで読めるように）。
 // そのため useSearchParams は使わず、URL の絞り込み条件は表示したあとに読み取って反映する。
-export default function MonthActivities({ posts, monthName, intro }: { posts: Post[]; monthName: string; intro: React.ReactNode }) {
+export default function ActivitiesByDeadline({ posts, intro, subject, source, hideGradeFilter = false }: Props) {
   const [filters, setFilters] = useState(NO_FILTERS);
   const [panelOpen, setPanelOpen] = useState(false);
 
@@ -34,27 +45,28 @@ export default function MonthActivities({ posts, monthName, intro }: { posts: Po
     const query = buildSearchUrl(next).split("?")[1];
     window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
     const { categories, grades, formats, freeOnly } = next;
-    void track("filter_apply", { metadata: { categories, grades, formats, freeOnly, source: "deadline_month" } });
+    void track("filter_apply", { metadata: { categories, grades, formats, freeOnly, source } });
   };
   const update = (patch: Partial<SearchFilters>) => applyFilters({ ...filters, ...patch });
 
   const shown = filterPosts(posts, filters);
+  const withoutDeadline = shown.filter((post) => !post.deadline);
   const activeCount = filters.categories.length + filters.grades.length + filters.formats.length + Number(filters.freeOnly);
 
-  // この月に1件もない選択肢は、押しても0件になるだけなので出さない
+  // 1件もない選択肢は、押しても0件になるだけなので出さない
   const categories = CATEGORY_NAMES.filter((name) => posts.some((post) => post.category === name));
-  const grades = TARGET_GRADES.filter((name) => posts.some((post) => post.targetGrade.includes(name)));
+  const grades = hideGradeFilter ? [] : TARGET_GRADES.filter((name) => posts.some((post) => post.targetGrade.includes(name)));
   const formats = FORMATS.filter((name) => posts.some((post) => matchesFormat(name, post.format)));
 
   const filterPanel = (
     <div className="space-y-5">
       <FilterOptions label="カテゴリ" options={categories} selected={filters.categories} onChange={(value) => update({ categories: value })} />
-      <FilterOptions label="対象学年" options={grades} selected={filters.grades} onChange={(value) => update({ grades: value })} />
+      {grades.length > 0 && <FilterOptions label="対象学年" options={grades} selected={filters.grades} onChange={(value) => update({ grades: value })} />}
       <FilterOptions label="形式" options={formats} selected={filters.formats} multiple={false} onChange={(value) => update({ formats: value })} />
       <FreeOnlySwitch checked={filters.freeOnly} onChange={(value) => update({ freeOnly: value })} />
     </div>
   );
-  // 1件だけの月は絞り込む意味がないので出さない。JS が無効なときも押せないので隠す
+  // 1件だけのときは絞り込む意味がないので出さない。JS が無効なときも押せないので隠す
   const showFilters = posts.length > 1;
 
   return (
@@ -76,7 +88,7 @@ export default function MonthActivities({ posts, monthName, intro }: { posts: Po
             <button type="button" aria-expanded={panelOpen} aria-controls={MOBILE_FILTER_ID} onClick={() => setPanelOpen(!panelOpen)}
               className="flex min-h-14 w-full items-center justify-between gap-3 rounded-card px-4 text-left font-bold text-navy">
               絞り込む
-              <span className="text-xs font-normal text-navy-sub">{activeCount > 0 ? `${activeCount}件選択中` : "カテゴリ・学年・形式・無料"}</span>
+              <span className="text-xs font-normal text-navy-sub">{activeCount > 0 ? `${activeCount}件選択中` : hideGradeFilter ? "カテゴリ・形式・無料" : "カテゴリ・学年・形式・無料"}</span>
             </button>
             <div id={MOBILE_FILTER_ID} inert={!panelOpen} className={`search-accordion ${panelOpen ? "search-accordion--open" : ""}`}>
               <div className="overflow-hidden"><div className="px-4 pb-5 pt-1">{filterPanel}</div></div>
@@ -94,7 +106,7 @@ export default function MonthActivities({ posts, monthName, intro }: { posts: Po
         </div>
 
         {shown.length === 0 && (
-          <p className="border-t border-line py-12 text-center font-bold text-navy">この条件に合う{monthName}の活動はありません。</p>
+          <p className="border-t border-line py-12 text-center font-bold text-navy">この条件に合う{subject}はありません。</p>
         )}
         {groupByDeadlineDate(shown).map(({ date, posts: dayPosts }) => {
           const [year, month, day] = date.split("-").map(Number);
@@ -120,6 +132,16 @@ export default function MonthActivities({ posts, monthName, intro }: { posts: Po
             </section>
           );
         })}
+        {withoutDeadline.length > 0 && (
+          <section aria-labelledby="no-deadline" className="flex flex-col gap-3 border-t border-line py-6 md:flex-row md:gap-6">
+            <h2 id="no-deadline" className="text-base font-black text-navy md:w-24 md:shrink-0 md:text-sm">締切の記載なし</h2>
+            <ul className="grid min-w-0 flex-1 gap-4">
+              {withoutDeadline.map((post) => (
+                <li key={post.id}><ActivityCard post={post} layout="wide" intro={shortIntro(post.summary)} /></li>
+              ))}
+            </ul>
+          </section>
+        )}
       </main>
     </div>
   );
