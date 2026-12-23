@@ -55,8 +55,8 @@ export default function EditorialPolicyPage() {
       <main className={`px-[5vw] md:px-16 py-12 md:py-20 ${GRID_PAPER_CLASS}`}>
         <article className="max-w-4xl mx-auto text-navy text-[15px] leading-[1.8] md:text-base md:leading-[1.8]">
           <header>
-            <h1 className="text-4xl md:text-6xl font-black leading-tight"><span className={MARKER_CLASS}>{EDITORIAL_POLICY_LABEL}</span></h1>
-            <p className="mt-6 max-w-2xl font-bold text-base leading-[1.8] md:text-lg md:leading-[1.8]">
+            <h1 className="text-2xl md:text-4xl font-black leading-snug"><span className={MARKER_CLASS}>{EDITORIAL_POLICY_LABEL}</span></h1>
+            <p className="mt-4 max-w-2xl font-bold text-base leading-[1.8] md:text-lg md:leading-[1.8]">
               BEE logがどんな活動を選んで、どう確かめて載せているかをまとめました。
             </p>
           </header>
