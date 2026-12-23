@@ -22,42 +22,19 @@ const GRID_PAPER_CLASS =
   "bg-[linear-gradient(to_right,var(--color-line)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-line)_1px,transparent_1px)] bg-[length:28px_28px] md:bg-[length:40px_40px]";
 const MARKER_CLASS = "px-[0.08em] bg-[linear-gradient(180deg,transparent_52%,rgb(252_188_42/0.62)_52%)] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]";
 
-// 選ぶときに見ている3つのこと。icon は六角形（64×70）の中に描く線画
-const CRITERIA: { title: string; text: string; icon: ReactNode }[] = [
-  {
-    title: "中高生が参加できる",
-    text: "中学生や高校生が応募できる活動を中心に選んでいます。",
-    icon: (
-      <>
-        <circle cx="24" cy="29" r="5" />
-        <circle cx="40" cy="29" r="5" />
-        <path d="M15 46c1-7 5-9 9-9s7 2 8 6c1-4 4-6 8-6s8 2 9 9" />
-      </>
-    ),
-  },
-  {
-    title: "自分で動いて挑戦できる",
-    text: "起業、研究、探究、留学、ハッカソンなど、やってみることで世界が広がる活動です。",
-    icon: <path d="M22 50V22c7-4 12 4 21 0v14c-9 4-14-4-21 0" />,
-  },
-  {
-    title: "公式の情報で確かめられる",
-    text: "だれが主催していて、どう応募するのかがはっきりわかる活動です。",
-    icon: (
-      <>
-        <circle cx="29.5" cy="32" r="9.5" />
-        <path d="m37 39.5 8 8M25.5 32l3 3 5-6" />
-      </>
-    ),
-  },
+// 選ぶときに見ている3つのこと
+const CRITERIA = [
+  { title: "中高生が参加できる", text: "中学生や高校生が応募できる活動を中心に選んでいます。" },
+  { title: "自分で動いて挑戦できる", text: "起業、研究、探究、留学、ハッカソンなど、やってみることで世界が広がる活動です。" },
+  { title: "公式の情報で確かめられる", text: "だれが主催していて、どう応募するのかがはっきりわかる活動です。" },
 ];
 
-// 蜂の巣の1マス。中のアイコンは飾りなので読み上げない
-function HoneycombIcon({ children }: { children: ReactNode }) {
+// 黄色のペンで付けたようなチェック（飾り）
+function CheckMark() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 64 70" className="shrink-0 h-16 w-[58px] md:h-[84px] md:w-[77px]" fill="none" stroke="#092040" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M32 4 58 19v32L32 66 6 51V19Z" fill="#FCBC2A" />
-      {children}
+    <svg aria-hidden="true" viewBox="0 0 40 40" fill="none" className="shrink-0 h-9 w-9 md:h-11 md:w-11">
+      <rect x="3" y="8" width="28" height="28" rx="7" fill="#FFFFF0" stroke="#092040" strokeWidth="2.5" />
+      <path d="M9 20c3 2 5 5 7 9C21 18 28 9 38 3" stroke="#FCBC2A" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -88,13 +65,13 @@ export default function EditorialPolicyPage() {
             <p className="max-w-2xl">
               BEE logは、地方に住む現役の高校生が運営しています。高校生の目線で見て「これ、いいな」と思った活動を選んでいます。たくさん集めることより、同じ10代が本当に参加したくなるかどうかを大切にしています。
             </p>
-            <ul className="mt-4 grid gap-7 md:grid-cols-3 md:gap-8">
-              {CRITERIA.map(({ title, text, icon }) => (
-                <li key={title} className="flex gap-4 md:flex-col md:gap-3">
-                  <HoneycombIcon>{icon}</HoneycombIcon>
+            <ul className="mt-4 max-w-3xl flex flex-col gap-6 md:gap-7">
+              {CRITERIA.map(({ title, text }) => (
+                <li key={title} className="flex gap-4 md:gap-5">
+                  <CheckMark />
                   <div>
-                    <h3 className="font-black text-base md:text-lg leading-snug">{title}</h3>
-                    <p className="mt-1.5 text-sm leading-relaxed">{text}</p>
+                    <h3 className="pt-1.5 font-black text-lg md:text-xl leading-snug">{title}</h3>
+                    <p className="mt-1">{text}</p>
                   </div>
                 </li>
               ))}
@@ -113,12 +90,14 @@ export default function EditorialPolicyPage() {
             </div>
           </Section>
 
-          <section aria-labelledby="listing-heading" className="mt-16 md:mt-24 rounded-3xl bg-navy text-[#FFFFF0] px-6 py-8 md:px-10 md:py-10">
-            <h2 id="listing-heading" className="text-xl md:text-2xl font-black">掲載を依頼したい方へ</h2>
-            <p className="mt-4 max-w-2xl">
-              活動のURLを添えて、フォームからご連絡ください。依頼をいただいた活動も、このページの基準で選んでいるため、載せられないことがあります。掲載の条件は、内容を確認したうえでご相談させていただきます。
-            </p>
-            <Link href={CONTACT_LISTING_PATH} className={`${PRIMARY_BUTTON_CLASS} mt-6`}>
+          <section aria-labelledby="listing-heading" className="mt-16 md:mt-24 border-t-2 border-navy pt-8 md:pt-10 md:flex md:items-end md:justify-between md:gap-12">
+            <div className="max-w-xl">
+              <h2 id="listing-heading" className="text-xl md:text-2xl font-black">掲載を依頼したい方へ</h2>
+              <p className="mt-3">
+                活動のURLを添えて、フォームからご連絡ください。依頼をいただいた活動も、このページの基準で選んでいるため、載せられないことがあります。掲載の条件は、内容を確認したうえでご相談させていただきます。
+              </p>
+            </div>
+            <Link href={CONTACT_LISTING_PATH} className={`${PRIMARY_BUTTON_CLASS} mt-6 shrink-0`}>
               掲載を依頼する
               <ArrowCapsule />
             </Link>
