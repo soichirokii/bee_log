@@ -61,11 +61,11 @@ export default function Footer() {
               </li>
             </ul>
 
-            {/* 掲載基準・お問い合わせ */}
+            {/* お問い合わせ・掲載基準 */}
             <ul className="flex flex-col gap-4">
+              <li className="flex flex-col"><Link href="/contact" className={`${LINK_CLASS} text-link`}>お問い合わせ</Link></li>
               <li className="flex flex-col"><Link href={EDITORIAL_POLICY_PATH} className={`${LINK_CLASS} text-link`}>{EDITORIAL_POLICY_LABEL}</Link></li>
               <li className="flex flex-col"><Link href={CONTACT_LISTING_PATH} className={`${LINK_CLASS} text-link`}>掲載を依頼する</Link></li>
-              <li className="flex flex-col"><Link href="/contact" className={`${LINK_CLASS} text-link`}>お問い合わせ</Link></li>
             </ul>
 
             {/* カテゴリ */}
