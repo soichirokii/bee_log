@@ -5,6 +5,7 @@ import { CATEGORY_NAMES } from "@/constants/categories";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { categoryListingPath } from "@/lib/seo";
 import { DEADLINES_PATH, deadlineMonthPath, isListedInMonths, openDeadlineMonths, postsInMonth } from "@/lib/deadline-months";
+import { EDITORIAL_POLICY_PATH } from "@/lib/site-links";
 import type { Post } from "@/types/notion";
 
 // 一覧の更新日は、載っている活動のうち最後に更新されたもの。活動がなければ省く（毎回「今日」と申告しない）
@@ -73,6 +74,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...deadlineUrls,
     {
       url: `${BASE_URL}/about`,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
+      url: `${BASE_URL}${EDITORIAL_POLICY_PATH}`,
       changeFrequency: "monthly",
       priority: 0.5,
     },

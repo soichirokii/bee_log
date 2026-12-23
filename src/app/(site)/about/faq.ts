@@ -1,4 +1,5 @@
 import { BASE_URL } from "@/constants/site";
+import { CONTACT_CORRECTION_PATH, CONTACT_LISTING_PATH, EDITORIAL_POLICY_LABEL, EDITORIAL_POLICY_PATH } from "@/lib/site-links";
 
 // About の FAQ。画面表示と FAQPage の JSON-LD はどちらもこの配列から作る。
 // 答えは「文字」と「リンク」を並べた配列で持ち、JSON-LD にはつなげた文字列を入れるので、
@@ -21,7 +22,9 @@ export const ABOUT_FAQ: FaqItem[] = [
   {
     question: "ほかの課外活動サイトと何が違うの？",
     answer: [
-      "BEE logは、現役の高校生が運営しています。載せているのは、私たちが高校生の目線で見て「これ、いいな」と思った活動だけです。たくさん集めることより、同じ10代が本当に参加したくなるかどうかを大切にしています。",
+      "BEE logは、現役の高校生が運営しています。載せているのは、私たちが高校生の目線で見て「これ、いいな」と思った活動だけです。たくさん集めることより、同じ10代が本当に参加したくなるかどうかを大切にしています。くわしくは",
+      { text: EDITORIAL_POLICY_LABEL, href: EDITORIAL_POLICY_PATH },
+      "をご覧ください。",
     ],
   },
   {
@@ -50,14 +53,14 @@ export const ABOUT_FAQ: FaqItem[] = [
     question: "自分たちの活動をBEE logに載せてほしい",
     answer: [
       "BEE logでは、活動の掲載依頼を受け付けています。",
-      { text: "お問い合わせフォーム", href: "/contact" },
+      { text: "お問い合わせフォーム", href: CONTACT_LISTING_PATH },
       "からご連絡ください。掲載の条件は、内容を確認したうえでご相談させていただきます。",
     ],
   },
   {
     question: "情報がまちがっていたら？",
     answer: [
-      { text: "お問い合わせフォーム", href: "/contact" },
+      { text: "お問い合わせフォーム", href: CONTACT_CORRECTION_PATH },
       "から教えてください。BEE logで確認して修正します。",
     ],
   },

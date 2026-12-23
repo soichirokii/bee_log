@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CATEGORIES } from "@/constants/categories";
 import { DEADLINES_LABEL, DEADLINES_PATH } from "@/lib/deadline-months";
 import { categoryListingPath } from "@/lib/seo";
-import { INSTAGRAM_URL, NAV_LINKS, X_URL } from "@/lib/site-links";
+import { CONTACT_LISTING_PATH, EDITORIAL_POLICY_LABEL, EDITORIAL_POLICY_PATH, INSTAGRAM_URL, NAV_LINKS, X_URL } from "@/lib/site-links";
 import LineIcon from "./LineIcon";
 import LineLink from "./LineLink";
 import { InstagramIcon, XIcon } from "./SocialIcons";
@@ -61,8 +61,10 @@ export default function Footer() {
               </li>
             </ul>
 
-            {/* お問い合わせ */}
+            {/* 掲載基準・お問い合わせ */}
             <ul className="flex flex-col gap-4">
+              <li className="flex flex-col"><Link href={EDITORIAL_POLICY_PATH} className={`${LINK_CLASS} text-link`}>{EDITORIAL_POLICY_LABEL}</Link></li>
+              <li className="flex flex-col"><Link href={CONTACT_LISTING_PATH} className={`${LINK_CLASS} text-link`}>掲載を依頼する</Link></li>
               <li className="flex flex-col"><Link href="/contact" className={`${LINK_CLASS} text-link`}>お問い合わせ</Link></li>
             </ul>
 
