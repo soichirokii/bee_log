@@ -13,6 +13,8 @@ import GlassButton from "@/app/components/GlassButton";
 import TagChip from "@/app/components/TagChip";
 import SegmentedSearch from "@/app/components/SegmentedSearch";
 import MobileSearchOverlay from "@/app/components/MobileSearchOverlay";
+import MobileQuickFilters from "@/app/components/MobileQuickFilters";
+import MobileSwipeRow from "@/app/components/MobileSwipeRow";
 import PosterMarquee from "@/app/components/PosterMarquee";
 import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
 import { ALL_OPEN_ACTIVITIES_LABEL, categoryListingHeading, categoryListingPath } from "@/lib/seo";
@@ -21,6 +23,9 @@ import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { useRestoreScrollLeft } from "@/lib/use-restore-scroll-left";
 import { DeadlineMonthPills } from "@/app/components/DeadlineMonthLinks";
 import { DEADLINES_LABEL, openDeadlineMonths } from "@/lib/deadline-months";
+
+// スマホの横スワイプの列（おすすめ・締切が近い）に出す最大の枚数
+const MOBILE_ROW_MAX = 6;
 
 // PC版カルーセルの自動送りの間隔
 const AUTO_ADVANCE_MS = 4000;
@@ -282,7 +287,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
   const deadlineSoonPosts = posts
     .filter((post) => post.deadline)
     .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
-    .slice(0, 3);
+    .slice(0, MOBILE_ROW_MAX);
   const deadlineMonths = useMemo(() => openDeadlineMonths(posts), [posts]);
   const priorityFeaturedCount = Math.min(featuredPosts.length, 3);
   const priorityFirstCategoryCount = Math.max(0, 3 - priorityFeaturedCount);
@@ -294,29 +299,22 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
         <PosterMarquee posts={posts} />
-        <div className="mb-10">
+        <div className="mb-8">
           <MobileSearchOverlay posts={posts} popularTags={popularTags} />
+          <MobileQuickFilters posts={posts} deadlineMonths={deadlineMonths} />
         </div>
         {featuredPosts.length > 0 && (
           <section aria-labelledby="mobile-featured-heading" className="mb-8">
             <h2 id="mobile-featured-heading" className="text-navy text-lg font-black mb-2">おすすめの活動</h2>
             <p className="text-sm text-navy-sub mb-4">BEE logが注目する活動をピックアップ。</p>
-            <ul className="flex flex-col gap-4">
-              {featuredPosts.slice(0, 3).map((post, index) => (
-                <li key={post.id}><ActivityCard post={post} layout="wide" imagePriority={index === 0} /></li>
-              ))}
-            </ul>
+            <MobileSwipeRow id="mobile-featured" labelledBy="mobile-featured-heading" posts={featuredPosts.slice(0, MOBILE_ROW_MAX)} priorityFirst />
           </section>
         )}
         {deadlineSoonPosts.length > 0 && (
           <section aria-labelledby="mobile-deadlines-heading" className="mb-6">
             <h2 id="mobile-deadlines-heading" className="scroll-mt-24 text-navy text-lg font-black mb-2">締切が近い活動</h2>
             <p className="text-sm text-navy-sub mb-4">応募に必要な準備も、詳細ページで確認しよう。</p>
-            <ul className="flex flex-col gap-4">
-              {deadlineSoonPosts.map((post) => (
-                <li key={post.id}><ActivityCard post={post} layout="wide" /></li>
-              ))}
-            </ul>
+            <MobileSwipeRow id="mobile-deadlines" labelledBy="mobile-deadlines-heading" posts={deadlineSoonPosts} />
             <Link href="/search" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-navy text-link">締切順ですべての活動を見る<span aria-hidden="true">→</span></Link>
           </section>
         )}
