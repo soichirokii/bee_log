@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import ActivitiesByDeadline from "@/app/components/ActivitiesByDeadline";
 import ArrowCapsule from "@/app/components/ArrowCapsule";
 import Breadcrumbs from "@/app/components/Breadcrumbs";
 import { DeadlineMonthPills, DeadlineMonthTiles } from "@/app/components/DeadlineMonthLinks";
@@ -25,7 +26,6 @@ import { safeJsonLd } from "@/lib/json-ld";
 import { getAllPublishedPosts, getArchivedPosts, getPublishedPosts } from "@/lib/notion";
 import { activityItemListJsonLd, pageSocialMetadata } from "@/lib/seo";
 import type { Post } from "@/types/notion";
-import MonthActivities from "./MonthActivities";
 
 // ISR：データ側の REVALIDATE と同じ30分（lib/notion.ts を参照）
 export const revalidate = 1800;
@@ -104,7 +104,7 @@ export default async function DeadlineMonthPage({ params }: Params) {
       <Breadcrumbs items={[{ label: DEADLINES_LABEL, path: DEADLINES_PATH }, { label: fullMonthLabel(month), path: deadlineMonthPath(month) }]} />
 
       {open.length > 0 ? (
-        <MonthActivities key={month} posts={open} monthName={fullMonthLabel(month)} intro={intro} />
+        <ActivitiesByDeadline key={month} posts={open} subject={`${fullMonthLabel(month)}の活動`} source="deadline_month" intro={intro} />
       ) : (
         <main className="px-[5vw] py-6 md:px-16 md:py-8">
           {intro}

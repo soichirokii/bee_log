@@ -4,6 +4,7 @@ import { CATEGORIES } from "@/constants/categories";
 import { DEADLINES_LABEL, DEADLINES_PATH } from "@/lib/deadline-months";
 import { categoryListingPath } from "@/lib/seo";
 import { CONTACT_LISTING_PATH, EDITORIAL_POLICY_LABEL, EDITORIAL_POLICY_PATH, INSTAGRAM_URL, NAV_LINKS, X_URL } from "@/lib/site-links";
+import { topicPath, TOPICS } from "@/lib/topics";
 import LineIcon from "./LineIcon";
 import LineLink from "./LineLink";
 import { InstagramIcon, XIcon } from "./SocialIcons";
@@ -78,6 +79,18 @@ export default function Footer() {
                       className="self-start text-[#092040]/80 text-xs text-link">
                       {cat.name}
                     </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* 条件別のまとめ */}
+            <div className="flex flex-col gap-3">
+              <span className="text-[#092040] font-bold text-sm">まとめ</span>
+              <ul className="flex flex-col gap-2">
+                {TOPICS.map((topic) => (
+                  <li key={topic.slug} className="flex flex-col">
+                    <Link href={topicPath(topic)} className="self-start text-[#092040] text-xs text-link">{topic.label}</Link>
                   </li>
                 ))}
               </ul>

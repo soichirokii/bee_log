@@ -12,6 +12,7 @@ import { DEADLINES_PATH, deadlineMonthOf, deadlineMonthPath, isListedInMonths } 
 import { verifyCronAuth } from "@/lib/cron-auth";
 import { BASE_URL } from "@/constants/site";
 import { submitToIndexNow } from "@/lib/indexnow";
+import { topicPathsOf } from "@/lib/topics";
 
 // 必要な環境変数:
 //   CRON_SECRET ... Vercel Cron からのリクエスト認証用シークレット
@@ -42,18 +43,19 @@ export async function GET(req: NextRequest) {
   const failed: string[] = [];
   const unpublished: string[] = [];
   const unpublishedUrls: string[] = [];
-  const changedMonthUrls = new Set<string>();
+  const changedListUrls = new Set<string>();
   if (!dryRun) {
     for (const post of expired) {
       try {
         await unpublishPost(post.id);
         unpublished.push(post.title);
         unpublishedUrls.push(`${BASE_URL}/posts/${post.slug}`);
-        // 載っていた締切月のまとめも中身が変わる（最後の1件なら noindex になる）
+        // 載っていた締切月・条件別のまとめも中身が変わる（最後の1件なら noindex になる）
         const month = deadlineMonthOf(post);
         if (month && isListedInMonths(post)) {
-          changedMonthUrls.add(`${BASE_URL}${DEADLINES_PATH}`).add(`${BASE_URL}${deadlineMonthPath(month)}`);
+          changedListUrls.add(`${BASE_URL}${DEADLINES_PATH}`).add(`${BASE_URL}${deadlineMonthPath(month)}`);
         }
+        for (const path of topicPathsOf([post])) changedListUrls.add(`${BASE_URL}${path}`);
       } catch (error) {
         failed.push(`${post.title}: ${errorMessage(error)}`);
       }
@@ -85,7 +87,7 @@ export async function GET(req: NextRequest) {
 
   // 非公開にした記事（noindex になる）を IndexNow で知らせて、Bing などの索引から早く外してもらう。
   // 送れなくても非公開の処理は済んでいるので、失敗には数えない
-  const indexNow = await submitToIndexNow([...unpublishedUrls, ...changedMonthUrls]);
+  const indexNow = await submitToIndexNow([...unpublishedUrls, ...changedListUrls]);
 
   return NextResponse.json(
     { dryRun, unpublished, targets, keptAnnual, dated, datedTargets, failed, indexNow },

@@ -6,6 +6,7 @@ import { getDeadlineStatus } from "@/lib/deadline";
 import { categoryListingPath } from "@/lib/seo";
 import { DEADLINES_PATH, deadlineMonthPath, isListedInMonths, openDeadlineMonths, postsInMonth } from "@/lib/deadline-months";
 import { EDITORIAL_POLICY_PATH } from "@/lib/site-links";
+import { postsInTopic, topicPath, TOPICS } from "@/lib/topics";
 import type { Post } from "@/types/notion";
 
 // 一覧の更新日は、載っている活動のうち最後に更新されたもの。活動がなければ省く（毎回「今日」と申告しない）
@@ -57,6 +58,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
+  // 条件別のまとめ。募集中の活動がない間は noindex なので載せない
+  const topicUrls = TOPICS
+    .map((topic) => ({ topic, posts: postsInTopic(openPosts, topic) }))
+    .filter(({ posts: listed }) => listed.length > 0)
+    .map(({ topic, posts: listed }) => ({
+      url: `${BASE_URL}${topicPath(topic)}`,
+      lastModified: latestUpdate(listed),
+      changeFrequency: "daily" as const,
+      priority: 0.8,
+    }));
+
   return [
     {
       url: BASE_URL,
@@ -72,6 +84,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     ...categoryUrls,
     ...deadlineUrls,
+    ...topicUrls,
     {
       url: `${BASE_URL}/about`,
       changeFrequency: "monthly",
