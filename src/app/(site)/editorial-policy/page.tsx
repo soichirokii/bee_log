@@ -22,12 +22,45 @@ const GRID_PAPER_CLASS =
   "bg-[linear-gradient(to_right,var(--color-line)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-line)_1px,transparent_1px)] bg-[length:28px_28px] md:bg-[length:40px_40px]";
 const MARKER_CLASS = "px-[0.08em] bg-[linear-gradient(180deg,transparent_52%,rgb(252_188_42/0.62)_52%)] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]";
 
-// 選ぶときに見ている3つのこと。カードは紙を貼ったように少しだけ傾ける
-const CRITERIA = [
-  { emoji: "🎒", title: "中高生が参加できる", text: "中学生や高校生が応募できる活動を中心に選んでいます。", tilt: "-rotate-1" },
-  { emoji: "🚀", title: "自分で動いて挑戦できる", text: "起業、研究、探究、留学、ハッカソンなど、やってみることで世界が広がる活動です。", tilt: "rotate-1 md:translate-y-3" },
-  { emoji: "🔍", title: "公式の情報で確かめられる", text: "だれが主催していて、どう応募するのかがはっきりわかる活動です。", tilt: "-rotate-[0.6deg]" },
+// 選ぶときに見ている3つのこと。icon は六角形（64×70）の中に描く線画
+const CRITERIA: { title: string; text: string; icon: ReactNode }[] = [
+  {
+    title: "中高生が参加できる",
+    text: "中学生や高校生が応募できる活動を中心に選んでいます。",
+    icon: (
+      <>
+        <circle cx="24" cy="29" r="5" />
+        <circle cx="40" cy="29" r="5" />
+        <path d="M15 46c1-7 5-9 9-9s7 2 8 6c1-4 4-6 8-6s8 2 9 9" />
+      </>
+    ),
+  },
+  {
+    title: "自分で動いて挑戦できる",
+    text: "起業、研究、探究、留学、ハッカソンなど、やってみることで世界が広がる活動です。",
+    icon: <path d="M22 50V22c7-4 12 4 21 0v14c-9 4-14-4-21 0" />,
+  },
+  {
+    title: "公式の情報で確かめられる",
+    text: "だれが主催していて、どう応募するのかがはっきりわかる活動です。",
+    icon: (
+      <>
+        <circle cx="29.5" cy="32" r="9.5" />
+        <path d="m37 39.5 8 8M25.5 32l3 3 5-6" />
+      </>
+    ),
+  },
 ];
+
+// 蜂の巣の1マス。中のアイコンは飾りなので読み上げない
+function HoneycombIcon({ children }: { children: ReactNode }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 64 70" className="shrink-0 h-16 w-[58px] md:h-[84px] md:w-[77px]" fill="none" stroke="#092040" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M32 4 58 19v32L32 66 6 51V19Z" fill="#FCBC2A" />
+      {children}
+    </svg>
+  );
+}
 
 function Section({ heading, children }: { heading: string; children: ReactNode }) {
   return (
@@ -42,19 +75,10 @@ export default function EditorialPolicyPage() {
   return (
     <div className="min-h-screen bg-[#FFFFF0]">
       <Navbar />
-      <main className={`overflow-x-clip px-[5vw] md:px-16 py-12 md:py-20 ${GRID_PAPER_CLASS}`}>
+      <main className={`px-[5vw] md:px-16 py-12 md:py-20 ${GRID_PAPER_CLASS}`}>
         <article className="max-w-4xl mx-auto text-navy text-[15px] leading-[1.8] md:text-base md:leading-[1.8]">
           <header>
-            <div className="flex items-end gap-1 md:gap-3">
-              <h1 className="shrink-0 text-4xl md:text-6xl font-black leading-tight"><span className={MARKER_CLASS}>{EDITORIAL_POLICY_LABEL}</span></h1>
-              {/* 見出しから飛んでいくハチ（飾り） */}
-              <div aria-hidden="true" className="relative mb-3 h-14 w-36 md:h-20 md:w-56">
-                <svg viewBox="0 0 224 80" fill="none" className="h-full w-full">
-                  <path d="M6 66C40 78 74 66 72 44C70 24 44 28 50 48C58 74 130 66 176 30" stroke="#092040" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="1 9" />
-                </svg>
-                <span className="absolute right-0 top-0 rotate-12 text-3xl md:text-5xl leading-none">🐝</span>
-              </div>
-            </div>
+            <h1 className="text-4xl md:text-6xl font-black leading-tight"><span className={MARKER_CLASS}>{EDITORIAL_POLICY_LABEL}</span></h1>
             <p className="mt-6 max-w-2xl font-bold text-base leading-[1.8] md:text-lg md:leading-[1.8]">
               BEE logがどんな活動を選んで、どう確かめて載せているかをまとめました。
             </p>
@@ -64,13 +88,13 @@ export default function EditorialPolicyPage() {
             <p className="max-w-2xl">
               BEE logは、地方に住む現役の高校生が運営しています。高校生の目線で見て「これ、いいな」と思った活動を選んでいます。たくさん集めることより、同じ10代が本当に参加したくなるかどうかを大切にしています。
             </p>
-            <ul className="mt-3 grid gap-5 md:grid-cols-3 md:gap-6 md:pb-3">
-              {CRITERIA.map(({ emoji, title, text, tilt }) => (
-                <li key={title} className={`flex gap-4 rounded-card border-2 border-navy bg-[#FFFFF0] p-5 md:flex-col md:gap-3 ${tilt}`}>
-                  <span aria-hidden="true" className="text-4xl leading-none">{emoji}</span>
+            <ul className="mt-4 grid gap-7 md:grid-cols-3 md:gap-8">
+              {CRITERIA.map(({ title, text, icon }) => (
+                <li key={title} className="flex gap-4 md:flex-col md:gap-3">
+                  <HoneycombIcon>{icon}</HoneycombIcon>
                   <div>
                     <h3 className="font-black text-base md:text-lg leading-snug">{title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed">{text}</p>
+                    <p className="mt-1.5 text-sm leading-relaxed">{text}</p>
                   </div>
                 </li>
               ))}
@@ -89,8 +113,7 @@ export default function EditorialPolicyPage() {
             </div>
           </Section>
 
-          <section aria-labelledby="listing-heading" className="relative mt-16 md:mt-24 rounded-3xl border-2 border-navy bg-[#FFF5D6] px-6 py-8 md:px-10 md:py-10">
-            <span aria-hidden="true" className="absolute -top-7 right-5 rotate-12 text-5xl md:-top-9 md:right-10 md:text-6xl leading-none">💌</span>
+          <section aria-labelledby="listing-heading" className="mt-16 md:mt-24 rounded-3xl bg-navy text-[#FFFFF0] px-6 py-8 md:px-10 md:py-10">
             <h2 id="listing-heading" className="text-xl md:text-2xl font-black">掲載を依頼したい方へ</h2>
             <p className="mt-4 max-w-2xl">
               活動のURLを添えて、フォームからご連絡ください。依頼をいただいた活動も、このページの基準で選んでいるため、載せられないことがあります。掲載の条件は、内容を確認したうえでご相談させていただきます。
