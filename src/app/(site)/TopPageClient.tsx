@@ -3,7 +3,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Post } from "@/types/notion";
 import Link from "next/link";
-import FallbackImage from "@/components/FallbackImage";
 import Footer from "@/app/components/Footer";
 import Navbar from "@/app/components/Navbar";
 import ActivityCard from "@/app/components/ActivityCard";
@@ -16,10 +15,8 @@ import MobileSearchOverlay from "@/app/components/MobileSearchOverlay";
 import MobileQuickFilters from "@/app/components/MobileQuickFilters";
 import MobileSwipeRow from "@/app/components/MobileSwipeRow";
 import PosterMarquee from "@/app/components/PosterMarquee";
-import { CATEGORIES, categoryToEnglishLabel } from "@/constants/categories";
+import { CATEGORIES } from "@/constants/categories";
 import { ALL_OPEN_ACTIVITIES_LABEL, categoryListingHeading, categoryListingPath } from "@/lib/seo";
-import { coverImageSrc, IMAGE_WIDTH } from "@/lib/cloudinary-url";
-import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { useRestoreScrollLeft } from "@/lib/use-restore-scroll-left";
 import { DeadlineMonthPills } from "@/app/components/DeadlineMonthLinks";
 import { DEADLINES_LABEL, openDeadlineMonths } from "@/lib/deadline-months";
@@ -27,149 +24,14 @@ import { DEADLINES_LABEL, openDeadlineMonths } from "@/lib/deadline-months";
 // スマホの横スワイプの列（おすすめ・締切が近い）に出す最大の枚数
 const MOBILE_ROW_MAX = 6;
 
-// PC版カルーセルの自動送りの間隔
-const AUTO_ADVANCE_MS = 4000;
-
-// カルーセルの自動送り（WCAG 2.2.2 対応）。
-//   - 一時停止ボタンで止められる
-//   - マウスが乗っている間・キーボードのフォーカスが中にある間は止まる
-//   - 「視差効果を減らす」設定では最初から動かさない
-// index が変わるたびに待ち時間を数え直すので、手で送った直後にすぐ次へ進むことはない。
-function useAutoAdvance({ count, index, onAdvance }: { count: number; index: number; onAdvance: () => void }) {
-  const reducedMotion = usePrefersReducedMotion();
-  const [userPaused, setUserPaused] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const advanceRef = useRef(onAdvance);
-  useEffect(() => {
-    advanceRef.current = onAdvance;
-  });
-
-  const canAutoplay = count > 1 && !reducedMotion;
-  const playing = canAutoplay && !userPaused && !hovered && !focused;
-
-  useEffect(() => {
-    if (!playing) return;
-    const timer = setTimeout(() => advanceRef.current(), AUTO_ADVANCE_MS);
-    return () => clearTimeout(timer);
-  }, [playing, index]);
-
-  const regionProps = {
-    onPointerEnter: (e: React.PointerEvent) => { if (e.pointerType === "mouse") setHovered(true); },
-    onPointerLeave: (e: React.PointerEvent) => { if (e.pointerType === "mouse") setHovered(false); },
-    // マウスのクリックで付いたフォーカスでは止めない（離れたあとも止まり続けてしまうため）
-    onFocus: (e: React.FocusEvent) => { if (e.target.matches(":focus-visible")) setFocused(true); },
-    onBlur: (e: React.FocusEvent<HTMLElement>) => {
-      if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
-    },
-  };
-
-  return {
-    reducedMotion,
-    canAutoplay,
-    playing,
-    userPaused,
-    togglePaused: () => setUserPaused((paused) => !paused),
-    regionProps,
-  };
-}
-
-function AutoplayToggle({ paused, onToggle, className }: { paused: boolean; onToggle: () => void; className: string }) {
-  return (
-    <GlassButton onClick={onToggle} label={paused ? "自動再生を開始" : "自動再生を停止"} className={className}>
-      {paused ? (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>
-      ) : (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1" /><rect x="14" y="4.5" width="4" height="15" rx="1" /></svg>
-      )}
-    </GlassButton>
-  );
-}
+// PC のカテゴリごとの列に出す最大の枚数。残りは「View more」の一覧で見てもらう
+const CATEGORY_ROW_MAX = 8;
 
 function ChevronIcon({ direction, size }: { direction: "prev" | "next"; size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <polyline points={direction === "prev" ? "15 6 9 12 15 18" : "9 6 15 12 9 18"} />
     </svg>
-  );
-}
-
-function HeroSlider({ posts }: { posts: Post[] }) {
-  const [index, setIndex] = useState(0);
-  const featured = posts.filter((p) => p.isFeatured);
-  const count = featured.length;
-  const auto = useAutoAdvance({ count, index, onAdvance: () => setIndex((i) => (i + 1) % count) });
-
-  if (count === 0) return <div className="w-full aspect-video bg-gray-100" />;
-  const current = featured[index];
-  const categoryLabel = categoryToEnglishLabel(current.category);
-
-  return (
-    <div role="region" aria-roledescription="カルーセル" aria-label="おすすめの活動" className="group relative w-full aspect-video overflow-hidden" {...auto.regionProps}>
-      <div aria-live={auto.playing ? "off" : "polite"}>
-        <Link href={`/posts/${current.slug}`} className="absolute inset-0 block focus-visible:outline-offset-[-4px]">
-          {current.imageUrl ? <FallbackImage src={coverImageSrc(current.imageUrl, current.id, "wide", IMAGE_WIDTH.large)} alt={current.title} fill sizes="(max-width: 768px) 100vw, 33vw" priority className="object-cover" /> : <div className="w-full h-full bg-gray-100" />}
-          {/* テキスト可読性のためのボトムグラデ（写真は極力そのまま、下だけ軽く暗く。紺のかぶせは廃止） */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-
-          {/* テキスト情報（左下）：カテゴリ英字 / タイトル / CTA */}
-          <div className="absolute left-4 bottom-4 right-16 flex flex-col items-start gap-2">
-            {categoryLabel && (
-              <span className="text-[#FCBC2A] text-xs font-bold uppercase tracking-[0.2em]">{categoryLabel}</span>
-            )}
-            <p className="text-[#FFFFF0] text-2xl font-medium leading-tight line-clamp-2">{current.title}</p>
-            <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#FCBC2A] text-[#092040] font-bold text-sm px-4 py-2">
-              詳細を見る
-              <span aria-hidden="true">→</span>
-            </span>
-          </div>
-        </Link>
-      </div>
-
-      {/* スライドインジケーター（左上）：honey=アクティブ / cream35%=非アクティブ。
-          見た目は 3px の線のまま、押せる範囲を縦 24px にする（WCAG 2.5.8） */}
-      {count > 1 && (
-        <div className="absolute top-3 left-4 z-20 flex gap-1.5">
-          {featured.map((post, i) => (
-            <button key={post.id} type="button" onClick={() => setIndex(i)}
-              aria-label={`${i + 1}枚目を表示`}
-              aria-current={i === index ? "true" : undefined}
-              className="h-6 w-5 flex items-center">
-              <span className={`block h-[3px] w-full rounded-full transition-colors duration-fast ${i === index ? "bg-[#FCBC2A]" : "bg-[#FFFFF0]/35"}`} />
-            </button>
-          ))}
-        </div>
-      )}
-
-      {auto.canAutoplay && (
-        <AutoplayToggle paused={auto.userPaused} onToggle={auto.togglePaused}
-          className="absolute top-3 right-3 z-20 h-11 w-11" />
-      )}
-
-      {/* スクロール誘導：縦書きSCROLL＋縦ライン、honeyの線分が上から下へ流れ落ちる（右下・重なりなし） */}
-      <div className="pointer-events-none absolute right-4 bottom-4 z-20 flex flex-col items-center gap-1.5">
-        <span className="text-[#FFFFF0]/80 text-[10px] font-bold tracking-[0.2em] [writing-mode:vertical-rl]">SCROLL</span>
-        <span className="relative h-9 w-px overflow-hidden bg-[#FFFFF0]/25">
-          <span className="animate-scroll-line absolute left-0 top-[-36px] h-3 w-px bg-[#FCBC2A]" />
-        </span>
-      </div>
-
-      {/* 矢印（右/左・ホバー時表示）：すりガラス（背景ぼかし＋薄い紺）＋アイボリーの細枠と上端のハイライト */}
-      {count > 1 && (
-        <>
-          <GlassButton onClick={() => setIndex((i) => (i - 1 + count) % count)}
-            label="前のスライド"
-            className="absolute left-3 top-[calc(50%-22px)] z-20 h-11 w-11 opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
-            <ChevronIcon direction="prev" size={18} />
-          </GlassButton>
-          <GlassButton onClick={() => setIndex((i) => (i + 1) % count)}
-            label="次のスライド"
-            className="absolute right-3 top-[calc(50%-22px)] z-20 h-11 w-11 opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
-            <ChevronIcon direction="next" size={18} />
-          </GlassButton>
-        </>
-      )}
-    </div>
   );
 }
 
@@ -251,7 +113,7 @@ function ScrollRow({ id, children }: { id: string; children: React.ReactNode }) 
 // このファーストビューの文字は灰色に見えないよう、紺の単色にする。
 function HeroHeading({ openCount }: { openCount: number }) {
   return (
-    <div className="text-center px-[5vw] pt-8 md:px-16 md:pt-12 md:pb-8">
+    <div className="text-center px-[5vw] pt-8 md:px-16 md:pt-10 md:pb-2">
       {openCount > 0 && (
         <p className="md:hidden mb-3 text-[12px] font-medium text-[#092040]">
           いま応募できる活動 <span className="text-[15px] font-black">{openCount}</span>件
@@ -279,7 +141,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
   // 記事ありカテゴリのみ抽出（ステッカーの回転を可視セクション順で互い違いにするため）
   const categorySections = useMemo(
     () =>
-      CATEGORIES.map((cat) => ({ cat, filtered: posts.filter((p) => p.category === cat.name) }))
+      CATEGORIES.map((cat) => ({ cat, filtered: posts.filter((p) => p.category === cat.name).slice(0, CATEGORY_ROW_MAX) }))
         .filter((s) => s.filtered.length > 0),
     [posts]
   );
@@ -295,10 +157,10 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
   return (
     <div className="min-h-screen bg-[#FFFFF0]">
       <HeroHeading openCount={posts.length} />
+      <PosterMarquee posts={posts} />
 
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
-        <PosterMarquee posts={posts} />
         <div className="mb-8">
           <MobileSearchOverlay posts={posts} popularTags={popularTags} />
           <MobileQuickFilters posts={posts} deadlineMonths={deadlineMonths} />
@@ -323,13 +185,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
 
       {/* PC */}
       <div className="hidden md:block">
-        <div className="bg-[#FFFFF0] px-16 pb-10 border-b border-line">
-          <div className="max-w-3xl mx-auto">
-            <HeroSlider posts={posts} />
-          </div>
-        </div>
-
-        <div className="px-16 py-8 bg-[#FFFFF0] border-b border-line">
+        <div className="px-16 pt-4 pb-8 bg-[#FFFFF0] border-b border-line">
           <div className="max-w-3xl mx-auto">
             <SegmentedSearch keyword={keyword} onKeywordChange={setKeyword} />
             <div className="flex items-center justify-center gap-3 flex-wrap">

@@ -155,7 +155,6 @@ About ページは Tailwind を使わず 1,957 行の専用CSSを持ち、独自
 | `rgba(9,32,64,0.9)` | ハードシャドウ（スクロール後Navbar・ステッカーVIEW MORE） | [Navbar.tsx:117](../src/app/components/Navbar.tsx)、[TopPageClient.tsx:208](../src/app/(site)/TopPageClient.tsx) |
 | `rgba(255,255,240,0.82)` | スクロール後Navbar地（半透明＋blur。#FFFFF0=正規アイボリーの半透明形） | [Navbar.tsx:117,191](../src/app/components/Navbar.tsx) |
 | `rgba(9, 32, 64, 0.42)` | 活動カードのホバーリビール幕 | [globals.css:68](../src/app/globals.css) |
-| `rgba(9,32,64,0.15)` | Heroスライダー矢印ボタンの影 | [TopPageClient.tsx:129,134](../src/app/(site)/TopPageClient.tsx) |
 | `rgba(9,32,64,0.2)` | ボトムシートのグラバーバー | [SearchClient.tsx:340](../src/app/search/SearchClient.tsx) |
 | `rgba(252, 188, 42, …)` (0.45/0.5/0.62) | About ページ内の装飾 | [about.css](../src/app/(site)/about/about.css) |
 
@@ -286,7 +285,6 @@ Navbar の実高さを `ResizeObserver` で測り CSS変数 `--navbar-h` に公�
 | `shadow-[0_4px_0_#092040]` | FAB・トップCTA・Navbar検索ボタン(`0_3px_0`) | [MobileSearchFab.tsx:7,121](../src/app/components/MobileSearchFab.tsx)、[TopPageClient.tsx:340](../src/app/(site)/TopPageClient.tsx) |
 | `shadow-[0_4px_0_rgba(9,32,64,0.9)]` | スクロール後Navbar | [Navbar.tsx:117,191](../src/app/components/Navbar.tsx) |
 | `shadow-[0_0_0_2px_#092040,3px_4px_0_rgba(9,32,64,0.9)]` | ステッカー版 VIEW MORE（白フチ＋二重影） | [TopPageClient.tsx:208](../src/app/(site)/TopPageClient.tsx) |
-| `shadow-[0_4px_12px_rgba(9,32,64,0.15)]` | Heroスライダー矢印（唯一のソフト影） | [TopPageClient.tsx:129,134](../src/app/(site)/TopPageClient.tsx) |
 | `shadow-2xl` | LinePopup（Tailwind既定のソフト影） | [LinePopup.tsx:30](../src/app/components/LinePopup.tsx) |
 
 CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#092040]`（[MobileSearchFab.tsx:7](../src/app/components/MobileSearchFab.tsx)）。
@@ -378,6 +376,7 @@ CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#0
 - トップのPC: [SegmentedSearch](../src/app/components/SegmentedSearch.tsx)。キーワード・カテゴリ・学年を区切り、一度に1つだけ選択肢を開く。
 - モバイル: [MobileSearchOverlay](../src/app/components/MobileSearchOverlay.tsx)。カプセルとスクロール後のFABから全画面検索を開く。探すページだけ形式・無料のみを追加。
 - 選択肢: [FilterOptions](../src/app/components/FilterOptions.tsx)。選択中は紺の面、`aria-pressed` で状態を伝える。
+- 締切の月（`month=2027-01`）はPCの探すページの左の絞り込みだけに出す。月ごとのまとめページ（/deadlines/…）へのリンクとは別。
 - 条件の型・URL変換・絞り込み・件数: [search-filters.ts](../src/lib/search-filters.ts)。学年とカテゴリはOR。探すページの確定条件はURLを正とし、トップと全画面検索は下書きを持つ。
 
 ### 9.7 フッター（Footer）
@@ -419,7 +418,6 @@ CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#0
 | `fadeInDown` | opacity 0→1 ＋ translateY -8px→0（0.2s ease） | フィルターチップ出現 | `.animate-fadeInDown` [:36-43](../src/app/globals.css) |
 | `bottomSheetIn` | translateY 100%→0 | モバイル絞り込みシート | inline `animate-[bottomSheetIn_400ms_cubic-bezier(0.22,1,0.36,1)_forwards]` [:45-48](../src/app/globals.css)、[SearchClient.tsx:336](../src/app/search/SearchClient.tsx) |
 | `blink` | opacity 1→0.4→1（1.2s ease-in-out infinite） | 点滅（`.animate-blink` 定義あり） | `.animate-blink` [:50-57](../src/app/globals.css) |
-| `scrollLine` | top -36px→36px | Heroスクロール誘導の流れる線分 | `.animate-scroll-line` [:83-90](../src/app/globals.css)、[TopPageClient.tsx:120](../src/app/(site)/TopPageClient.tsx) |
 
 補足: 締切「間近」の点滅は `@keyframes blink` ではなく Tailwind 既定の `animate-ping`（残像リング）で実装されている（[ActivityCard.tsx:76](../src/app/components/ActivityCard.tsx)）。`.animate-blink` 自体の実使用箇所は `src/` 内に見当たらない（**未使用の可能性**、§12.7）。
 
@@ -446,7 +444,7 @@ CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#0
 
 ### 10.5 prefers-reduced-motion
 
-`motion-reduce:transition-none` / `motion-reduce:transform-none` / `motion-reduce:animate-none` を各所に付与。CSS側でも `.card-reveal` と `.animate-scroll-line` を無効化（[globals.css:76-80,92-94](../src/app/globals.css)）。Navbar・MobileSearchFab は `matchMedia` でも判定。
+`motion-reduce:transition-none` / `motion-reduce:transform-none` / `motion-reduce:animate-none` を各所に付与。CSS側でも `.card-reveal` を無効化（[globals.css:76-80,92-94](../src/app/globals.css)）。Navbar・MobileSearchFab は `matchMedia` でも判定。
 
 ### 10.6 フォーカスリング
 

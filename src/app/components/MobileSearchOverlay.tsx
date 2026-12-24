@@ -20,7 +20,7 @@ import SearchIcon from "./SearchIcon";
 import { FAB_BASE_CLASS } from "./MobileSearchFab";
 
 type Section = "keyword" | "categories" | "grades" | "advanced";
-const EMPTY = { keyword: "", categories: [], grades: [], formats: [], freeOnly: false, tag: "", page: 1 } satisfies SearchFilters;
+const EMPTY = { keyword: "", categories: [], grades: [], formats: [], freeOnly: false, month: "", tag: "", page: 1 } satisfies SearchFilters;
 
 export default function MobileSearchOverlay({ posts, popularTags, filters = EMPTY, advanced = false }: { posts: Post[]; popularTags: string[]; filters?: SearchFilters; advanced?: boolean }) {
   const router = useRouter();
@@ -37,7 +37,7 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
   const composingRef = useRef(false);
   const count = useMemo(() => countFilteredPosts(posts, draft), [posts, draft]);
   const deadlineMonths = useMemo(() => openDeadlineMonths(posts), [posts]);
-  const activeCount = filters.categories.length + filters.grades.length + filters.formats.length + Number(filters.freeOnly) + Number(Boolean(filters.tag));
+  const activeCount = filters.categories.length + filters.grades.length + filters.formats.length + Number(filters.freeOnly) + Number(Boolean(filters.month)) + Number(Boolean(filters.tag));
   const update = (patch: Partial<SearchFilters>) => setDraft((current) => ({ ...current, ...patch, page: 1 }));
   const close = useCallback(() => {
     flushSync(() => setOpen(false));

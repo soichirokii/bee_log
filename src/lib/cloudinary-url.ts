@@ -10,7 +10,7 @@ export const IMAGE_WIDTH = {
   card: 800,
   /** B型カードの正方形サムネ */
   thumb: 400,
-  /** 詳細ページ・トップのスライダー・構造化データ */
+  /** 詳細ページ・構造化データ */
   large: 1600,
 } as const;
 
