@@ -6,14 +6,14 @@ import Link from "next/link";
 import type { Post } from "@/types/notion";
 import { coverImageSrc } from "@/lib/cloudinary-url";
 
-// スマホのトップのファーストビュー：活動のポスターが2列で斜めに流れる。
+// トップのファーストビュー（スマホ・PC共通）：活動のポスターが2列で斜めに流れる。
+// ポスターの大きさは globals.css の .poster-marquee__poster。PCでは画面幅に合わせて大きくし、マウスを乗せている間は止まる。
 // 開いたときに1回だけ、上の列は右から・下の列は少し遅れて左から滑り込み、そのまま流れ続ける。
 // 1列ぶんを2回並べて -50% まで動かし、つなぎ目なく回す。動きの中身は globals.css の .poster-marquee。
 // 飾りとして読み上げ・Tab移動からは外す（同じ活動は下の「おすすめ」「締切が近い」から辿れる）。
 // 画面の外に出たとき・タブが裏に回ったときは流れを止める（data-paused）。
 // 画像は FallbackImage を使わない。あれは JS が動くまで画像を透明にしておくため、
 // ここが LCP になったときに読み込み済みでも描画が遅れる。読めなかった画像は隠して下地の色を見せる。
-const POSTER_WIDTH = 176;
 const MAX_POSTERS = 12;
 // 滑り込みの間に画面に入るポスターだけすぐ読み込み、残りは遅延読み込みにする（390px 幅で測った枚数）。
 // ポスターは LCP になりやすい。遅延読み込みの1枚が滑り込みのあとで丸ごと見えた状態で描かれると、
@@ -34,26 +34,28 @@ function PosterRow({ posts, direction }: { posts: Post[]; direction: "left" | "r
   const firstVisible = direction === "left" ? 0 : posts.length;
   return (
     <div className={`poster-marquee__slide poster-marquee__slide--from-${direction === "left" ? "right" : "left"}`}>
-      <div className={`poster-marquee__row poster-marquee__row--${direction} flex w-max gap-3`}>
+      <div className={`poster-marquee__row poster-marquee__row--${direction} flex w-max gap-3 md:gap-4`}>
         {[...posts, ...posts].map((post, index) => (
           <Link
             key={`${post.id}-${index}`}
             href={`/posts/${post.slug}`}
             tabIndex={-1}
             className="poster-marquee__poster relative block aspect-video shrink-0 overflow-hidden rounded-[12px] bg-surface"
-            style={{ width: POSTER_WIDTH }}
           >
-            <Image
-              src={coverImageSrc(post.imageUrl, post.id, "wide", 400)}
-              alt=""
-              fill
-              sizes={`${POSTER_WIDTH}px`}
-              loading={index >= firstVisible && index < firstVisible + EAGER[direction] ? "eager" : "lazy"}
-              className="object-cover"
-              onError={(event) => {
-                event.currentTarget.style.visibility = "hidden";
-              }}
-            />
+            <picture>
+              {/* PCはポスターが大きいので、下のカードと同じ幅の画像を使う */}
+              <source media="(min-width: 768px)" srcSet={coverImageSrc(post.imageUrl, post.id)} />
+              <Image
+                src={coverImageSrc(post.imageUrl, post.id, "wide", 400)}
+                alt=""
+                fill
+                loading={index >= firstVisible && index < firstVisible + EAGER[direction] ? "eager" : "lazy"}
+                className="object-cover"
+                onError={(event) => {
+                  event.currentTarget.style.visibility = "hidden";
+                }}
+              />
+            </picture>
           </Link>
         ))}
       </div>
@@ -92,8 +94,8 @@ export default function PosterMarquee({ posts }: { posts: Post[] }) {
   const bottom = posters.length > 3 ? posters.slice(half) : posters;
 
   return (
-    <div ref={rootRef} aria-hidden="true" className="poster-marquee -mx-[5vw]">
-      <div className="-mx-10 flex -rotate-[3deg] flex-col gap-3">
+    <div ref={rootRef} aria-hidden="true" className="poster-marquee">
+      <div className="-mx-10 flex -rotate-[3deg] flex-col gap-3 md:gap-4">
         <PosterRow posts={top} direction="left" />
         <PosterRow posts={bottom} direction="right" />
       </div>

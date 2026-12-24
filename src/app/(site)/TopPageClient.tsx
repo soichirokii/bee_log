@@ -113,7 +113,7 @@ function ScrollRow({ id, children }: { id: string; children: React.ReactNode }) 
 // このファーストビューの文字は灰色に見えないよう、紺の単色にする。
 function HeroHeading({ openCount }: { openCount: number }) {
   return (
-    <div className="text-center px-[5vw] pt-8 md:px-16 md:pt-12 md:pb-8">
+    <div className="text-center px-[5vw] pt-8 md:px-16 md:pt-10 md:pb-2">
       {openCount > 0 && (
         <p className="md:hidden mb-3 text-[12px] font-medium text-[#092040]">
           いま応募できる活動 <span className="text-[15px] font-black">{openCount}</span>件
@@ -157,10 +157,10 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
   return (
     <div className="min-h-screen bg-[#FFFFF0]">
       <HeroHeading openCount={posts.length} />
+      <PosterMarquee posts={posts} />
 
       {/* モバイル */}
       <div className="md:hidden px-[5vw] pb-[10vw]">
-        <PosterMarquee posts={posts} />
         <div className="mb-8">
           <MobileSearchOverlay posts={posts} popularTags={popularTags} />
           <MobileQuickFilters posts={posts} deadlineMonths={deadlineMonths} />
@@ -185,7 +185,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
 
       {/* PC */}
       <div className="hidden md:block">
-        <div className="px-16 pb-8 bg-[#FFFFF0] border-b border-line">
+        <div className="px-16 pt-4 pb-8 bg-[#FFFFF0] border-b border-line">
           <div className="max-w-3xl mx-auto">
             <SegmentedSearch keyword={keyword} onKeywordChange={setKeyword} />
             <div className="flex items-center justify-center gap-3 flex-wrap">

@@ -418,7 +418,6 @@ CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#0
 | `fadeInDown` | opacity 0→1 ＋ translateY -8px→0（0.2s ease） | フィルターチップ出現 | `.animate-fadeInDown` [:36-43](../src/app/globals.css) |
 | `bottomSheetIn` | translateY 100%→0 | モバイル絞り込みシート | inline `animate-[bottomSheetIn_400ms_cubic-bezier(0.22,1,0.36,1)_forwards]` [:45-48](../src/app/globals.css)、[SearchClient.tsx:336](../src/app/search/SearchClient.tsx) |
 | `blink` | opacity 1→0.4→1（1.2s ease-in-out infinite） | 点滅（`.animate-blink` 定義あり） | `.animate-blink` [:50-57](../src/app/globals.css) |
-| `scrollLine` | top -36px→36px | Heroスクロール誘導の流れる線分 | `.animate-scroll-line` [:83-90](../src/app/globals.css)、[TopPageClient.tsx:120](../src/app/(site)/TopPageClient.tsx) |
 
 補足: 締切「間近」の点滅は `@keyframes blink` ではなく Tailwind 既定の `animate-ping`（残像リング）で実装されている（[ActivityCard.tsx:76](../src/app/components/ActivityCard.tsx)）。`.animate-blink` 自体の実使用箇所は `src/` 内に見当たらない（**未使用の可能性**、§12.7）。
 
@@ -445,7 +444,7 @@ CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#0
 
 ### 10.5 prefers-reduced-motion
 
-`motion-reduce:transition-none` / `motion-reduce:transform-none` / `motion-reduce:animate-none` を各所に付与。CSS側でも `.card-reveal` と `.animate-scroll-line` を無効化（[globals.css:76-80,92-94](../src/app/globals.css)）。Navbar・MobileSearchFab は `matchMedia` でも判定。
+`motion-reduce:transition-none` / `motion-reduce:transform-none` / `motion-reduce:animate-none` を各所に付与。CSS側でも `.card-reveal` を無効化（[globals.css:76-80,92-94](../src/app/globals.css)）。Navbar・MobileSearchFab は `matchMedia` でも判定。
 
 ### 10.6 フォーカスリング
 

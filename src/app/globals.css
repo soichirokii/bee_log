@@ -399,7 +399,8 @@ input[type="search"]::-webkit-textfield-decoration-container {
   .mobile-search-overlay, .search-accordion { transition: none; transform: none; }
 }
 
-/* スマホのトップのファーストビュー（HeroHeading・PosterMarquee）。開いたときに1回だけ、transform と opacity だけ動かす。
+/* トップのファーストビュー（HeroHeading・PosterMarquee）。見出しが上がる動きはスマホだけ。
+   開いたときに1回だけ、transform と opacity だけ動かす。
    長さはデザイン案「動き3 左右からスライド」の値。「視差効果を減らす」では動かさず、最初から並んだ状態にする */
 /* 上下の余白は、傾けた角と影を左右のぼかしで切らないための逃げ。見出し・検索窓との間はどちらも 40px */
 .poster-marquee {
@@ -410,7 +411,14 @@ input[type="search"]::-webkit-textfield-decoration-container {
   mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
 }
 .poster-marquee__poster {
+  width: 176px;
   box-shadow: 0 0 0 1px rgb(9 32 64 / 0.08), 0 6px 16px rgb(9 32 64 / 0.12);
+}
+/* PC：1列6枚が画面幅より必ず長くなる幅（18vw）にして、広い画面でもつなぎ目に隙間を出さない。
+   傾きで上下にはみ出す量も画面幅に比例するので、余白も vw で足す */
+@media (min-width: 768px) {
+  .poster-marquee { margin-block: 0; padding-block: calc(1.8vw + 20px); }
+  .poster-marquee__poster { width: 18vw; }
 }
 @keyframes posterMarquee {
   to { transform: translateX(-50%); }
@@ -429,6 +437,15 @@ input[type="search"]::-webkit-textfield-decoration-container {
   .poster-marquee__slide--from-left { --from: -420px; animation-delay: 0.12s; }
   .poster-marquee__row { will-change: transform; animation: posterMarquee 40s linear infinite; }
   .poster-marquee__row--right { animation-duration: 48s; animation-direction: reverse; }
+  @media (min-width: 768px) {
+    .poster-marquee__slide--from-right { --from: 30vw; }
+    .poster-marquee__slide--from-left { --from: -30vw; }
+    .poster-marquee__row { animation-duration: 60s; }
+    .poster-marquee__row--right { animation-duration: 72s; }
+  }
+  @media (hover: hover) {
+    .poster-marquee:hover .poster-marquee__row { animation-play-state: paused; }
+  }
   /* 画面の外・裏のタブでは止める（PosterMarquee が data-paused を切り替える） */
   .poster-marquee[data-paused="true"] .poster-marquee__row { animation-play-state: paused; }
 }
