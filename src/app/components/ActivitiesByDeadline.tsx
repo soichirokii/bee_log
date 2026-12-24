@@ -11,7 +11,7 @@ import { buildSearchUrl, filterPosts, readSearchFilters, type SearchFilters } fr
 import { track } from "@/lib/track";
 import type { Post } from "@/types/notion";
 
-const NO_FILTERS: SearchFilters = { keyword: "", categories: [], grades: [], formats: [], freeOnly: false, tag: "", page: 1 };
+const NO_FILTERS: SearchFilters = { keyword: "", categories: [], grades: [], formats: [], freeOnly: false, month: "", tag: "", page: 1 };
 const MOBILE_FILTER_ID = "activities-filter";
 
 type Props = {

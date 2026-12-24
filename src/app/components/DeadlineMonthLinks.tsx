@@ -4,7 +4,7 @@ import { CARD_MOTION_CLASS, CHIP_PRESS_CLASS } from "@/constants/buttons";
 import { deadlineMonthPath, fullMonthLabel, monthLabel, yearLabel, type DeadlineMonth } from "@/lib/deadline-months";
 
 // 締切月のまとめ（/deadlines/YYYY-MM）へのリンク。同じ月の一覧から2つの形を作る。
-//   - DeadlineMonthPills：1行に並ぶボタン（まとめページの上・PCのトップと探すページ・スマホの検索画面）
+//   - DeadlineMonthPills：1行に並ぶボタン（まとめページの上・PCのトップ・スマホの検索画面）
 //   - DeadlineMonthTiles：カード（まとめページの下）
 
 const PILL_CLASS = `inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium ${CHIP_PRESS_CLASS}`;

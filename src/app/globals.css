@@ -231,20 +231,6 @@ a, button, input, select, textarea, label, summary, [role="button"], [role="swit
   }
 }
 
-/* Heroのスクロール誘導：honeyの短い線分がライン内を上から下へ流れ落ちる */
-@keyframes scrollLine {
-  0% { top: -36px; }
-  100% { top: 36px; }
-}
-
-.animate-scroll-line {
-  animation: scrollLine 1.6s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-scroll-line { animation: none; top: 0; }
-}
-
 body.menu-open .mobile-fab,
 body.menu-open .line-popup {
   display: none;

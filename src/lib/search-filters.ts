@@ -1,4 +1,5 @@
 import type { Post } from "@/types/notion";
+import { deadlineMonthOf, isMonth } from "@/lib/deadline-months";
 import { isFree } from "@/lib/fee";
 import { matchesFormat, normalizeFormat } from "@/constants/categories";
 
@@ -11,18 +12,22 @@ export type SearchFilters = {
   grades: string[];
   formats: string[];
   freeOnly: boolean;
+  /** 締切の月（"2027-01"）。指定なしは空文字 */
+  month: string;
   tag: string;
   page: number;
 };
 
 export function readSearchFilters(params: Pick<URLSearchParams, "get">): SearchFilters {
   const page = Number(params.get("page"));
+  const month = params.get("month") ?? "";
   return {
     keyword: params.get("q") ?? "",
     categories: params.get("category")?.split(",").filter(Boolean) ?? [],
     grades: params.get("grade")?.split(",").filter(Boolean) ?? [],
     formats: params.get("format") ? [normalizeFormat(params.get("format")!)] : [],
     freeOnly: params.get("free") === "1",
+    month: isMonth(month) ? month : "",
     tag: params.get("tag") ?? "",
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
@@ -36,6 +41,7 @@ export function buildSearchUrl(input: string | Partial<SearchFilters>): string {
   if (filters.grades?.length) params.set("grade", filters.grades.join(","));
   if (filters.formats?.length) params.set("format", filters.formats[0]);
   if (filters.freeOnly) params.set("free", "1");
+  if (filters.month) params.set("month", filters.month);
   if (filters.tag) params.set("tag", filters.tag);
   if (filters.page && filters.page > 1) params.set("page", String(filters.page));
   return params.size ? `/search?${params}` : "/search";
@@ -48,6 +54,7 @@ function matchesFilters(post: Post, filters: SearchFilters): boolean {
     && (!filters.grades.length || filters.grades.some((grade) => post.targetGrade.includes(grade)))
     && (!filters.formats.length || filters.formats.some((format) => matchesFormat(format, post.format)))
     && (!filters.freeOnly || isFree(post.fee))
+    && (!filters.month || deadlineMonthOf(post) === filters.month)
     && (!filters.tag || post.tags.includes(filters.tag));
 }
 
