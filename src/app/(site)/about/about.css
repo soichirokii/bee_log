@@ -347,7 +347,7 @@
 }
 
 .chat-brand-arrow {
-  color: #bdbdbf;
+  color: var(--navy);
   font-size: 28px;
   line-height: 1;
 }
@@ -364,7 +364,7 @@
 
 .chat-meta {
   margin-bottom: 16px;
-  color: #929290;
+  color: var(--navy);
   text-align: center;
   font-family: var(--font-inter), var(--font-noto-sans-jp), sans-serif;
   font-size: clamp(0.86rem, 0.7rem + 0.5vw, 1.25rem);

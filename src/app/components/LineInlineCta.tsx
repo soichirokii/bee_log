@@ -9,7 +9,7 @@ export default function LineInlineCta({ activity }: { activity: { id: string; sl
       <h2 id="line-cta-heading" className="text-[#092040] font-black text-base mb-1">
         締切と新着をLINEで受け取る
       </h2>
-      <p className="text-navy-sub text-sm mb-4">毎週金曜に、締切が近い活動と新しく載った活動をお届けします。</p>
+      <p className="text-navy text-sm mb-4">毎週金曜に、締切が近い活動と新しく載った活動をお届けします。</p>
       <LineLink placement="inline" activity={activity} className={LINE_BUTTON_CLASS}>
         <LineIcon />
         友だち追加する

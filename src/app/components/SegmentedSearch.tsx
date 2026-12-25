@@ -57,7 +57,7 @@ export default function SegmentedSearch({ keyword, onKeywordChange }: { keyword:
             onCompositionStart={() => { composingRef.current = true; }}
             onCompositionEnd={() => { composingRef.current = false; }}
             onKeyDown={(event) => { if (event.key === "Enter" && (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) event.preventDefault(); }}
-            className="w-full min-w-0 bg-transparent text-sm text-navy placeholder:text-navy-sub" />
+            className="w-full min-w-0 bg-transparent text-sm text-navy font-bold placeholder:font-normal placeholder:text-navy" />
         </label>
         {(["categories", "grades"] as const).map((segment) => (
           <button key={segment} type="button" ref={(element) => { triggerRefs.current[segment] = element; }}
@@ -65,7 +65,7 @@ export default function SegmentedSearch({ keyword, onKeywordChange }: { keyword:
             onClick={() => setOpen(open === segment ? null : segment)}
             className={`min-w-0 flex-1 px-4 py-2 text-left text-navy ${segment !== "grades" ? "border-r border-line" : ""}`}>
             <span className="block text-xs font-bold">{segment === "categories" ? "カテゴリ" : "学年"}</span>
-            <span className="block truncate text-sm text-navy-sub">{segment === "categories" ? categories.join("・") || "どんな活動？" : grades.join("・") || "いま何年生？"}</span>
+            <span className={`block truncate text-sm text-navy ${(segment === "categories" ? categories : grades).length > 0 ? "font-bold" : ""}`}>{segment === "categories" ? categories.join("・") || "どんな活動？" : grades.join("・") || "いま何年生？"}</span>
           </button>
         ))}
         <button type="submit" aria-label="検索" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-navy text-yellow">

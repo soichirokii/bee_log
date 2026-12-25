@@ -83,7 +83,7 @@ export default async function DeadlineMonthPage({ params }: Params) {
       <h1 className="text-2xl font-black leading-snug text-navy md:text-4xl md:leading-snug">
         {heading.map((part) => <span key={part} className="inline-block">{part}</span>)}
       </h1>
-      <p className="mb-5 mt-3 max-w-2xl text-sm leading-relaxed text-navy-sub md:text-base md:leading-relaxed">{monthIntro(month, open)}</p>
+      <p className="mb-5 mt-3 max-w-2xl text-sm leading-relaxed text-navy md:text-base md:leading-relaxed">{monthIntro(month, open)}</p>
       {months.length > 0 && (
         <nav aria-label="締切の月">
           <DeadlineMonthPills months={months} current={month} />
@@ -118,7 +118,7 @@ export default async function DeadlineMonthPage({ params }: Params) {
       {closed.length > 0 && (
         <section aria-labelledby="closed-heading" className="border-t border-line px-[5vw] py-8 md:px-16">
           <h2 id="closed-heading" className="mb-3 text-lg font-black text-navy">受付が終わった活動</h2>
-          <ul className="text-sm text-navy-sub">
+          <ul className="text-sm text-navy">
             {closed.map((post) => (
               <li key={post.id} className="flex flex-col border-t border-line py-3 md:flex-row md:gap-6">
                 <span className="shrink-0 md:w-56">{post.deadline && formatDeadlineWithYear(post.deadline)}締切</span>

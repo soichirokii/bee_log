@@ -319,7 +319,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
         <main className="flex-1 min-w-0 md:px-6 md:py-6">
           <h1 className={`text-[#092040] text-xl md:text-2xl font-black ${listingIntro ? "mb-2" : "mb-3 md:mb-4"}`}>{categoryListingHeading(listingCategory)}</h1>
           {/* カテゴリ一覧の導入文（書き分けたカテゴリだけ）。見出しと検索窓の間隔は、導入文がないときと同じ */}
-          {listingIntro && <p className="text-navy-sub text-sm leading-relaxed mb-3 md:mb-4">{listingIntro}</p>}
+          {listingIntro && <p className="text-navy text-sm leading-relaxed mb-3 md:mb-4">{listingIntro}</p>}
 
           {/* PC：検索窓 */}
           <SearchCapsule
@@ -335,7 +335,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
           {/* PC：タグ。スマホでは検索画面（MobileSearchOverlay）の中に出す */}
           {popularTags.length > 0 && (
             <div role="group" className="mb-5 hidden flex-wrap items-center gap-2 md:flex" aria-label="人気のタグ">
-              <span className="text-xs font-bold text-navy-sub">人気のタグ</span>
+              <span className="text-xs font-bold text-navy">人気のタグ</span>
               {popularTags.map((tag) => <TagChip key={tag} tag={tag} />)}
             </div>
           )}
@@ -343,7 +343,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
           {/* タグ絞り込み中の表示（絞り込みパネルにない条件なので、モバイルでも出す） */}
           {selectedTag && (
             <div className="flex flex-wrap gap-2 mb-3 items-center">
-              <span className="text-xs text-[#092040]/60 font-bold">タグ</span>
+              <span className="text-xs text-[#092040] font-bold">タグ</span>
               <button onClick={() => { setSelectedTag(""); setPage(1); }}
                 aria-label={`タグ「${selectedTag}」の絞り込みを解除`}
                 className={ACTIVE_FILTER_CHIP_CLASS}>
@@ -402,7 +402,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
                 </button>
               )}
               <button onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedMonth(""); setSelectedTag(""); setPage(1); }}
-                className="text-xs text-[#092040]/50 font-bold underline ml-1 text-link">すべてクリア</button>
+                className="text-xs text-[#092040] font-bold underline ml-1 text-link">すべてクリア</button>
             </div>
           )}
 
@@ -414,7 +414,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
             <div className="bg-[#FFFFF0] rounded-2xl p-10 text-center">
               <div className="flex flex-col items-center gap-4">
                 <p className="font-bold text-[#092040]">その活動、まだ載ってないかも🐝</p>
-                <p className="text-sm text-navy-sub">条件を変えて探してみよう</p>
+                <p className="text-sm text-navy">条件を変えて探してみよう</p>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <button
                     onClick={() => { setSelectedCategories([]); setSelectedGrades([]); setSelectedFormats([]); setFreeOnly(false); setSelectedMonth(""); setSelectedTag(""); setKeyword(""); updateFilters({ keyword: "", page: 1 }); }}
@@ -429,7 +429,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
                   </LineLink>
                 </div>
                 <div className="mt-2 w-full">
-                  <p className="text-xs text-navy-sub mb-3">他のカテゴリも見てみよう</p>
+                  <p className="text-xs text-navy mb-3">他のカテゴリも見てみよう</p>
                   <div className="flex flex-wrap justify-center gap-2">
                     {CATEGORY_NAMES.map((cat) => (
                       <button

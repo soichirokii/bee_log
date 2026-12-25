@@ -28,7 +28,7 @@ export function DeadlineMonthPills({ months, current, scroll = false, onNavigate
               className={`${PILL_CLASS} ${isCurrent ? "border-navy bg-navy text-white" : "border-line bg-surface text-navy hover:border-line-strong"}`}
             >
               {monthLabel(month)}
-              <span className={`text-xs ${isCurrent ? "" : "text-navy-sub"}`}>{count}件</span>
+              <span className="text-xs">{count}件</span>
             </Link>
           </li>
         );
@@ -46,7 +46,7 @@ export function DeadlineMonthTiles({ months }: { months: DeadlineMonth[] }) {
             href={deadlineMonthPath(month)}
             className={`flex h-full flex-col rounded-card border border-line bg-surface p-4 text-navy ${CARD_MOTION_CLASS}`}
           >
-            <span className="text-xs text-navy-sub">{yearLabel(month)}</span>
+            <span className="text-xs text-navy">{yearLabel(month)}</span>
             <span className="text-xl font-black md:text-2xl">{monthLabel(month)}</span>
             <span className="mt-auto flex items-center justify-between pt-3 text-sm">
               {count}件

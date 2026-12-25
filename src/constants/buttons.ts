@@ -38,7 +38,7 @@ export const SIDEBAR_APPLY_BUTTON_ID = "apply-button-sidebar";
 export const LINE_BUTTON_CLASS = `flex w-full ${BUTTON_SHAPE} justify-center gap-2 px-4 py-3 text-center break-keep ${PRESS_WIDE} bg-[#06C755] text-white`;
 
 // 締切済みの無効表示。応募ボタンと同じピル形で紺8%の地と紺70%の文字
-export const APPLY_BUTTON_DISABLED_CLASS = `flex w-full ${BUTTON_SHAPE} ${WITHOUT_ARROW} bg-line text-navy-sub cursor-not-allowed`;
+export const APPLY_BUTTON_DISABLED_CLASS = `flex w-full ${BUTTON_SHAPE} ${WITHOUT_ARROW} bg-line text-navy cursor-not-allowed`;
 
 // チップ（タグ・締切の月・絞り込みの選択肢）の押下。少し縮む（速さはボタンと同じ）
 export const CHIP_PRESS_CLASS = "[transition:color_var(--dur-fast)_var(--ease-enter),background-color_var(--dur-fast)_var(--ease-enter),border-color_var(--dur-fast)_var(--ease-enter),transform_var(--press-dur)_var(--ease-enter)] active:scale-press";

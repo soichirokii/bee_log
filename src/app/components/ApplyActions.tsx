@@ -32,7 +32,7 @@ export default function ApplyActions({ id, applyUrl, deadline, initialStatus, ac
         <div className="w-full">
           <ApplyButton id={id} applyUrl={applyUrl} activityId={activityId} activityTitle={activityTitle} slug={slug} placement={placement}
             className={APPLY_BUTTON_CLASS} deadline={deadline} onDeadlinePassed={refresh} />
-          <p className="text-xs text-navy-sub text-center mt-2">主催者のサイトに移動します</p>
+          <p className="text-xs text-navy text-center mt-2">主催者のサイトに移動します</p>
         </div>
       ) : null}
       <ShareButton slug={slug} activityId={activityId} />

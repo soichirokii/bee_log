@@ -48,7 +48,7 @@ export default async function DeadlinesPage() {
       <Breadcrumbs items={[{ label: DEADLINES_LABEL, path: DEADLINES_PATH }]} />
       <main className="px-[5vw] py-6 md:px-16 md:py-8">
         <h1 className="text-2xl font-black leading-snug text-navy md:text-4xl md:leading-snug">{DEADLINES_LABEL}</h1>
-        <p className="mb-8 mt-3 max-w-2xl text-sm leading-relaxed text-navy-sub md:text-base md:leading-relaxed">
+        <p className="mb-8 mt-3 max-w-2xl text-sm leading-relaxed text-navy md:text-base md:leading-relaxed">
           {introText(months.reduce((sum, { count }) => sum + count, 0))}
         </p>
         {months.map(({ month, count }) => (
@@ -56,14 +56,14 @@ export default async function DeadlinesPage() {
             <div className="mb-3 flex items-center justify-between gap-4">
               <h2 id={`month-${month}`} className="flex items-baseline gap-3 text-lg font-black text-navy md:text-2xl">
                 {fullMonthLabel(month)}
-                <span className="text-sm font-normal text-navy-sub">{count}件</span>
+                <span className="text-sm font-normal text-navy">{count}件</span>
               </h2>
               <ViewMoreButton href={deadlineMonthPath(month)} label={`${fullMonthLabel(month)}の活動`} />
             </div>
             <ul className="text-sm">
               {postsInMonth(posts, month).map((post) => (
                 <li key={post.id} className="flex flex-col border-t border-line py-3 md:flex-row md:gap-6">
-                  <span className="shrink-0 text-navy-sub md:w-56">{post.deadline && formatDeadlineWithYear(post.deadline)}</span>
+                  <span className="shrink-0 text-navy md:w-56">{post.deadline && formatDeadlineWithYear(post.deadline)}</span>
                   <Link href={`/posts/${post.slug}`} className="text-link self-start font-bold text-navy">{post.title}</Link>
                 </li>
               ))}

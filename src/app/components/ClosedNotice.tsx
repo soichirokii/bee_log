@@ -28,7 +28,7 @@ export default function ClosedNotice({ activity, deadline, recruitSeason, offici
       <h2 id="closed-notice-heading" className="text-[#092040] font-black text-lg mb-2">
         今回の募集は終了しました
       </h2>
-      <p className="text-navy-sub text-sm leading-relaxed">
+      <p className="text-navy text-sm leading-relaxed">
         {isOneOff
           ? `${deadline ? `このページは${formatJstDate(deadline)}締切の募集情報です。` : ""}新しく載った活動と締切が近い活動は、LINEで毎週お知らせしています。`
           : `${deadline ? `このページは前回（${formatJstDate(deadline)}締切）の募集情報です。` : "このページは前回の募集情報です。"}次回の募集が始まったら、LINEでお知らせします。`}

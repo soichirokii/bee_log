@@ -10,7 +10,7 @@ const BADGE_COLOR_CLASS: Record<"soon" | "today" | "closed", string> = {
   soon: "bg-yellow text-navy",
   today: "bg-persimmon text-white",
   // 線のトークン（紺8%）を地の色として使う
-  closed: "bg-line text-navy-sub",
+  closed: "bg-line text-navy",
 };
 
 export default function DeadlineBadge({ status }: { status: DeadlineStatus }) {

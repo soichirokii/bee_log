@@ -88,7 +88,7 @@ export default function ActivitiesByDeadline({ posts, intro, subject, source, hi
             <button type="button" aria-expanded={panelOpen} aria-controls={MOBILE_FILTER_ID} onClick={() => setPanelOpen(!panelOpen)}
               className="flex min-h-14 w-full items-center justify-between gap-3 rounded-card px-4 text-left font-bold text-navy">
               絞り込む
-              <span className="text-xs font-normal text-navy-sub">{activeCount > 0 ? `${activeCount}件選択中` : hideGradeFilter ? "カテゴリ・形式・無料" : "カテゴリ・学年・形式・無料"}</span>
+              <span className="text-xs font-normal text-navy">{activeCount > 0 ? `${activeCount}件選択中` : hideGradeFilter ? "カテゴリ・形式・無料" : "カテゴリ・学年・形式・無料"}</span>
             </button>
             <div id={MOBILE_FILTER_ID} inert={!panelOpen} className={`search-accordion ${panelOpen ? "search-accordion--open" : ""}`}>
               <div className="overflow-hidden"><div className="px-4 pb-5 pt-1">{filterPanel}</div></div>

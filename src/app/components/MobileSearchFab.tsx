@@ -115,7 +115,7 @@ export default function MobileSearchFab() {
               if (e.key === "Enter" && (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229)) e.preventDefault();
               if (e.key === "Escape") closeQuickSearch();
             }}
-            className="flex-1 min-w-0 text-base text-[#092040] placeholder-[#092040]/50 bg-transparent"
+            className="flex-1 min-w-0 text-base text-[#092040] font-bold placeholder:font-normal placeholder:text-navy bg-transparent"
           />
         </form>
         <CloseButton onClick={closeQuickSearch} label="検索を閉じる" />
