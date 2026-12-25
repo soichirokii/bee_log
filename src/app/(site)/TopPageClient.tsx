@@ -168,7 +168,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
         {featuredPosts.length > 0 && (
           <section aria-labelledby="mobile-featured-heading" className="mb-8">
             <h2 id="mobile-featured-heading" className="text-navy text-lg font-black mb-2">おすすめの活動</h2>
-            <p className="text-sm text-navy-sub mb-4">BEE logが注目する活動をピックアップ。</p>
+            <p className="text-sm text-navy-sub mb-4">BEE logが注目する活動をピックアップ！</p>
             <MobileSwipeRow id="mobile-featured" labelledBy="mobile-featured-heading" posts={featuredPosts.slice(0, MOBILE_ROW_MAX)} priorityFirst />
           </section>
         )}
