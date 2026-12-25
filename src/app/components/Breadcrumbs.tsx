@@ -22,7 +22,7 @@ export default function Breadcrumbs({ items }: { items: Crumb[] }) {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <nav aria-label="パンくずリスト" className="hidden px-16 pb-1 pt-4 md:block">
-        <ol className="flex flex-wrap items-center gap-1.5 text-xs text-navy-sub">
+        <ol className="flex flex-wrap items-center gap-1.5 text-xs text-navy">
           {crumbs.map(({ label, path }, i) =>
             i === crumbs.length - 1 ? (
               <li key={path} aria-current="page" className="font-bold text-navy">{label}</li>

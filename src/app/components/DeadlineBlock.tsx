@@ -20,13 +20,13 @@ export default function DeadlineBlock({ deadline, status: initialStatus, activit
         {/* バッジ（あと○日・本日締切・締切済み）は見出しの横に置き、行の高さ（min-h-6）をバッジの高さで先に取っておく。
             バッジは表示したあとにブラウザで判定して出すので、別の行に置くと出た瞬間に下の応募ボタンが動く（CLS） */}
         <div className="mb-1 flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">
-          <p className="text-sm font-bold text-navy-sub">{hasRegionalDeadline(activityId) ? "最終締切（地域別）" : "応募締切"}</p>
+          <p className="text-sm font-bold text-navy">{hasRegionalDeadline(activityId) ? "最終締切（地域別）" : "応募締切"}</p>
           <DeadlineBadge status={status} />
         </div>
-        <p className={`text-xl font-black ${status.kind === "closed" ? "text-navy-sub" : "text-navy"}`}>
+        <p className="text-xl font-black text-navy">
           {deadline ? <time dateTime={deadline}>{formatDeadline(deadline)}</time> : "随時募集"}
         </p>
-        {hasRegionalDeadline(activityId) && <p className="mt-2 text-xs text-navy-sub">{REGIONAL_DEADLINE_SUMMARY}</p>}
+        {hasRegionalDeadline(activityId) && <p className="mt-2 text-xs text-navy">{REGIONAL_DEADLINE_SUMMARY}</p>}
       </div>
     </div>
   );

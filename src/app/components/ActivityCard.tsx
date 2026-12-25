@@ -22,8 +22,8 @@ const CARD_CLASS = `group flex h-full flex-col overflow-hidden rounded-card bord
 // 画像の寄り。拡大は外枠にかける（FallbackImage が画像自体に opacity の transition を持つため）
 const IMAGE_ZOOM_CLASS =
   "absolute inset-0 transition-transform duration-slow ease-enter group-hover:scale-[1.04] group-focus-visible:scale-[1.04]";
-// ラベル（対象学年・形式・無料・季節）。色で目立たせず、線と補助の文字色だけで並べる
-const LABEL_CLASS = "border border-line rounded-full px-2 py-0.5 text-xs text-navy-sub";
+// ラベル（対象学年・形式・無料・季節）。色で目立たせず、線だけで並べる
+const LABEL_CLASS = "border border-line rounded-full px-2 py-0.5 text-xs text-navy";
 
 /** カードに並べるラベル。対象学年は1つにまとめる。
  *  detailed（締切月のまとめ）では、無料以外の参加費も書く。空欄は無料と誤解されないよう「公式サイトで確認」とする */
@@ -48,7 +48,7 @@ function CardHeading({ post, titleClass }: { post: Post; titleClass: string }) {
         </div>
       )}
       <h3 className={`text-navy font-bold leading-snug line-clamp-2 ${titleClass}`}>{post.title}</h3>
-      <p className="mt-1 text-sm text-navy-sub line-clamp-1 min-h-[1lh]">{post.organizer}</p>
+      <p className="mt-1 text-sm text-navy line-clamp-1 min-h-[1lh]">{post.organizer}</p>
     </>
   );
 }
@@ -76,13 +76,13 @@ function CardDeadline({ post, withYear = false }: { post: Post; withYear?: boole
     <div className="mt-auto pt-4">
       {/* min-h はバッジの高さ。バッジのあるなしでカードの高さが変わらないようにする */}
       <div className="flex min-h-[calc(theme(spacing.6)+theme(spacing.3)+1px)] items-center justify-between gap-2 border-t border-line pt-3">
-        <p className={`text-sm font-bold ${status.kind === "closed" ? "text-navy-sub" : "text-navy"}`}>
-          <span className="mr-2 text-xs font-normal text-navy-sub">{hasRegionalDeadline(post.id) ? "最終締切" : "締切"}</span>
+        <p className="text-sm font-bold text-navy">
+          <span className="mr-2 text-xs font-normal text-navy">{hasRegionalDeadline(post.id) ? "最終締切" : "締切"}</span>
           {post.deadline ? (withYear ? formatDeadlineWithYear : formatDeadline)(post.deadline) : "随時募集"}
         </p>
         <DeadlineBadge status={status} />
       </div>
-      {hasRegionalDeadline(post.id) && <p className="mt-2 text-xs text-navy-sub">{REGIONAL_DEADLINE_SUMMARY}</p>}
+      {hasRegionalDeadline(post.id) && <p className="mt-2 text-xs text-navy">{REGIONAL_DEADLINE_SUMMARY}</p>}
     </div>
   );
 }

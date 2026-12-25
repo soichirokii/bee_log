@@ -38,9 +38,9 @@ export default async function PostNotFound() {
       <Navbar />
       <main className="px-[5vw] md:px-16 py-12 md:py-16">
         <div className="max-w-xl">
-          <p className="text-[#092040]/40 font-bold text-sm mb-1">404</p>
+          <p className="text-[#092040] font-bold text-sm mb-1">404</p>
           <h1 className="text-[#092040] text-2xl md:text-3xl font-black mb-3">この活動は見つかりませんでした</h1>
-          <p className="text-navy-sub leading-relaxed mb-6">
+          <p className="text-navy leading-relaxed mb-6">
             募集が終わって掲載を終了したか、URL が変わった可能性があります。募集中の活動から探してみてください。
           </p>
           <Link href="/search" className={NAVY_BUTTON_CLASS}>

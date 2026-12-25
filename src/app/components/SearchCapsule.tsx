@@ -29,7 +29,7 @@ export default function SearchCapsule({ value, onChange, onSubmit, onComposingCh
         onKeyDown={(event) => {
           if (event.key === "Enter" && (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) event.preventDefault();
         }}
-        className="min-w-0 flex-1 bg-transparent text-base text-navy placeholder:text-navy-sub" />
+        className="min-w-0 flex-1 bg-transparent text-base text-navy font-bold placeholder:font-normal placeholder:text-navy" />
       <button type="submit" aria-label="検索" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-navy text-yellow">
         <SearchIcon size={22} className="stroke-yellow" />
       </button>
