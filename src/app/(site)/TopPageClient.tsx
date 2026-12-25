@@ -168,19 +168,19 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
         {featuredPosts.length > 0 && (
           <section aria-labelledby="mobile-featured-heading" className="mb-8">
             <h2 id="mobile-featured-heading" className="text-navy text-lg font-black mb-2">おすすめの活動</h2>
-            <p className="text-sm text-navy-sub mb-4">BEE logが注目する活動をピックアップ！</p>
+            <p className="text-sm text-navy mb-4">BEE logが注目する活動をピックアップ！</p>
             <MobileSwipeRow id="mobile-featured" labelledBy="mobile-featured-heading" posts={featuredPosts.slice(0, MOBILE_ROW_MAX)} priorityFirst />
           </section>
         )}
         {deadlineSoonPosts.length > 0 && (
           <section aria-labelledby="mobile-deadlines-heading" className="mb-6">
             <h2 id="mobile-deadlines-heading" className="scroll-mt-24 text-navy text-lg font-black mb-2">締切が近い活動</h2>
-            <p className="text-sm text-navy-sub mb-4">応募に必要な準備も、詳細ページで確認しよう。</p>
+            <p className="text-sm text-navy mb-4">応募に必要な準備も、詳細ページで確認しよう。</p>
             <MobileSwipeRow id="mobile-deadlines" labelledBy="mobile-deadlines-heading" posts={deadlineSoonPosts} />
             <Link href="/search" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-navy text-link">締切順ですべての活動を見る<span aria-hidden="true">→</span></Link>
           </section>
         )}
-        {posts.length === 0 && <p className="py-6 text-sm text-navy-sub">いま募集中の活動はありません。新しい募集をお待ちください。</p>}
+        {posts.length === 0 && <p className="py-6 text-sm text-navy">いま募集中の活動はありません。新しい募集をお待ちください。</p>}
       </div>
 
       {/* PC */}

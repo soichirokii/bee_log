@@ -25,7 +25,7 @@ export default function Error({
       </Link>
       <div className="text-6xl mb-4">🐝</div>
       <h1 className="text-[#092040] text-2xl font-black mb-2">一時的なエラーが発生しました</h1>
-      <p className="text-[#092040]/60 text-sm mb-8 text-center">
+      <p className="text-[#092040] text-sm mb-8 text-center">
         コンテンツの読み込みに失敗しました。<br />しばらく待ってから再試行してください。
       </p>
       <div className="flex gap-3">

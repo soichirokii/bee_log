@@ -73,6 +73,11 @@ export function topicPathsOf(posts: Post[]): string[] {
   return TOPICS.filter((topic) => postsInTopic(posts, topic).length > 0).map(topicPath);
 }
 
+/** 記事ページからつなぐまとめ。その活動が当てはまり、ほかにも募集中の活動が載っているものだけ */
+export function relatedTopics(openPosts: Post[], post: Post): Topic[] {
+  return TOPICS.filter((topic) => postsInTopic([post], topic).length > 0 && postsInTopic(openPosts, topic).some((other) => other.id !== post.id));
+}
+
 /** 導入文に続ける、いまの件数。0件の条件は書かない */
 export function topicCountText(posts: Post[]): string {
   if (posts.length === 0) return "いま募集中の活動はありません。新しい募集をお待ちください。";

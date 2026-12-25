@@ -25,6 +25,7 @@ import { BASE_URL } from "@/constants/site";
 import { formatJstDate, formatJstDateWithWeekday } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { deadlineMonthOf, deadlineMonthPath, monthLabel, postsInMonth } from "@/lib/deadline-months";
+import { relatedTopics, topicPath } from "@/lib/topics";
 import ArrowCapsule from "@/app/components/ArrowCapsule";
 import { parseSchedule, ScheduleStep } from "@/lib/schedule";
 import { getEventLocation } from "@/lib/event-location";
@@ -154,14 +155,14 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
       return <h5 className="border-t border-line pt-4 text-lg font-bold text-[#092040] mt-4 mb-2"><RichTextRenderer items={block.richText} /></h5>;
     case "paragraph":
       return (
-        <p className="text-navy-sub leading-relaxed mb-4">
+        <p className="text-navy leading-relaxed mb-4">
           {block.richText.length > 0 ? <RichTextRenderer items={block.richText} /> : <br />}
         </p>
       );
     case "bulleted_list_item":
-      return <li className="text-navy-sub leading-relaxed ml-4"><RichTextRenderer items={block.richText} /></li>;
+      return <li className="text-navy leading-relaxed ml-4"><RichTextRenderer items={block.richText} /></li>;
     case "numbered_list_item":
-      return <li className="text-navy-sub leading-relaxed ml-4"><RichTextRenderer items={block.richText} /></li>;
+      return <li className="text-navy leading-relaxed ml-4"><RichTextRenderer items={block.richText} /></li>;
     case "code":
       return (
         <pre className="bg-navy text-[#FFFFF0] p-4 overflow-x-auto mb-4 text-sm">
@@ -170,7 +171,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
       );
     case "quote":
       return (
-        <blockquote className="border-l-4 border-[#FCBC2A] pl-4 my-4 text-navy-sub italic">
+        <blockquote className="border-l-4 border-[#FCBC2A] pl-4 my-4 text-navy italic">
           <RichTextRenderer items={block.richText} />
         </blockquote>
       );
@@ -183,7 +184,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
             <FallbackImage src={`/api/notion-image?blockId=${block.id}`} alt={block.caption?.[0]?.plain_text ?? ""} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" />
           </div>
           {block.caption && block.caption.length > 0 && (
-            <figcaption className="text-center text-sm text-navy-sub mt-2">
+            <figcaption className="text-center text-sm text-navy mt-2">
               <RichTextRenderer items={block.caption} />
             </figcaption>
           )}
@@ -193,7 +194,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
       return (
         <div className="flex gap-3 bg-[#FCBC2A]/15 p-4 mb-4">
           <span aria-hidden="true" className="shrink-0 leading-relaxed">{block.icon ?? "💡"}</span>
-          <div className="min-w-0 flex-1 text-navy-sub leading-relaxed [&>*:last-child]:mb-0">
+          <div className="min-w-0 flex-1 text-navy leading-relaxed [&>*:last-child]:mb-0">
             {block.richText.length > 0 && (
               <p className="mb-4"><RichTextRenderer items={block.richText} /></p>
             )}
@@ -234,7 +235,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
                         <RichTextRenderer items={cell} />
                       </th>
                     ) : (
-                      <td key={cellIndex} className={`${cellClass} text-navy-sub`}>
+                      <td key={cellIndex} className={`${cellClass} text-navy`}>
                         <RichTextRenderer items={cell} />
                       </td>
                     );
@@ -258,7 +259,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
             <span aria-hidden="true" className="shrink-0">↗</span>
           </a>
           {block.caption && block.caption.length > 0 && (
-            <p className="text-sm text-navy-sub mt-2"><RichTextRenderer items={block.caption} /></p>
+            <p className="text-sm text-navy mt-2"><RichTextRenderer items={block.caption} /></p>
           )}
         </div>
       );
@@ -299,7 +300,7 @@ function ConditionList({ conditions, className }: { conditions: Condition[]; cla
     <dl className={className}>
       {conditions.map(({ label, value, icon }) => (
         <div key={label} className="min-w-0 rounded-card border border-line bg-surface p-3 md:p-4">
-          <dt className="flex flex-wrap items-center gap-1.5 text-xs text-navy-sub mb-2">
+          <dt className="flex flex-wrap items-center gap-1.5 text-xs text-navy mb-2">
             <ConditionIcon name={icon} />
             {label}
           </dt>
@@ -384,6 +385,11 @@ export default async function PostDetailPage({
   // 同じ月に締切がある、ほかの募集中の活動（締切月のまとめへの入口）
   const deadlineMonth = deadlineMonthOf(post);
   const hasSameMonthPosts = deadlineMonth !== null && postsInMonth(allPosts, deadlineMonth).some((p) => p.id !== post.id);
+  // 関連する活動の下に並べる、まとめページへの入口（テーマのまとめ → 締切月のまとめ）
+  const listLinks = [
+    ...relatedTopics(allPosts, post).map((topic) => ({ href: topicPath(topic), label: topic.label })),
+    ...(hasSameMonthPosts && deadlineMonth ? [{ href: deadlineMonthPath(deadlineMonth), label: `${monthLabel(deadlineMonth)}の活動` }] : []),
+  ];
   const relatedPosts = getRelatedPosts(allPosts, post);
   const deadlineSoonPosts = getDeadlineSoonPosts(allPosts, new Set([post.id, ...relatedPosts.map((p) => p.id)]));
 
@@ -512,7 +518,7 @@ export default async function PostDetailPage({
       <Navbar />
       {/* パンくずリスト */}
       <nav aria-label="パンくずリスト" className="hidden md:block px-[5vw] md:px-16 pt-4 pb-1">
-        <ol className="flex items-center gap-1.5 text-xs text-[#092040]/60 flex-wrap">
+        <ol className="flex items-center gap-1.5 text-xs text-[#092040] flex-wrap">
           <li>
             <Link href="/" className="text-link font-medium">ホーム</Link>
           </li>
@@ -546,7 +552,7 @@ export default async function PostDetailPage({
           <div className="mb-3"><Link href={categoryHref} className={`${CATEGORY_TAG_CLASS} hover:bg-yellow transition-colors`}>{post.category}</Link></div>
         )}
         <h1 className="text-navy text-2xl md:text-4xl font-black leading-tight">{post.title}</h1>
-        {post.organizer && <p className="text-navy-sub text-sm mt-2">{post.organizer}</p>}
+        {post.organizer && <p className="text-navy text-sm mt-2">{post.organizer}</p>}
         <ConditionList conditions={conditions} className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4" />
       </header>
 
@@ -584,7 +590,7 @@ export default async function PostDetailPage({
                 </h2>
                 {scheduleSteps.length === 1 ? (
                   <div>
-                    {scheduleSteps[0].label && <div className="text-xs text-navy-sub mb-1">{scheduleSteps[0].label}</div>}
+                    {scheduleSteps[0].label && <div className="text-xs text-navy mb-1">{scheduleSteps[0].label}</div>}
                     <p className="text-sm font-bold text-[#092040] break-words">{scheduleSteps[0].value}</p>
                   </div>
                 ) : (
@@ -597,7 +603,7 @@ export default async function PostDetailPage({
                         {index < scheduleSteps.length - 1 && (
                           <span aria-hidden="true" className="absolute left-[5px] top-[17px] -bottom-[26px] w-px bg-[#092040] md:left-[11px] md:-right-6 md:top-[5px] md:bottom-auto md:w-auto md:h-px" />
                         )}
-                        {label && <div className="text-xs text-navy-sub mb-1">{label}</div>}
+                        {label && <div className="text-xs text-navy mb-1">{label}</div>}
                         <p className="text-sm font-bold text-[#092040] break-words">{value}</p>
                       </li>
                     ))}
@@ -611,14 +617,14 @@ export default async function PostDetailPage({
                 <h2 className="border-t border-line pt-4 text-[#092040] font-black text-lg mb-3">
                   概要
                 </h2>
-                <p className="text-navy-sub leading-relaxed whitespace-pre-wrap">{post.summary}</p>
+                <p className="text-navy leading-relaxed whitespace-pre-wrap">{post.summary}</p>
               </section>
             )}
 
             {/* BEE logのひとこと：編集部（現役の高校生）がこの活動をすすめる理由。Notion「ひとこと」が空なら出さない */}
             {post.comment && (
               <section aria-labelledby="beelog-comment-heading" className="mb-8 rounded-2xl border border-line bg-white p-5 md:p-6">
-                <h2 id="beelog-comment-heading" className="text-sm font-bold text-navy-sub mb-2">
+                <h2 id="beelog-comment-heading" className="text-sm font-bold text-navy mb-2">
                   BEE logのひとこと
                 </h2>
                 <p className="text-[#092040] leading-relaxed whitespace-pre-wrap">{post.comment}</p>
@@ -647,7 +653,7 @@ export default async function PostDetailPage({
               </section>
             )}
 
-            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-navy-sub pt-4">
+            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-navy pt-4">
               <div className="flex gap-1.5">
                 <dt>掲載日</dt>
                 <dd><time dateTime={post.publishedAt}>{formatJstDate(post.publishedAt)}</time></dd>
@@ -680,13 +686,17 @@ export default async function PostDetailPage({
         linkLabel={hasOpenInCategory ? categoryListingHeading(post.category) : ALL_OPEN_ACTIVITIES_LABEL}
         posts={relatedPosts}
       />
-      {hasSameMonthPosts && deadlineMonth && (
-        <div className="px-[5vw] pb-10 pt-2 md:px-16">
-          <Link href={deadlineMonthPath(deadlineMonth)} className="inline-flex min-h-11 items-center gap-4 rounded-full font-bold text-navy md:text-lg">
-            {monthLabel(deadlineMonth)}の活動をもっと見る
-            <ArrowCapsule direction="right" />
-          </Link>
-        </div>
+      {listLinks.length > 0 && (
+        <ul className="flex flex-col gap-2 px-[5vw] pb-10 pt-2 md:flex-row md:flex-wrap md:gap-x-10 md:px-16">
+          {listLinks.map(({ href, label }) => (
+            <li key={href}>
+              <Link href={href} className="flex min-h-11 items-center justify-between gap-2 rounded-full font-bold text-navy md:inline-flex md:gap-4 md:text-lg">
+                {label}を見る
+                <ArrowCapsule direction="right" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
       <PostCardSection title="締切が近い活動" href="/search" linkLabel={ALL_OPEN_ACTIVITIES_LABEL} posts={deadlineSoonPosts} />
 

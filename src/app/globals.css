@@ -23,10 +23,10 @@
      離すと --dur-base に戻り、ゆっくり元の大きさへ戻る。押下の transform の transition はこれを使う（Tailwind では duration-press） */
   --press-dur: var(--dur-base);
 
-  /* 色と面のトークン。Tailwind の text-navy-sub / border-line / rounded-card などからも参照する */
+  /* 色と面のトークン。Tailwind の border-line / rounded-card などからも参照する */
   --color-surface: #F7F5E8;
   --color-persimmon: #D2452E;                 /* 「本日締切」だけ。上の文字は白（4.53:1）。明るくしない */
-  --color-navy-sub: rgb(9 32 64 / 0.7);       /* 補助の文字。グレーの代わり（クリーム地で 6.1:1） */
+  --color-navy-sub: rgb(9 32 64 / 0.7);       /* 管理画面だけで使う。読者向けの画面では灰色に見えるので使わない */
   --color-line: rgb(9 32 64 / 0.08);          /* カードの線・区切り線 */
   --color-line-strong: rgb(9 32 64 / 0.35);   /* 線の hover */
   --radius-card: 16px;

@@ -76,7 +76,7 @@ export default function Footer() {
                 {CATEGORIES.map((cat) => (
                   <li key={cat.slug} className="flex flex-col">
                     <Link href={categoryListingPath(cat.name)}
-                      className="self-start text-[#092040]/80 text-xs text-link">
+                      className="self-start text-[#092040] text-xs text-link">
                       {cat.name}
                     </Link>
                   </li>
@@ -102,9 +102,9 @@ export default function Footer() {
       {/* 下部 */}
       <div className="border-t border-line px-8 md:px-16 py-4">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <p className="text-navy-sub text-xs">©2026 BEE log</p>
-          <Link href="/privacy" className="text-navy-sub text-xs text-link">プライバシーポリシー</Link>
-          <Link href="/terms" className="text-navy-sub text-xs text-link">利用規約</Link>
+          <p className="text-navy text-xs">©2026 BEE log</p>
+          <Link href="/privacy" className="text-navy text-xs text-link">プライバシーポリシー</Link>
+          <Link href="/terms" className="text-navy text-xs text-link">利用規約</Link>
         </div>
       </div>
     </footer>

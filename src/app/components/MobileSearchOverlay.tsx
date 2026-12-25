@@ -113,7 +113,7 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
     <button id="search-box" ref={capsuleRef} type="button" onClick={(event) => show(event.currentTarget)} aria-haspopup="dialog" aria-expanded={open}
       className="mb-4 flex w-full items-center gap-3 rounded-full border border-line bg-surface p-4 text-left text-navy md:hidden">
       <SearchIcon size={22} />
-      <span className="min-w-0 flex-1"><span className="block font-bold">活動を探す</span><span className="block truncate text-xs text-navy-sub">キーワード・カテゴリ・学年・締切の月</span></span>
+      <span className="min-w-0 flex-1"><span className="block font-bold">活動を探す</span><span className="block truncate text-xs text-navy">キーワード・カテゴリ・学年・締切の月</span></span>
       {activeCount > 0 && <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-navy px-2 text-xs font-bold text-white" aria-label={`選択中の条件${activeCount}件`}>{activeCount}</span>}
     </button>
     {!capsuleVisible && <button type="button" aria-label="活動を探す" onClick={(event) => show(event.currentTarget)}
@@ -135,7 +135,7 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-2">
             {sections.map(({ key, title, summary }) => <section key={key} className="rounded-card border border-line bg-surface p-4">
               <button type="button" className="flex min-h-11 w-full items-center justify-between gap-3 text-left" aria-expanded={section === key} aria-controls={`mobile-search-${key}`} onClick={() => setSection(section === key ? null : key)}>
-                <span className="font-bold">{title}</span><span className="max-w-[50%] truncate text-xs text-navy-sub">{summary}</span>
+                <span className="font-bold">{title}</span><span className="max-w-[50%] truncate text-xs text-navy">{summary}</span>
               </button>
               <div id={`mobile-search-${key}`} inert={section !== key} className={`search-accordion ${section === key ? "search-accordion--open" : ""}`}>
                 <div className="-mx-4 overflow-hidden"><div className="px-4 pt-3">
@@ -143,7 +143,7 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
                     onChange={(event) => update({ keyword: event.target.value })}
                     onCompositionStart={() => { composingRef.current = true; }} onCompositionEnd={() => { composingRef.current = false; }}
                     onKeyDown={(event) => { if (event.key === "Enter" && (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) event.preventDefault(); }}
-                    className="w-full rounded-full border border-line bg-[#FFFFF0] px-4 py-3 text-base placeholder:text-navy-sub" />
+                    className="w-full rounded-full border border-line bg-[#FFFFF0] px-4 py-3 text-base font-bold placeholder:font-normal placeholder:text-navy" />
                     {/* 月は絞り込みの条件ではなく、月ごとのまとめページへのリンク。キーボードが出ていても見えるよう、入力欄のすぐ下に置く */}
                     {deadlineMonths.length > 0 && <nav aria-labelledby="mobile-search-months">
                       <p id="mobile-search-months" className="mb-0.5 text-sm font-bold">{DEADLINES_LABEL}</p>

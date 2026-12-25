@@ -11,9 +11,9 @@ export default function NotFound() {
         <Image {...LOGO_IMAGE} alt="BEE log" className="h-12 w-auto" />
       </Link>
       <div className="text-6xl mb-4">🍯</div>
-      <p className="text-[#092040]/40 font-bold text-sm mb-1">404</p>
+      <p className="text-[#092040] font-bold text-sm mb-1">404</p>
       <h1 className="text-[#092040] text-2xl font-black mb-2">ページが見つかりません</h1>
-      <p className="text-[#092040]/60 text-sm mb-8 text-center">
+      <p className="text-[#092040] text-sm mb-8 text-center">
         お探しのページは移動または削除された可能性があります。
       </p>
       <div className="flex flex-col sm:flex-row gap-3">

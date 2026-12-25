@@ -44,7 +44,7 @@ const INITIAL_STATE: FormState = {
 type ContactResponse = { ok: boolean; errors?: ContactErrors };
 
 function RequiredMark({ optional = false }: { optional?: boolean }) {
-  return <span className="text-[#092040]/60 text-xs font-medium">{optional ? "任意" : "必須"}</span>;
+  return <span className="text-[#092040] text-xs font-medium">{optional ? "任意" : "必須"}</span>;
 }
 
 function FieldError({ id, message }: { id: string; message?: string }) {
