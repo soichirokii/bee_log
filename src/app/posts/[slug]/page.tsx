@@ -25,6 +25,7 @@ import { BASE_URL } from "@/constants/site";
 import { formatJstDate, formatJstDateWithWeekday } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { deadlineMonthOf, deadlineMonthPath, monthLabel, postsInMonth } from "@/lib/deadline-months";
+import { relatedTopics, topicPath } from "@/lib/topics";
 import ArrowCapsule from "@/app/components/ArrowCapsule";
 import { parseSchedule, ScheduleStep } from "@/lib/schedule";
 import { getEventLocation } from "@/lib/event-location";
@@ -384,6 +385,11 @@ export default async function PostDetailPage({
   // 同じ月に締切がある、ほかの募集中の活動（締切月のまとめへの入口）
   const deadlineMonth = deadlineMonthOf(post);
   const hasSameMonthPosts = deadlineMonth !== null && postsInMonth(allPosts, deadlineMonth).some((p) => p.id !== post.id);
+  // 関連する活動の下に並べる、まとめページへの入口（テーマのまとめ → 締切月のまとめ）
+  const listLinks = [
+    ...relatedTopics(allPosts, post).map((topic) => ({ href: topicPath(topic), label: topic.label })),
+    ...(hasSameMonthPosts && deadlineMonth ? [{ href: deadlineMonthPath(deadlineMonth), label: `${monthLabel(deadlineMonth)}の活動` }] : []),
+  ];
   const relatedPosts = getRelatedPosts(allPosts, post);
   const deadlineSoonPosts = getDeadlineSoonPosts(allPosts, new Set([post.id, ...relatedPosts.map((p) => p.id)]));
 
@@ -680,13 +686,17 @@ export default async function PostDetailPage({
         linkLabel={hasOpenInCategory ? categoryListingHeading(post.category) : ALL_OPEN_ACTIVITIES_LABEL}
         posts={relatedPosts}
       />
-      {hasSameMonthPosts && deadlineMonth && (
-        <div className="px-[5vw] pb-10 pt-2 md:px-16">
-          <Link href={deadlineMonthPath(deadlineMonth)} className="inline-flex min-h-11 items-center gap-4 rounded-full font-bold text-navy md:text-lg">
-            {monthLabel(deadlineMonth)}の活動をもっと見る
-            <ArrowCapsule direction="right" />
-          </Link>
-        </div>
+      {listLinks.length > 0 && (
+        <ul className="flex flex-col gap-2 px-[5vw] pb-10 pt-2 md:flex-row md:flex-wrap md:gap-x-10 md:px-16">
+          {listLinks.map(({ href, label }) => (
+            <li key={href}>
+              <Link href={href} className="flex min-h-11 items-center justify-between gap-2 rounded-full font-bold text-navy md:inline-flex md:gap-4 md:text-lg">
+                {label}を見る
+                <ArrowCapsule direction="right" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
       <PostCardSection title="締切が近い活動" href="/search" linkLabel={ALL_OPEN_ACTIVITIES_LABEL} posts={deadlineSoonPosts} />
 
