@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { usePathname } from "next/navigation";
-import { FOCUSABLE } from "@/lib/focusable";
+import { focusablesIn } from "@/lib/focusable";
 import { inertOthers } from "@/lib/inert-others";
+import { lockPageScroll, trapTab } from "@/lib/modal";
 import { useCloseRequest } from "@/lib/use-close-request";
 
 // スマホの全画面メニューの開閉。wrapRef（ナビ全体）は、メニューを開いている間も操作できるように残す
@@ -51,37 +52,18 @@ export function useMobileMenu(wrapRef: RefObject<HTMLDivElement | null>, mobileN
   // メニューを開いている間: 背景スクロールのロック、背景の inert 化、フォーカス管理（閉じる要求は useCloseRequest）
   useEffect(() => {
     if (!menuOpen) return;
-    const root = document.documentElement;
-    root.style.setProperty("--scrollbar-comp", `${window.innerWidth - root.clientWidth}px`);
-    document.body.classList.add("menu-open");
+    const unlockScroll = lockPageScroll();
 
     const keep = [wrapRef.current, menuRef.current].filter((el): el is HTMLDivElement => el !== null);
     const restoreInert = inertOthers(keep);
 
-    const focusables = () =>
-      [mobileNavRef.current, menuRef.current].flatMap((el) =>
-        el ? Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE)) : [],
-      );
     const raf = requestAnimationFrame(() => {
       menuRef.current?.querySelector<HTMLElement>("a[href]")?.focus({ preventScroll: true });
     });
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      // inert 未対応ブラウザ向けに、Tab をナビとメニューの中で循環させる
-      if (e.key !== "Tab") return;
-      const items = focusables();
-      if (items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement;
-      if (e.shiftKey && (active === first || !items.includes(active as HTMLElement))) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (active === last || !items.includes(active as HTMLElement))) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
+    // ナビとメニューの中で循環させる
+    const onKeyDown = (event: KeyboardEvent) =>
+      trapTab(event, [mobileNavRef.current, menuRef.current].flatMap((el) => (el ? focusablesIn(el) : [])));
 
     // 回転などで画面サイズが変わったら、円が画面の角まで届くよう半径を取り直す
     const onResize = () => setMenuGeometry(false);
@@ -93,7 +75,7 @@ export function useMobileMenu(wrapRef: RefObject<HTMLDivElement | null>, mobileN
       document.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("resize", onResize);
       restoreInert();
-      document.body.classList.remove("menu-open");
+      unlockScroll();
     };
   }, [menuOpen, wrapRef, mobileNavRef]);
 

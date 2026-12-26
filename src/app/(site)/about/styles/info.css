@@ -61,7 +61,7 @@
   font-weight: 900;
 }
 
-.underline {
+.lead-underline {
   text-decoration-line: underline;
   text-decoration-color: var(--yellow);
   text-decoration-thickness: 2px;

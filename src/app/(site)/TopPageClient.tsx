@@ -189,12 +189,14 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
         <div className="px-16 pt-4 pb-8 bg-[#FFFFF0] border-b border-line">
           <div className="max-w-3xl mx-auto">
             <SegmentedSearch keyword={keyword} onKeywordChange={setKeyword} />
-            <div className="flex items-center justify-center gap-3 flex-wrap">
-              <span className="text-[#092040] font-bold text-sm">人気のタグ:</span>
-              {popularTags.map((tag) => (
-                <TagChip key={tag} tag={tag} />
-              ))}
-            </div>
+            {popularTags.length > 0 && (
+              <div className="flex items-center justify-center gap-3 flex-wrap">
+                <span className="text-[#092040] font-bold text-sm">人気のタグ:</span>
+                {popularTags.map((tag) => (
+                  <TagChip key={tag} tag={tag} />
+                ))}
+              </div>
+            )}
             {deadlineMonths.length > 0 && (
               <nav aria-labelledby="months-label" className="mt-4 flex flex-wrap items-center justify-center gap-3">
                 <span id="months-label" className="text-sm font-bold text-navy">{DEADLINES_LABEL}:</span>

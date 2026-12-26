@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getPublishedPosts, getPopularTags } from "@/lib/notion";
+import { getPublishedPosts } from "@/lib/notion";
+import { getPopularTags } from "@/lib/popular-tags";
 import { Post } from "@/types/notion";
 import SearchClient from "./SearchClient";
 import { safeJsonLd } from "@/lib/json-ld";
@@ -79,7 +80,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const listing = pickListing(await searchParams);
   // 取得失敗はエラー境界で再試行する。実際の検索0件と区別する。
   const posts = await getPublishedPosts();
-  const popularTags = await getPopularTags().catch((): string[] => []);
+  const popularTags = await getPopularTags();
   // 一覧の構造化データは全件分を1ページ目にだけ出す。ほかの絞り込みや続きのページは画面と一致しないので出さない
   const category = listing?.category ?? null;
   const listed = category ? posts.filter((p) => p.category === category) : posts;

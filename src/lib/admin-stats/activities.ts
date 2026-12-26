@@ -6,6 +6,7 @@ import { shiftJstDate, todayJst } from "@/lib/date";
 import { getSupabase } from "@/lib/supabase";
 import type { Post } from "@/types/notion";
 import { asNumber, getVisiblePosts, MIN_SERIES_DAYS, readEvents, statusOf, WEEK_DAYS } from "./shared";
+import { readAllRows } from "./read-all-rows";
 
 // One JST calendar day. Every day in the range is present; days without events are 0.
 export type DailyPoint = { date: string } & Record<DailyMetric, number>;
@@ -57,8 +58,16 @@ export type HeatCell = { dow: number; hour: number; count: number };
 export async function getDailySeries(): Promise<DailyPoint[]> {
   const supabase = getSupabase();
   if (!supabase) return [];
-  const { data, error } = await supabase.from("events_daily").select("event_date, event_type, event_count").order("event_date");
-  if (error || !data?.length) return [];
+  const data = await readAllRows("events_daily", (from, to) =>
+    supabase
+      .from("events_daily")
+      .select("event_date, event_type, event_count")
+      .in("event_type", [...DAILY_METRICS])
+      .order("event_date")
+      .order("event_type")
+      .range(from, to),
+  );
+  if (!data?.length) return [];
 
   const counts = new Map<string, number>();
   for (const row of data) counts.set(`${row.event_date}|${row.event_type}`, asNumber(row.event_count));
@@ -103,14 +112,17 @@ const getActivityStats = cache(async (): Promise<ActivityStat[]> => {
   const supabase = getSupabase();
   if (!supabase) return [];
 
-  const [{ data, error }, posts] = await Promise.all([
-    supabase
-      .from("activity_stats")
-      .select("activity_id, slug, view_count, card_click_count, apply_click_count")
-      .order("view_count", { ascending: false }),
+  const [data, posts] = await Promise.all([
+    readAllRows("activity_stats", (from, to) =>
+      supabase
+        .from("activity_stats")
+        .select("activity_id, slug, view_count, card_click_count, apply_click_count")
+        .order("view_count", { ascending: false })
+        .order("activity_id")
+        .range(from, to),
+    ),
     getVisiblePosts(),
   ]);
-  if (error) return [];
 
   const postsById = new Map<string, Post>(posts.map((post) => [post.id, post]));
   return (data ?? []).map((row) => {
@@ -190,11 +202,15 @@ export async function getRecentTopActivities(): Promise<AttentionItem[]> {
 export async function getFilterStats(): Promise<FilterStat[]> {
   const supabase = getSupabase();
   if (!supabase) return [];
-  const { data, error } = await supabase
-    .from("filter_apply_stats")
-    .select("filter_name, filter_value, apply_count")
-    .order("apply_count", { ascending: false });
-  if (error) return [];
+  const data = await readAllRows("filter_apply_stats", (from, to) =>
+    supabase
+      .from("filter_apply_stats")
+      .select("filter_name, filter_value, apply_count")
+      .order("apply_count", { ascending: false })
+      .order("filter_name")
+      .order("filter_value")
+      .range(from, to),
+  );
   return (data ?? []).map((row) => ({
     filterName: String(row.filter_name),
     filterValue: String(row.filter_value),
@@ -205,11 +221,15 @@ export async function getFilterStats(): Promise<FilterStat[]> {
 export async function getHourlyHeatmap(): Promise<HeatCell[]> {
   const supabase = getSupabase();
   if (!supabase) return [];
-  const { data, error } = await supabase
-    .from("events_hourly")
-    .select("dow, hour, event_count")
-    .eq("event_type", "page_view");
-  if (error) return [];
+  const data = await readAllRows("events_hourly", (from, to) =>
+    supabase
+      .from("events_hourly")
+      .select("dow, hour, event_count")
+      .eq("event_type", "page_view")
+      .order("dow")
+      .order("hour")
+      .range(from, to),
+  );
   return (data ?? []).map((row) => ({
     dow: asNumber(row.dow),
     hour: asNumber(row.hour),
@@ -220,10 +240,13 @@ export async function getHourlyHeatmap(): Promise<HeatCell[]> {
 export async function getTagRanking(): Promise<TagStat[]> {
   const supabase = getSupabase();
   if (!supabase) return [];
-  const { data, error } = await supabase
-    .from("tag_stats")
-    .select("tag, view_count")
-    .order("view_count", { ascending: false });
-  if (error) return [];
+  const data = await readAllRows("tag_stats", (from, to) =>
+    supabase
+      .from("tag_stats")
+      .select("tag, view_count")
+      .order("view_count", { ascending: false })
+      .order("tag")
+      .range(from, to),
+  );
   return (data ?? []).map((row) => ({ tag: String(row.tag), viewCount: asNumber(row.view_count) }));
 }

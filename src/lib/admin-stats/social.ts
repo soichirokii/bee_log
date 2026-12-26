@@ -5,6 +5,7 @@ import { shiftJstDate, todayJst } from "@/lib/date";
 import { getSupabase } from "@/lib/supabase";
 import type { Post } from "@/types/notion";
 import { asNumber, getVisiblePosts, MIN_SERIES_DAYS, MIN_SERIES_WEEKS, mondayOf, statusOf, WEEK_DAYS } from "./shared";
+import { readAllRows } from "./read-all-rows";
 
 // X と Instagram からの流入（docs/db/social_traffic.sql のビュー）
 
@@ -92,24 +93,56 @@ export async function getSocialTraffic(): Promise<SocialTraffic> {
   if (!supabase) return empty;
 
   const [daily, weekly, campaigns, contents, contentActivities, posts] = await Promise.all([
-    supabase.from("social_visits_daily").select("visit_date, source, visit_count, device_count"),
-    supabase.from("social_visits_weekly").select("week_start, source, visit_count, device_count"),
-    supabase
-      .from("social_campaign_stats")
-      .select("source, campaign, visit_count, device_count, page_view_count, activity_count, apply_click_count")
-      .order("visit_count", { ascending: false }),
-    supabase
-      .from("social_content_stats")
-      .select("source, campaign, content, visit_count, device_count, page_view_count, activity_count, apply_click_count, last_seen_at")
-      .order("last_seen_at", { ascending: false }),
-    supabase
-      .from("social_content_activities")
-      .select("source, campaign, content, activity_id, page_view_count, device_count, apply_click_count")
-      .order("page_view_count", { ascending: false }),
+    readAllRows("social_visits_daily", (from, to) =>
+      supabase
+        .from("social_visits_daily")
+        .select("visit_date, source, visit_count, device_count")
+        .order("visit_date")
+        .order("source")
+        .range(from, to),
+    ),
+    readAllRows("social_visits_weekly", (from, to) =>
+      supabase
+        .from("social_visits_weekly")
+        .select("week_start, source, visit_count, device_count")
+        .order("week_start")
+        .order("source")
+        .range(from, to),
+    ),
+    readAllRows("social_campaign_stats", (from, to) =>
+      supabase
+        .from("social_campaign_stats")
+        .select("source, campaign, visit_count, device_count, page_view_count, activity_count, apply_click_count")
+        .order("visit_count", { ascending: false })
+        .order("source")
+        .order("campaign")
+        .range(from, to),
+    ),
+    readAllRows("social_content_stats", (from, to) =>
+      supabase
+        .from("social_content_stats")
+        .select("source, campaign, content, visit_count, device_count, page_view_count, activity_count, apply_click_count, last_seen_at")
+        .order("last_seen_at", { ascending: false })
+        .order("source")
+        .order("campaign")
+        .order("content")
+        .range(from, to),
+    ),
+    readAllRows("social_content_activities", (from, to) =>
+      supabase
+        .from("social_content_activities")
+        .select("source, campaign, content, activity_id, page_view_count, device_count, apply_click_count")
+        .order("page_view_count", { ascending: false })
+        .order("source")
+        .order("campaign")
+        .order("content")
+        .order("activity_id")
+        .range(from, to),
+    ),
     getVisiblePosts(),
   ]);
   // ビューを流す前（SQL 未適用）や読めなかったときは、画面に「まだデータがありません」を出す
-  if (daily.error || weekly.error || campaigns.error || contents.error || contentActivities.error) return empty;
+  if (!daily || !weekly || !campaigns || !contents || !contentActivities) return empty;
 
   const today = todayJst();
   const toPeriodRows = (rows: Record<string, unknown>[], periodKey: string): SocialPeriodRow[] =>
@@ -118,13 +151,13 @@ export async function getSocialTraffic(): Promise<SocialTraffic> {
         ? [{ period: String(row[periodKey]), source: row.source, visits: asNumber(row.visit_count), devices: asNumber(row.device_count) }]
         : [],
     );
-  const dailyRows = toPeriodRows(daily.data ?? [], "visit_date");
-  const weeklyRows = toPeriodRows(weekly.data ?? [], "week_start");
+  const dailyRows = toPeriodRows(daily, "visit_date");
+  const weeklyRows = toPeriodRows(weekly, "week_start");
   const thisMonday = mondayOf(today);
 
   const postsById = new Map<string, Post>(posts.map((post) => [post.id, post]));
   const activitiesByContent = new Map<string, SocialContentActivity[]>();
-  for (const row of contentActivities.data ?? []) {
+  for (const row of contentActivities) {
     const key = contentKey(String(row.source), String(row.campaign), String(row.content));
     const activityId = String(row.activity_id);
     const post = postsById.get(activityId);
@@ -146,10 +179,10 @@ export async function getSocialTraffic(): Promise<SocialTraffic> {
     weekly: weeklyRows.length
       ? fillSocialSeries(weeklyRows, shiftJstDate(thisMonday, -(MIN_SERIES_WEEKS - 1) * WEEK_DAYS), thisMonday, WEEK_DAYS)
       : [],
-    campaigns: (campaigns.data ?? []).flatMap((row) =>
+    campaigns: campaigns.flatMap((row) =>
       isSocialSource(row.source) ? [{ source: row.source, campaign: String(row.campaign ?? ""), ...countsOf(row) }] : [],
     ),
-    contents: (contents.data ?? []).flatMap((row) => {
+    contents: contents.flatMap((row) => {
       if (!isSocialSource(row.source)) return [];
       const campaign = String(row.campaign ?? "");
       const content = String(row.content ?? "");

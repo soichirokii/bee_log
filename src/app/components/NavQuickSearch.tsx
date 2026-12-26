@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { isImeEnter } from "@/lib/ime";
 import { buildSearchUrl } from "@/lib/search-filters";
 import { useCloseRequest } from "@/lib/use-close-request";
 import CloseButton from "./CloseButton";
@@ -76,7 +77,7 @@ export default function NavQuickSearch({ open, onOpenChange, scrolled }: Props) 
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229)) e.preventDefault();
+            if (isImeEnter(e)) e.preventDefault();
           }}
           className="w-[190px] shrink-0 text-sm text-[#092040] font-bold placeholder:font-normal placeholder:text-navy bg-transparent border-0 border-b-2 border-[#092040] py-1"
         />

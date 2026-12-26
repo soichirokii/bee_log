@@ -122,7 +122,7 @@ export default function AboutContent() {
             <div className="info-body" data-reveal>
               <p className="info-lead">
                 <span className="anchor">
-                  <span className="lead-strong underline">身近な疑問</span>
+                  <span className="lead-strong lead-underline">身近な疑問</span>
                   <span className="deco deco-top-right" aria-hidden="true">❓</span>
                 </span>
                 <span className="lead-rest">から、</span>
