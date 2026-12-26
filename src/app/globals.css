@@ -125,6 +125,15 @@ a, button, input, select, textarea, label, summary, [role="button"], [role="swit
   }
 }
 
+/* お問い合わせの紙のふちから、ハチが1回だけ顔を出す */
+@keyframes peekUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.peeking-bee {
+  animation: peekUp var(--dur-reveal) var(--ease-spring) var(--dur-base) backwards;
+}
+
 /* 探すページの結果カード。画面に入ると下から順に現れる（--i 番目ほど少し遅れる。メニューのリンクと同じ書き方）。
    サーバーの HTML では data-visible 付きで出すので、JS が動く前・JS なしでも見える。
    画面外のカードを隠すときは data-instant で動かさない（SearchClient.tsx の FadeInCard） */
