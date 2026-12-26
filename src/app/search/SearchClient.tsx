@@ -201,7 +201,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
             </div>
           )}
 
-          {/* 締切の月で絞り込み中の表示（スマホの検索画面にない条件なので、共有された URL から開いたときに外せるようにする） */}
+          {/* 締切の月で絞り込み中の表示（スマホで検索画面を開かなくても外せるようにする） */}
           {selectedMonth && (
             <div className="flex md:hidden flex-wrap gap-2 mb-3 items-center">
               <button onClick={() => updateFilters({ month: "" })}

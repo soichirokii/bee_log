@@ -8,7 +8,7 @@ import type { Post } from "@/types/notion";
 import { CATEGORY_NAMES, GRADES, FORMATS } from "@/constants/categories";
 import { NAVY_BUTTON_CLASS } from "@/constants/buttons";
 import { buildSearchUrl, countFilteredPosts, EMPTY_SEARCH_FILTERS, type SearchFilters } from "@/lib/search-filters";
-import { DEADLINES_LABEL, openDeadlineMonths } from "@/lib/deadline-months";
+import { DEADLINES_LABEL, monthOptionLabel, openDeadlineMonths } from "@/lib/deadline-months";
 import { inertOthers } from "@/lib/inert-others";
 import { useCloseRequest } from "@/lib/use-close-request";
 import { track } from "@/lib/track";
@@ -19,7 +19,7 @@ import FilterOptions from "./FilterOptions";
 import SearchIcon from "./SearchIcon";
 import { FAB_BASE_CLASS } from "./MobileSearchFab";
 
-type Section = "keyword" | "categories" | "grades" | "advanced";
+type Section = "keyword" | "categories" | "grades" | "month" | "advanced";
 
 export default function MobileSearchOverlay({ posts, popularTags, filters = EMPTY_SEARCH_FILTERS, advanced = false }: { posts: Post[]; popularTags: string[]; filters?: SearchFilters; advanced?: boolean }) {
   const router = useRouter();
@@ -36,6 +36,13 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
   const composingRef = useRef(false);
   const count = useMemo(() => countFilteredPosts(posts, draft), [posts, draft]);
   const deadlineMonths = useMemo(() => openDeadlineMonths(posts), [posts]);
+  // 絞り込みに出す月。共有された URL などで募集中の活動がない月を選んでいても、外せるように選択肢の最後へ足す
+  const monthOptions = useMemo(
+    () => !draft.month || deadlineMonths.some(({ month }) => month === draft.month)
+      ? deadlineMonths
+      : [...deadlineMonths, { month: draft.month, count: 0 }],
+    [deadlineMonths, draft.month],
+  );
   const activeCount = filters.categories.length + filters.grades.length + filters.formats.length + Number(filters.freeOnly) + Number(Boolean(filters.month)) + Number(Boolean(filters.tag));
   const update = (patch: Partial<SearchFilters>) => setDraft((current) => ({ ...current, ...patch, page: 1 }));
   const close = useCallback(() => {
@@ -105,6 +112,7 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
     { key: "keyword", title: "何を探す？", summary: [draft.keyword, draft.tag].filter(Boolean).join("・") || "キーワード・タグ" },
     { key: "categories", title: "どんな活動？", summary: draft.categories.join("・") || "カテゴリ" },
     { key: "grades", title: "いま何年生？", summary: draft.grades.join("・") || "学年" },
+    ...(advanced && monthOptions.length > 0 ? [{ key: "month" as const, title: "締切はいつ？", summary: draft.month ? monthOptionLabel(draft.month, monthOptions) : "締切の月" }] : []),
     ...(advanced ? [{ key: "advanced" as const, title: "形式・無料のみ", summary: [...draft.formats, ...(draft.freeOnly ? ["無料のみ"] : [])].join("・") || "指定なし" }] : []),
   ];
 
@@ -143,14 +151,15 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
                     onCompositionStart={() => { composingRef.current = true; }} onCompositionEnd={() => { composingRef.current = false; }}
                     onKeyDown={(event) => { if (event.key === "Enter" && (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) event.preventDefault(); }}
                     className="w-full rounded-full border border-line bg-[#FFFFF0] px-4 py-3 text-base font-bold placeholder:font-normal placeholder:text-navy" />
-                    {/* 月は絞り込みの条件ではなく、月ごとのまとめページへのリンク。キーボードが出ていても見えるよう、入力欄のすぐ下に置く */}
-                    {deadlineMonths.length > 0 && <nav aria-labelledby="mobile-search-months">
+                    {/* トップでは月ごとのまとめページへのリンクを出す（探すページでは下の「締切はいつ？」で絞り込む）。キーボードが出ていても見えるよう、入力欄のすぐ下に置く */}
+                    {!advanced && deadlineMonths.length > 0 && <nav aria-labelledby="mobile-search-months">
                       <p id="mobile-search-months" className="mb-0.5 text-sm font-bold">{DEADLINES_LABEL}</p>
                       <DeadlineMonthPills months={deadlineMonths} scroll onNavigate={close} />
                     </nav>}
                     {popularTags.length > 0 && <FilterOptions label="人気のタグ" options={popularTags} selected={draft.tag ? [draft.tag] : []} multiple={false} onChange={([tag = ""]) => update({ tag })} />}</div>
                   : key === "categories" ? <FilterOptions label="カテゴリ" options={CATEGORY_NAMES} selected={draft.categories} onChange={(categories) => update({ categories })} />
                   : key === "grades" ? <FilterOptions label="対象学年" options={GRADES} selected={draft.grades} onChange={(grades) => update({ grades })} />
+                  : key === "month" ? <FilterOptions label="締切の月" options={monthOptions.map(({ month }) => month)} labelOf={(month) => monthOptionLabel(month, monthOptions)} selected={draft.month ? [draft.month] : []} multiple={false} onChange={([month = ""]) => update({ month })} />
                   : <div className="space-y-4"><FilterOptions label="形式" options={FORMATS} selected={draft.formats} multiple={false} onChange={(formats) => update({ formats })} />
                     <button type="button" role="switch" aria-checked={draft.freeOnly} onClick={() => update({ freeOnly: !draft.freeOnly })} className={`min-h-11 rounded-full border px-4 ${draft.freeOnly ? "border-navy bg-navy text-white" : "border-line text-navy"}`}>無料のみ</button></div>}
                 </div></div>

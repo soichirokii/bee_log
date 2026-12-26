@@ -26,7 +26,6 @@ npm run dev
 | `public/` | ロゴ、PWA、OGPなどの静的アセット |
 | `scripts/` | 回帰チェック・計測・画像の運用スクリプト |
 | `docs/` | 開発案内、設計資料、変更記録、手動適用SQL |
-| `notion-form-submit.gs` | Google Forms→Notion登録用のGAS。Next.jsとは別の実行環境 |
 
 主な構成はNext.js 15／React 19／TypeScript／Tailwind CSS 3、Notion API、Cloudinary、Supabase、LINE、Vercelです。フォントとデザイントークンの現在値は`src/app/layout.tsx`・`src/app/globals.css`・`tailwind.config.js`を参照してください。
 
@@ -57,4 +56,4 @@ GitHub Actionsはmain向けPRでlint・型チェック・この5つの回帰チ�
 - [資料の索引と読み方](docs/README.md)
 - [リポジトリ整理監査・ブランチ判定](docs/repository-audit.md)
 
-デプロイ関連の設定は`next.config.ts`・`vercel.json`・`.vercelignore`にあります。画像移行、GAS、Cron、SQLには外部データを変更する処理があります。実行前に用途と影響を確認してください。
+デプロイ関連の設定は`next.config.ts`・`vercel.json`・`.vercelignore`にあります。画像移行、Cron、SQLには外部データを変更する処理があります。実行前に用途と影響を確認してください。

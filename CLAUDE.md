@@ -34,7 +34,7 @@ PWAとして運用。開発手順は `docs/development.md`、資料索引は `do
 
 ### フォント
 - 日本語: Noto Sans CJK JP
-- Inter: **About リッチレイヤー専用**（`about.css` の一部見出しのみ）。本体UIでは使用禁止。
+- Inter: **About リッチレイヤー専用**（`about/styles/` の一部見出しのみ）。本体UIでは使用禁止。
 
 ## 残タスク
 - [ ] 内部リンク強化（SEOインデックス問題）
@@ -43,7 +43,7 @@ PWAとして運用。開発手順は `docs/development.md`、資料索引は `do
 ## コーディング規約
 - コンポーネントはPascalCase
 - Reactコンポーネントのファイル名は既存に合わせてPascalCase、lib等は既存に合わせてkebab-case
-- Notionの記事取得・変換は `src/lib/notion.ts`、通信・期限・再試行は `src/lib/notion-fetch.ts`。画像APIも共通通信層を利用する。独立したGAS・運用スクリプトは別管理
+- Notionの記事取得・変換は `src/lib/notion.ts`、通信・期限・再試行は `src/lib/notion-fetch.ts`。画像APIも共通通信層を利用する。独立した運用スクリプトは別管理
 
 ## 禁止事項
 - `any` 型の使用

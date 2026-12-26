@@ -1,0 +1,135 @@
+/* ── スマホ・タブレット ─────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .panel {
+    min-height: 100svh;
+  }
+
+  .grid-panel {
+    background-size: 28px 28px;
+  }
+
+  .hero-inner {
+    padding-block: 42px 28px;
+  }
+
+  .map-panel {
+    min-height: 78svh;
+  }
+
+  .map-image {
+    transform: scale(1.52);
+    object-position: 56% 50%;
+  }
+
+  .chat-header {
+    min-height: 122px;
+    padding: 18px 18px 14px;
+  }
+
+  .chat-back {
+    margin-top: 2px;
+    width: 24px;
+    height: 40px;
+  }
+
+  .chat-back::before,
+  .chat-back::after {
+    width: 5px;
+    height: 22px;
+  }
+
+  .chat-back::before {
+    top: 2px;
+  }
+
+  .chat-back::after {
+    bottom: 2px;
+  }
+
+  .chat-brand-badge {
+    width: 58px;
+  }
+
+  .chat-brand-badge img {
+    width: 52px;
+    height: 22px;
+  }
+
+  .chat-brand-name {
+    font-size: clamp(0.92rem, 0.86rem + 0.25vw, 1rem);
+  }
+
+  .chat-thread {
+    min-height: calc(100svh - 122px);
+    width: 100%;
+    padding: 18px 14px 34px;
+  }
+
+  .chat-bubble {
+    max-width: 90%;
+    padding: 10px 14px;
+    border-radius: 18px;
+  }
+
+  /* モバイル テール — border-radius: 18px に合わせてスケール */
+  .bubble-left::before  { left: -6px;  width: 16px; height: 18px; border-bottom-right-radius: 12px 10px; }
+  .bubble-left::after   { left: -20px; width: 20px; height: 18px; border-bottom-right-radius: 8px; }
+
+  .bubble-right::before { right: -6px;  width: 16px; height: 18px; border-bottom-left-radius: 12px 10px; }
+  .bubble-right::after  { right: -20px; width: 20px; height: 18px; border-bottom-left-radius: 8px; }
+
+  .bubble-large {
+    max-width: min(100%, 356px);
+    margin-top: 10px;
+    padding: 20px 26px 22px;
+    border-radius: 34px;
+    line-height: 1.18;
+  }
+
+  /* bubble-large の border-radius: 34px に合わせてテールも追従(--tail-r 経由) */
+  .bubble-center.bubble-large {
+    --tail-r: 34px;
+  }
+
+  .bubble-one,
+  .bubble-two,
+  .bubble-three,
+  .bubble-four {
+    margin-top: 0;
+  }
+
+  .bubble-one {
+    margin-top: 10px;
+  }
+
+  .info-heading {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .info-heading-text {
+    text-wrap: balance;
+  }
+}
+
+@media (max-width: 560px) {
+  .chat-bubble {
+    padding: 12px 14px;
+    border-radius: 20px;
+  }
+
+  .chat-thread {
+    padding-inline: 10px;
+  }
+
+  .bubble-large {
+    padding: 12px 14px;
+    border-radius: 20px;
+  }
+
+  /* border-radius が 20px に変わるため、テールも --tail-r 経由で追従させる */
+  .bubble-center.bubble-large {
+    --tail-r: 20px;
+  }
+}

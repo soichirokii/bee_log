@@ -171,8 +171,12 @@ const SUPPORTED_BLOCK_TYPES: NotionBlockType[] = [
   "callout","toggle","table","table_row","bookmark","embed",
 ];
 
-// 子ブロックを描画に使うタイプ（table の子は table_row）
-const BLOCK_TYPES_WITH_CHILDREN = new Set<NotionBlockType>(["callout", "toggle", "table"]);
+// 子ブロックを描画に使うタイプ（table の子は table_row。見出しは「折りたたみ見出し」のときだけ子を持つ）
+const BLOCK_TYPES_WITH_CHILDREN = new Set<NotionBlockType>([
+  "callout", "toggle", "table",
+  "paragraph", "bulleted_list_item", "numbered_list_item", "quote",
+  "heading_1", "heading_2", "heading_3",
+]);
 // 入れ子の上限（無限再帰の保険）。toggle → toggle → table → table_row 程度は余裕を持って取れる。
 export const MAX_BLOCK_DEPTH = 5;
 

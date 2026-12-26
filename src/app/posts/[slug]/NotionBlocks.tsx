@@ -33,21 +33,29 @@ function safeHttpUrl(url: string | undefined): string | null {
 function BlockRenderer({ block }: { block: NotionBlock }) {
   switch (block.type) {
     case "heading_1":
-      return <h3 className="border-t border-line pt-4 text-2xl font-black text-[#092040] mt-8 mb-4"><RichTextRenderer items={block.richText} /></h3>;
+      return <><h3 className="border-t border-line pt-4 text-2xl font-black text-[#092040] mt-8 mb-4"><RichTextRenderer items={block.richText} /></h3>{block.children && <NotionBlocks blocks={block.children} />}</>;
     case "heading_2":
-      return <h4 className="border-t border-line pt-4 text-xl font-black text-[#092040] mt-6 mb-3"><RichTextRenderer items={block.richText} /></h4>;
+      return <><h4 className="border-t border-line pt-4 text-xl font-black text-[#092040] mt-6 mb-3"><RichTextRenderer items={block.richText} /></h4>{block.children && <NotionBlocks blocks={block.children} />}</>;
     case "heading_3":
-      return <h5 className="border-t border-line pt-4 text-lg font-bold text-[#092040] mt-4 mb-2"><RichTextRenderer items={block.richText} /></h5>;
+      return <><h5 className="border-t border-line pt-4 text-lg font-bold text-[#092040] mt-4 mb-2"><RichTextRenderer items={block.richText} /></h5>{block.children && <NotionBlocks blocks={block.children} />}</>;
     case "paragraph":
       return (
-        <p className="text-navy leading-relaxed mb-4">
-          {block.richText.length > 0 ? <RichTextRenderer items={block.richText} /> : <br />}
-        </p>
+        <>
+          <p className="text-navy leading-relaxed mb-4">
+            {block.richText.length > 0 ? <RichTextRenderer items={block.richText} /> : <br />}
+          </p>
+          {block.children && <div className="pl-4"><NotionBlocks blocks={block.children} /></div>}
+        </>
       );
     case "bulleted_list_item":
-      return <li className="text-navy leading-relaxed ml-4"><RichTextRenderer items={block.richText} /></li>;
     case "numbered_list_item":
-      return <li className="text-navy leading-relaxed ml-4"><RichTextRenderer items={block.richText} /></li>;
+      return (
+        <li className="text-navy leading-relaxed ml-4">
+          <RichTextRenderer items={block.richText} />
+          {/* 入れ子の箇条書きなど。項目どうしの間隔に合わせて余白を詰める */}
+          {block.children && <div className="mt-1 [&>*:last-child]:mb-0"><NotionBlocks blocks={block.children} /></div>}
+        </li>
+      );
     case "code":
       return (
         <pre className="bg-navy text-[#FFFFF0] p-4 overflow-x-auto mb-4 text-sm">
@@ -58,6 +66,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
       return (
         <blockquote className="border-l-4 border-[#FCBC2A] pl-4 my-4 text-navy italic">
           <RichTextRenderer items={block.richText} />
+          {block.children && <div className="mt-2 [&>*:last-child]:mb-0"><NotionBlocks blocks={block.children} /></div>}
         </blockquote>
       );
     case "divider":

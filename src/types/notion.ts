@@ -75,7 +75,7 @@ export type NotionBlock = {
   language?: string;
   imageUrl?: string;
   caption?: RichText[];
-  children?: NotionBlock[]; // callout / toggle / table の子ブロック
+  children?: NotionBlock[]; // 中に入れ子になっているブロック（table の子は table_row）
   icon?: string; // callout の絵文字アイコン
   url?: string; // bookmark / embed のリンク先
   cells?: RichText[][]; // table_row のセル

@@ -1,0 +1,115 @@
+/* ── Info ─────────────────────────────────────────────── */
+
+.info-panel {
+  display: grid;
+  place-items: center;
+  padding: clamp(72px, 10vw, 140px) var(--gutter) clamp(64px, 8vw, 96px);
+}
+
+.info-inner {
+  width: fit-content;
+  max-width: min(1086px, 100%);
+}
+
+.info-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: clamp(38px, 5vw, 64px);
+  font-size: var(--fs-h2);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+
+.info-logo {
+  flex: 0 0 auto;
+  width: clamp(180px, 22vw, 292px);
+  height: auto;
+  aspect-ratio: 291.66 / 124.534;
+  object-fit: contain;
+}
+
+.info-lead,
+.info-summary {
+  letter-spacing: -0.03em;
+}
+
+.info-lead {
+  position: relative;
+  font-size: var(--fs-lead);
+  font-weight: 700;
+  line-height: 2.4;
+}
+
+/* 絵文字の基準になる語。文字を絵文字より手前に描く */
+.anchor {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+}
+
+.anchor > :not(.deco) {
+  position: relative;
+  z-index: 1;
+}
+
+.lead-strong,
+.marker {
+  font-size: var(--fs-lead-strong);
+  font-weight: 900;
+}
+
+.underline {
+  text-decoration-line: underline;
+  text-decoration-color: var(--yellow);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.08em;
+}
+
+/* 行の折り返しに強いよう、マーカーは背景グラデーションで描く */
+.marker,
+.summary-highlight,
+.story-emphasis {
+  padding-inline: 0.08em;
+  background: linear-gradient(180deg, transparent 52%, rgba(252, 188, 42, 0.5) 52%);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.summary-highlight {
+  background-image: linear-gradient(180deg, transparent 50%, rgba(252, 188, 42, 0.62) 50%);
+}
+
+/* 語の右上・左上の、行と行のあいだの空き（line-height 2.4）に収まる大きさで置く。
+   絵文字の下端は語の字面より上、上端は前の行の字面より下に来るので、どの文字にも重ならない */
+.info-body .deco {
+  z-index: 2;
+  top: -0.4em;
+}
+
+.info-lead .deco {
+  font-size: calc(var(--fs-lead-strong) * 0.7);
+}
+
+.info-summary .deco {
+  font-size: calc(var(--fs-summary) * 0.75);
+}
+
+.deco-top-right {
+  right: -0.5em;
+  transform: rotate(12deg);
+}
+
+.deco-top-left {
+  left: -0.5em;
+  transform: rotate(-18deg);
+}
+
+.info-summary {
+  margin-top: clamp(32px, 5vw, 64px);
+  font-size: var(--fs-summary);
+  font-weight: 700;
+  line-height: 2.4;
+}

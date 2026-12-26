@@ -1,0 +1,43 @@
+/* ============================================================
+   Contact CTA（About 最下部。スクロール演出と影はなし。hover / active は他のボタンと揃える）
+   Figma YtIm6lZhufpIMsuoKaGVIA node 424:1011 / 837:624
+   ============================================================ */
+
+.contact-panel {
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--gutter) clamp(72px, 9vw, 120px);
+}
+
+/* 本体の黄色の主ボタンと同じ形（黄色の地＋紺の文字＋右端の矢印カプセル）。幅と文字の大きさだけ About の値。
+   ボタン全体は動かさず、hover で動くのはカプセル（globals.css の .arrow-capsule）だけ */
+.contact-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  width: min(400px, 100%);
+  /* カプセル（36px）の上下右を 8px にそろえる。高さを画面幅で伸ばすと上下だけ空いて、カプセルが右端に寄って見える */
+  min-height: 52px;
+  /* 右はカプセルに合わせて詰め、左はカプセル＋間隔＋右余白（60+16+8px）にそろえて、文字を見た目の中央に置く */
+  padding: 8px 8px 8px 84px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--navy);
+  font-size: var(--fs-cta);
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.contact-cta-label {
+  flex: 1;
+  text-align: center;
+}
+
+/* 方眼の地の上なので、フォーカス枠を少し離して見やすくする */
+.contact-cta:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 4px;
+}

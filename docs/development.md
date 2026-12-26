@@ -38,8 +38,6 @@ Node.js 24.x、npm、`package-lock.json`を使う。初回は`npm ci`、通常�
 
 `NEXT_PUBLIC_`はブラウザへ埋め込まれる。トークン、service role、パスワード、秘密キーには付けない。`SUPABASE_SERVICE_ROLE_KEY`を使うクライアントは`server-only`で保護されている。
 
-GASの`NOTION_TOKEN`・`NOTION_DATABASE_ID`は環境変数ではなく別スクリプト内のプレースホルダー。実配備先のトリガーや資格情報はこのリポジトリから確認できない。実値をソースへ書いてコミットせず、配備先のScript Properties等による管理を別途検討する。
-
 ## 読取と更新を分ける
 
 | 対象 | 副作用／扱い |
@@ -49,7 +47,6 @@ GASの`NOTION_TOKEN`・`NOTION_DATABASE_ID`は環境変数ではなく別スク�
 | `src/lib/notion.ts` | 記事変換・取得・キャッシュとCron用の更新関数。呼出元まで確認する |
 | `migrate-images` | **`RUN_MODE=dry`以外は更新モード**。通常検証として実行しない |
 | `replace-cover-images` | `RUN_MODE`必須。`dry`でも外部読取とローカル保存あり、`apply`でCloudinary・Notionを更新 |
-| `notion-form-submit.gs` | フォーム送信でNotionへ新規登録する。Next.jsの検証対象外 |
 | `/api/unpublish-expired` | Notionの公開日補完・締切済み記事の非公開化。疎通確認として呼ばない |
 | `/api/line-notify` | LINEへ外部送信。疎通確認として呼ばない |
 | `/api/contact`・`/api/track`・`/api/upload-image` | DB保存・通知・画像アップロードあり。実データで自動検証しない |
@@ -89,7 +86,7 @@ Notion・Supabase・LINE等の認証情報は設定せず、Secretsも参照し�
 
 警告は、計測スクリプトでarguments経由で転送しているinitに理由付きの1行抑制、検索の不要なexhaustive-deps抑制の削除、Service Workerのバージョン定数を設定側で名前限定の除外として対応。Service Workerは内容変更で更新・activate処理が走るため、今回バイト列を維持した。Next設定・Hookの依存配列・検索ロジックは変更していない。結果は0エラー・0警告。
 
-設定は[Next.js 15の公式ESLint手順](https://nextjs.org/docs/15/app/api-reference/config/eslint)のFlatCompat方式。`@eslint/eslintrc`は直接開発依存として宣言し、既存lockfileの3.3.6を維持する。生成物・Next自動宣言・ローカル設定を除き、src・scripts・public・ルートのJS/TS設定を検査する。GASは別実行環境で、このESLintの対象拡張子に含めない。
+設定は[Next.js 15の公式ESLint手順](https://nextjs.org/docs/15/app/api-reference/config/eslint)のFlatCompat方式。`@eslint/eslintrc`は直接開発依存として宣言し、既存lockfileの3.3.6を維持する。生成物・Next自動宣言・ローカル設定を除き、src・scripts・public・ルートのJS/TS設定を検査する。
 
 導入時のローカル検証では、Git対象ファイルだけの一時コピーを作り、env／node_modules／.next／next-env.d.tsを持たない状態から依存を復元して、CIと同じ手順を確認する。既存のローカルenvやビルド成果物を成功条件にしない。
 

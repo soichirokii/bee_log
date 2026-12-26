@@ -1,0 +1,88 @@
+/* About リッチレイヤー。フォントは fonts.css / layout.tsx の --font-inter / --font-noto-sans-jp を使う。
+   ページの CSS はクライアント遷移の後も残るため、html / body / img などの要素セレクタは使わず、
+   すべて .about-page の中に閉じ込める（他のページに漏れて崩れるのを防ぐ）。 */
+
+:root {
+  --paper: #fffef0;
+  --paper-soft: #fffff6;
+  --cream: #fff5d6; /* FAQ の答えの地。--paper と見分けがつく濃さにしている */
+  --yellow: #fcbc2a;
+  --navy: #092040;
+  --grid: rgba(9, 32, 64, 0.08);
+  --gray-panel: #f5f5f5;
+  --gray-bubble: #e5e5ea;
+  --blue-bubble: #147af3;
+}
+
+/* ── 文字サイズ ──────────────────────────────────────────
+   375px → 1280px のあいだで連続的に変わる（途中の幅で急に切り替わって溢れないように）。
+   値は min / max だけ決めて線形補間したもの */
+.about-page {
+  --fs-display: clamp(1.375rem, 0.4945rem + 3.757vw, 3.5rem);
+  --fs-subtitle: clamp(1.062rem, 0.7776rem + 1.215vw, 1.75rem);
+  --fs-ribbon: clamp(0.8125rem, 0.5276rem + 1.215vw, 1.5rem);
+  --fs-caption: clamp(1rem, 0.741rem + 1.105vw, 1.625rem);
+  --fs-bubble-lg: clamp(1.188rem, 0.6436rem + 2.32vw, 2.5rem);
+  --fs-bubble: clamp(0.9375rem, 0.6526rem + 1.215vw, 1.625rem);
+  --fs-bubble-sm: clamp(0.9375rem, 0.7562rem + 0.7735vw, 1.375rem);
+  --fs-h2: clamp(1.5rem, 1.241rem + 1.105vw, 2.125rem);
+  --fs-lead-strong: clamp(1.5rem, 1.137rem + 1.547vw, 2.375rem);
+  --fs-lead: clamp(1.062rem, 0.8294rem + 0.9945vw, 1.625rem);
+  --fs-summary: clamp(1.062rem, 0.7776rem + 1.215vw, 1.75rem);
+  --fs-story: clamp(0.9375rem, 0.808rem + 0.5525vw, 1.25rem);
+  --fs-story-lg: clamp(1.125rem, 0.7624rem + 1.547vw, 2rem);
+  --fs-closing: clamp(1.125rem, 0.8142rem + 1.326vw, 1.875rem);
+  --fs-faq-h: clamp(1.5rem, 1.241rem + 1.105vw, 2.125rem);
+  --fs-faq-q: clamp(1rem, 0.8964rem + 0.442vw, 1.25rem);
+  --fs-faq-a: clamp(0.9375rem, 0.8857rem + 0.221vw, 1.062rem);
+  --fs-cta: clamp(1.062rem, 0.8812rem + 0.7735vw, 1.5rem);
+
+  /* 左右の余白。絵文字はこの余白の中に置くので、絵文字より狭くしない */
+  --gutter: clamp(16px, 5vw, 64px);
+}
+
+/* ── ページの土台 ────────────────────────────────────────── */
+
+.about-page {
+  overflow-x: clip;
+  background: var(--paper-soft);
+  color: var(--navy);
+  font-family: var(--font-noto-sans-jp), "Noto Sans JP", sans-serif;
+  /* 日本語は単語の途中で改行しない（<wbr> と句読点で折り返す）。入りきらない長さだけは折る */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  line-break: strict;
+}
+
+@supports (word-break: auto-phrase) {
+  .about-page {
+    word-break: auto-phrase;
+  }
+}
+
+.about-page img {
+  display: block;
+  max-width: 100%;
+}
+
+.panel {
+  position: relative;
+  min-height: 832px;
+}
+
+.grid-panel {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* 装飾の絵文字。文字の上に重ならない位置（余白・行の上下）にだけ置き、重なっても文字を上に描く */
+.deco {
+  position: absolute;
+  z-index: 0;
+  line-height: 1;
+  user-select: none;
+  pointer-events: none;
+}

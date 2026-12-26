@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import type { ActivityStat, ApplyRate, DailyPoint, FilterStat, HeatCell, TagStat } from "@/lib/admin-stats";
 import { APPLY_RATE_MIN_VIEWS, DAILY_METRICS, type ActivityStatus } from "@/lib/admin-constants";
+import { fullMonthLabel } from "@/lib/deadline-months";
 import ActivityTitle from "./ActivityTitle";
 import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState, RANGES, Segmented, ShowAllButton } from "./ChartParts";
 import Notes from "./Notes";
@@ -37,10 +38,14 @@ const FILTER_LABELS: Record<string, string> = {
   formats: "形式",
   periods: "活動期間",
   freeOnly: "参加費無料",
+  month: "締切の月",
   tag: "タグ（検索画面）",
   tag_link: "タグ（記事・カードのタグから）",
   keyword: "キーワード",
 };
+// 記録の値のままでは読めないもの（参加費無料の "true"、締切の月の "2027-01"）を言葉にする
+const filterValueLabel = (name: string, value: string) =>
+  name === "freeOnly" ? "無料だけ" : name === "month" ? fullMonthLabel(value) : value;
 const TABLE_PREVIEW_ROWS = 10;
 const BAR_PREVIEW_ROWS = 10;
 const BAR_ROW_HEIGHT = 32;
@@ -366,8 +371,7 @@ export function SearchPanel({ filterStats }: { filterStats: FilterStat[] }) {
           >
             <HorizontalBars
               data={stats.slice(0, BAR_PREVIEW_ROWS).map((stat) => ({
-                // 参加費無料は値が "true" だけなので、読める言葉にする
-                name: filterName === "freeOnly" ? "無料だけ" : stat.filterValue,
+                name: filterValueLabel(filterName, stat.filterValue),
                 value: stat.applyCount,
               }))}
               color={NAVY}
