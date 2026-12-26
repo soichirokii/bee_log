@@ -2,24 +2,43 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import ArrowCapsule from "@/app/components/ArrowCapsule";
-import { PRIMARY_BUTTON_CLASS } from "@/constants/buttons";
 import Link from "next/link";
 import Script from "next/script";
-import { CATEGORY_TAG_CLASS } from "@/constants/categories";
+import { flushSync } from "react-dom";
+import { CHIP_PRESS_CLASS, PRIMARY_BUTTON_CLASS } from "@/constants/buttons";
+import { MARKER_CLASS } from "@/constants/paper";
 import { CONTACT_KINDS, CONTACT_LIMITS, isContactKind, validateContactInput, type ContactErrors, type ContactField, type ContactKind } from "@/lib/contact";
+import { prefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
+import PeekingBee from "./PeekingBee";
 
 const TURNSTILE_SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
 const INPUT_CLASS =
-  "w-full border-2 border-[#092040] bg-[#FFFFF0] rounded-xl px-4 py-3 text-[#092040] text-base";
+  "w-full rounded-xl border-2 border-navy bg-white px-4 py-3 text-base text-navy aria-[invalid=true]:border-[#EF4444]";
+// 方眼の上に置いた1枚の紙。下の濃い線はナビや検索ボタンと同じ、ぼかさない影
+const SHEET_CLASS = "relative rounded-3xl border-2 border-navy bg-[#FFFFF0] shadow-[0_6px_0_#092040]";
+// 本文の欄に引くノートの罫線。行の高さ（32px）に合わせ、文字と一緒に動く
+const RULED_CLASS =
+  "leading-8 bg-[linear-gradient(to_bottom,transparent_31px,var(--color-line)_31px)] bg-[length:100%_32px] bg-local [background-origin:content-box]";
 const LABEL_CLASS = "flex items-center gap-2 text-[#092040] font-bold text-sm mb-2";
-const ERROR_CLASS = "text-[#EF4444] text-xs mt-1.5";
+const ERROR_CLASS = "mt-2 text-sm font-bold text-[#EF4444]";
 
 const MESSAGES = {
-  rateLimited: "短い時間に送信が続いたため受け付けを止めている。時間をおいて送信できる。",
-  failed: "送信できなかった。時間をおいてもう一度送信できる。",
-  turnstilePending: "送信前の確認が終わっていない。数秒待ってから送信できる。",
+  rateLimited: "続けて送信されたため、いったん受け付けを止めています。少し時間をおいて、もう一度お試しください。",
+  failed: "送信できませんでした。入力した内容はそのまま残っています。少し時間をおいて、もう一度お試しください。",
+  turnstilePending: "送信前の確認をしています。数秒待ってから、もう一度「送信する」を押してください。",
 } as const;
+
+// 誤りがあったとき、上から順に最初の欄へ移るための id
+const FIELD_IDS: [ContactField, string][] = [
+  ["kind", "contact-kind-listing"],
+  ["name", "contact-name"],
+  ["email", "contact-email"],
+  ["organization", "contact-organization"],
+  ["activityUrl", "contact-activity-url"],
+  ["message", "contact-message"],
+  ["privacyAgreed", "contact-privacy"],
+];
 
 type FormState = {
   kind: ContactKind | "";
@@ -44,7 +63,11 @@ const INITIAL_STATE: FormState = {
 type ContactResponse = { ok: boolean; errors?: ContactErrors };
 
 function RequiredMark({ optional = false }: { optional?: boolean }) {
-  return <span className="text-[#092040] text-xs font-medium">{optional ? "任意" : "必須"}</span>;
+  return (
+    <span className={`rounded-full px-2 py-0.5 text-xs text-navy ${optional ? "border border-line-strong" : "bg-yellow"}`}>
+      {optional ? "任意" : "必須"}
+    </span>
+  );
 }
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -67,6 +90,7 @@ export default function ContactForm() {
   const turnstileRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | undefined>(undefined);
   const websiteRef = useRef<HTMLInputElement>(null);
+  const doneRef = useRef<HTMLDivElement>(null);
 
   // 別ページから戻ってきたときは、スクリプトが読み込み済みで onLoad が呼ばれない
   useEffect(() => {
@@ -115,6 +139,15 @@ export default function ContactForm() {
     setErrors((prev) => ({ ...prev, kind: undefined, activityUrl: undefined }));
   };
 
+  // 誤りを出し、最初の誤りの欄へ移る（長いフォームなので、上のほうの誤りが画面の外に隠れないように）
+  const showErrors = (next: ContactErrors) => {
+    flushSync(() => setErrors(next));
+    const id = FIELD_IDS.find(([field]) => next[field])?.[1];
+    const element = id ? document.getElementById(id) : null;
+    element?.focus({ preventScroll: true });
+    element?.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (submitting) return;
@@ -122,7 +155,7 @@ export default function ContactForm() {
 
     const result = validateContactInput(form);
     if (!result.ok) {
-      setErrors(result.errors);
+      showErrors(result.errors);
       return;
     }
     setErrors({});
@@ -145,10 +178,12 @@ export default function ContactForm() {
       const data = (await res.json().catch(() => ({ ok: false }))) as ContactResponse;
 
       if (res.ok && data.ok) {
-        setDone(true);
+        // フォームが消えて短くなるので、完了の知らせが見える位置へ移る
+        flushSync(() => setDone(true));
+        doneRef.current?.scrollIntoView({ block: "center" });
         return;
       }
-      if (res.status === 400 && data.errors) setErrors(data.errors);
+      if (res.status === 400 && data.errors) showErrors(data.errors);
       else setFormError(res.status === 429 ? MESSAGES.rateLimited : MESSAGES.failed);
       resetTurnstile();
     } catch {
@@ -161,9 +196,13 @@ export default function ContactForm() {
 
   if (done) {
     return (
-      <p role="status" className="text-[#092040] text-base leading-relaxed border-2 border-[#092040] rounded-xl px-5 py-4">
-        送信が完了しました！担当者より返信させていただきます🐝
-      </p>
+      <div ref={doneRef} className={`${SHEET_CLASS} px-6 py-12 text-center text-navy md:py-16`}>
+        <PeekingBee />
+        <div role="status">
+          <p className="text-xl font-black md:text-2xl"><span className={MARKER_CLASS}>送信が完了しました！</span></p>
+          <p className="mt-4 leading-relaxed">担当者より返信させていただきます🐝</p>
+        </div>
+      </div>
     );
   }
 
@@ -173,16 +212,19 @@ export default function ContactForm() {
     <>
       <Script src={TURNSTILE_SCRIPT_SRC} strategy="afterInteractive" onLoad={() => setScriptReady(true)} />
 
-      <form onSubmit={handleSubmit} noValidate className="relative flex flex-col gap-7">
+      <form onSubmit={handleSubmit} noValidate className={`${SHEET_CLASS} flex flex-col gap-8 px-5 py-8 md:px-10 md:py-10`}>
+        <PeekingBee />
+
         {/* 種類 */}
         <fieldset aria-describedby={describedBy("kind")}>
           <legend className={LABEL_CLASS}>
             種類 <RequiredMark />
           </legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-3">
             {CONTACT_KINDS.map((item) => (
-              <label key={item.value} className="cursor-pointer">
+              <label key={item.value} className="relative flex cursor-pointer">
                 <input
+                  id={`contact-kind-${item.value}`}
                   type="radio"
                   name="kind"
                   value={item.value}
@@ -191,9 +233,10 @@ export default function ContactForm() {
                   className="peer sr-only"
                 />
                 <span
-                  className={`${CATEGORY_TAG_CLASS} inline-block text-sm peer-checked:bg-[#FCBC2A] peer-checked:font-bold peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#092040] peer-focus-visible:shadow-[0_0_0_6px_#FCBC2A]`}
+                  className={`flex w-full flex-col justify-center gap-0.5 rounded-2xl border-2 border-navy bg-white px-3 py-3 text-navy md:px-4 ${CHIP_PRESS_CLASS} peer-checked:bg-yellow peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy`}
                 >
-                  {item.label}
+                  <span className="text-sm font-black md:text-base">{item.label}</span>
+                  <span className="text-xs">{item.hint}</span>
                 </span>
               </label>
             ))}
@@ -293,7 +336,7 @@ export default function ContactForm() {
             onChange={(e) => update("message", e.target.value)}
             aria-invalid={Boolean(errors.message)}
             aria-describedby={describedBy("message")}
-            className={`${INPUT_CLASS} leading-relaxed`}
+            className={`${INPUT_CLASS} ${RULED_CLASS}`}
           />
           <FieldError id="message-error" message={errors.message} />
         </div>
@@ -308,6 +351,7 @@ export default function ContactForm() {
         <div>
           <label className="flex items-center gap-2.5 text-[#092040] text-sm cursor-pointer">
             <input
+              id="contact-privacy"
               type="checkbox"
               checked={form.privacyAgreed}
               onChange={(e) => update("privacyAgreed", e.target.checked)}
@@ -329,7 +373,7 @@ export default function ContactForm() {
         <div ref={turnstileRef} />
 
         {formError && (
-          <p role="alert" className="text-[#EF4444] text-sm">
+          <p role="alert" className="text-sm font-bold text-[#EF4444]">
             {formError}
           </p>
         )}

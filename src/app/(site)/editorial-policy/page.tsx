@@ -5,6 +5,7 @@ import ArrowCapsule from "@/app/components/ArrowCapsule";
 import Footer from "@/app/components/Footer";
 import Navbar from "@/app/components/Navbar";
 import { PRIMARY_BUTTON_CLASS } from "@/constants/buttons";
+import { GRID_PAPER_CLASS, MARKER_CLASS } from "@/constants/paper";
 import { CONTACT_CORRECTION_PATH, CONTACT_LISTING_PATH, EDITORIAL_POLICY_LABEL, EDITORIAL_POLICY_PATH } from "@/lib/site-links";
 
 export const metadata: Metadata = {
@@ -16,11 +17,6 @@ export const metadata: Metadata = {
 };
 
 const LINK_CLASS = "font-bold underline underline-offset-2 text-link";
-
-// About と同じ方眼の紙と黄色のマーカー（about/styles の .grid-panel・.faq-heading-marker と同じ見た目）
-const GRID_PAPER_CLASS =
-  "bg-[linear-gradient(to_right,var(--color-line)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-line)_1px,transparent_1px)] bg-[length:28px_28px] md:bg-[length:40px_40px]";
-const MARKER_CLASS = "px-[0.08em] bg-[linear-gradient(180deg,transparent_52%,rgb(252_188_42/0.62)_52%)] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]";
 
 // 選ぶときに見ている3つのこと
 const CRITERIA = [
