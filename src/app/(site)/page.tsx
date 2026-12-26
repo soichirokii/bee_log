@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getPublishedPosts, getPopularTags } from "@/lib/notion";
+import { getPublishedPosts } from "@/lib/notion";
+import { getPopularTags } from "@/lib/popular-tags";
 import TopPageClient from "./TopPageClient";
 import { safeJsonLd } from "@/lib/json-ld";
 import { activityItemListJsonLd } from "@/lib/seo";

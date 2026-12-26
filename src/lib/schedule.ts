@@ -3,6 +3,9 @@
 //   → [{ label: "エントリー", value: "2026年9月1日〜9月30日" }, { label: "FINAL PITCH", value: "12月20日（日）＠会場" }]
 // 「ラベル：内容」の形でない部分は label: null のまま返す（文章はそのまま出す）。
 
+import { formatJstDateRange } from "@/lib/date";
+import type { Post } from "@/types/notion";
+
 export type ScheduleStep = { label: string | null; value: string };
 
 // 括弧の中の「、」では分けない（例: "通年（A、B）"）
@@ -50,6 +53,15 @@ export function parseSchedule(period: string): ScheduleStep[] {
     const value = match[3].trim();
     return isLabel(label, match[2], value) ? { label, value } : { label: null, value: part };
   });
+}
+
+/** 記事ページに出す日程。締切は締切ブロックにあるので重ねない。
+ *  「ラベル：」がない1行だけの文章には「活動期間」と見出しを付け、活動期間が空で開催日だけあるときは開催日を1ステップにする */
+export function postScheduleSteps({ period, eventStartDate, eventEndDate }: Pick<Post, "period" | "eventStartDate" | "eventEndDate">): ScheduleStep[] {
+  const steps = parseSchedule(period);
+  if (steps.length === 1 && steps[0].label === null) return [{ label: "活動期間", value: steps[0].value }];
+  if (steps.length > 0) return steps;
+  return eventStartDate ? [{ label: "開催日", value: formatJstDateRange(eventStartDate, eventEndDate) }] : [];
 }
 
 // 「＠会場名」で書かれた会場を取り出す（複数あれば最後＝本選や最終審査の会場）。なければ null。

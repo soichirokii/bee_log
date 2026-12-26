@@ -9,7 +9,6 @@ import {
 } from "@/types/notion";
 import { shiftJstDate, todayJst } from "@/lib/date";
 import { compareByDeadline, getDeadlineStatus } from "@/lib/deadline";
-import { getSupabase } from "@/lib/supabase";
 import { normalizeFormat } from "@/constants/categories";
 import { NotionApiError, notionRead, notionWrite } from "@/lib/notion-fetch";
 
@@ -372,72 +371,6 @@ export async function unpublishPost(pageId: string): Promise<void> {
     body: { properties: { "公開": { checkbox: false } } },
     cache: "no-store",
   });
-}
-
-// 人気のタグ（公開中の全活動のタグ出現数トップN）。リアルタイム性は不要なため6時間キャッシュ。
-// unstable_cache はページ側の dynamic = "force-dynamic" の影響を受けず、独立して6時間保持される。
-const DEFAULT_POPULAR_TAGS = ["アイデア", "起業", "ピッチ", "地域課題", "課題解決"];
-
-const computePopularTags = unstable_cache(
-  async (limit: number): Promise<string[]> => {
-    const posts = await getAllPublishedPosts();
-    const tagCount: Record<string, number> = {};
-    posts.forEach((post) => {
-      (post.tags ?? []).forEach((tag) => {
-        if (!tag) return;
-        tagCount[tag] = (tagCount[tag] ?? 0) + 1;
-      });
-    });
-    return Object.entries(tagCount)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, limit)
-      .map(([tag]) => tag);
-  },
-  ["popular-tags"],
-  { revalidate: 21600 }
-);
-
-// tag_stats は /api/track 経由で誰でも数を増やせるので、公開中の記事に実在するタグだけを表示する。
-// 実在しないタグで上位が埋まっても表示が空にならないよう、多めに取ってから絞る。
-const TRACKED_TAG_CANDIDATES = 50;
-
-const getTrackedPopularTags = unstable_cache(
-  async (limit: number): Promise<string[]> => {
-    const supabase = getSupabase();
-    if (!supabase) return [];
-    const [{ data, error }, posts] = await Promise.all([
-      supabase
-        .from("tag_stats")
-        .select("tag")
-        .order("view_count", { ascending: false })
-        .limit(TRACKED_TAG_CANDIDATES),
-      getAllPublishedPosts(),
-    ]);
-    if (error) throw error;
-    const knownTags = new Set(posts.flatMap((post) => post.tags ?? []));
-    return (data ?? [])
-      .map(({ tag }) => tag)
-      .filter((tag): tag is string => typeof tag === "string" && knownTags.has(tag))
-      .slice(0, limit);
-  },
-  ["tracked-popular-tags-v2"],
-  { revalidate: 21600 }
-);
-
-export async function getPopularTags(limit: number = 5): Promise<string[]> {
-  try {
-    const trackedTags = await getTrackedPopularTags(limit);
-    if (trackedTags.length > 0) return trackedTags;
-    const tags = await computePopularTags(limit);
-    return tags.length > 0 ? tags : DEFAULT_POPULAR_TAGS;
-  } catch {
-    try {
-      const tags = await computePopularTags(limit);
-      return tags.length > 0 ? tags : DEFAULT_POPULAR_TAGS;
-    } catch {
-      return DEFAULT_POPULAR_TAGS;
-    }
-  }
 }
 
 // ページが無い（404）ときだけ null。429 などの一時的な失敗は null にせず例外にする

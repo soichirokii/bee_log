@@ -60,6 +60,16 @@ export function buildSearchUrl(input: string | Partial<SearchFilters>): string {
   return params.size ? `/search?${params}` : "/search";
 }
 
+/** 選んでいる条件の数（検索語とタグは、絞り込みの欄とは別に出しているので数えない） */
+export function countActiveFilters({ categories, grades, formats, freeOnly, month }: SearchFilters): number {
+  return categories.length + grades.length + formats.length + Number(freeOnly) + Number(Boolean(month));
+}
+
+/** 計測（filter_apply）に送る条件。自由に入力された検索語は含めない（検索語は trackSearch で送る） */
+export function filterMetadata({ categories, grades, formats, freeOnly, month, tag }: SearchFilters) {
+  return { categories, grades, formats, freeOnly, month, tag };
+}
+
 function matchesFilters(post: Post, filters: SearchFilters): boolean {
   const keyword = filters.keyword.trim().toLowerCase();
   return (!keyword || [post.title, post.summary, post.organizer, ...post.tags].some((value) => value.toLowerCase().includes(keyword)))

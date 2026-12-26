@@ -1,9 +1,11 @@
 import "server-only";
 
+import { BASE_URL } from "@/constants/site";
+
 const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 // 応答がないまま送信中の表示を続けないための上限
 const TIMEOUT_MS = 10_000;
-const PRODUCTION_HOSTNAME = "www.beelog-jp.com";
+const PRODUCTION_HOSTNAME = new URL(BASE_URL).hostname;
 
 type SiteverifyResponse = {
   success?: boolean;

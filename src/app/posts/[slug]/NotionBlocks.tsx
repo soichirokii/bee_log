@@ -163,25 +163,30 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
   }
 }
 
+// リストの種類ごとのタグと印。続いている同じ種類の項目は、1つの ul / ol にまとめる
+const LISTS = {
+  bulleted_list_item: { tag: "ul", className: "list-disc mb-4 space-y-1" },
+  numbered_list_item: { tag: "ol", className: "list-decimal mb-4 space-y-1" },
+} as const;
+
+const isListType = (type: string): type is keyof typeof LISTS => type in LISTS;
+
 export default function NotionBlocks({ blocks }: { blocks: NotionBlock[] }) {
-  const result: React.ReactNode[] = [];
-  let i = 0;
-  while (i < blocks.length) {
-    const block = blocks[i];
-    if (block.type === "bulleted_list_item") {
-      const items: NotionBlock[] = [];
-      while (i < blocks.length && blocks[i].type === "bulleted_list_item") { items.push(blocks[i]); i++; }
-      result.push(<ul key={`ul-${block.id}`} className="list-disc mb-4 space-y-1">{items.map((b) => <BlockRenderer key={b.id} block={b} />)}</ul>);
-      continue;
-    }
-    if (block.type === "numbered_list_item") {
-      const items: NotionBlock[] = [];
-      while (i < blocks.length && blocks[i].type === "numbered_list_item") { items.push(blocks[i]); i++; }
-      result.push(<ol key={`ol-${block.id}`} className="list-decimal mb-4 space-y-1">{items.map((b) => <BlockRenderer key={b.id} block={b} />)}</ol>);
-      continue;
-    }
-    result.push(<BlockRenderer key={block.id} block={block} />);
-    i++;
+  const groups: NotionBlock[][] = [];
+  for (const block of blocks) {
+    const current = groups[groups.length - 1];
+    if (isListType(block.type) && current?.[0].type === block.type) current.push(block);
+    else groups.push([block]);
   }
-  return <>{result}</>;
+  return (
+    <>
+      {groups.map((group) => {
+        const [{ id, type }] = group;
+        const items = group.map((block) => <BlockRenderer key={block.id} block={block} />);
+        if (!isListType(type)) return items;
+        const { tag: List, className } = LISTS[type];
+        return <List key={`list-${id}`} className={className}>{items}</List>;
+      })}
+    </>
+  );
 }

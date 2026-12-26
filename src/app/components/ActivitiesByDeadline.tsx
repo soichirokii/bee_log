@@ -7,7 +7,7 @@ import FreeOnlySwitch from "@/app/components/FreeOnlySwitch";
 import { CATEGORY_NAMES, FORMATS, matchesFormat } from "@/constants/categories";
 import { formatDeadlineWithYear } from "@/lib/date";
 import { groupByDeadlineDate, shortIntro, TARGET_GRADES } from "@/lib/deadline-months";
-import { buildSearchUrl, EMPTY_SEARCH_FILTERS, filterPosts, readSearchFilters, type SearchFilters } from "@/lib/search-filters";
+import { buildSearchUrl, countActiveFilters, EMPTY_SEARCH_FILTERS, filterPosts, readSearchFilters, type SearchFilters } from "@/lib/search-filters";
 import { track } from "@/lib/track";
 import type { Post } from "@/types/notion";
 
@@ -50,7 +50,7 @@ export default function ActivitiesByDeadline({ posts, intro, subject, source, hi
 
   const shown = filterPosts(posts, filters);
   const withoutDeadline = shown.filter((post) => !post.deadline);
-  const activeCount = filters.categories.length + filters.grades.length + filters.formats.length + Number(filters.freeOnly);
+  const activeCount = countActiveFilters(filters);
 
   // 1件もない選択肢は、押しても0件になるだけなので出さない
   const categories = CATEGORY_NAMES.filter((name) => posts.some((post) => post.category === name));
@@ -123,25 +123,27 @@ export default function ActivitiesByDeadline({ posts, intro, subject, source, hi
                   <span className="sr-only">締切</span>
                 </h2>
               </div>
-              <ul className="grid min-w-0 flex-1 gap-4">
-                {dayPosts.map((post) => (
-                  <li key={post.id}><ActivityCard post={post} layout="wide" intro={shortIntro(post.summary)} /></li>
-                ))}
-              </ul>
+              <WideCardList posts={dayPosts} />
             </section>
           );
         })}
         {withoutDeadline.length > 0 && (
           <section aria-labelledby="no-deadline" className="flex flex-col gap-3 border-t border-line py-6 md:flex-row md:gap-6">
             <h2 id="no-deadline" className="text-base font-black text-navy md:w-24 md:shrink-0 md:text-sm">締切の記載なし</h2>
-            <ul className="grid min-w-0 flex-1 gap-4">
-              {withoutDeadline.map((post) => (
-                <li key={post.id}><ActivityCard post={post} layout="wide" intro={shortIntro(post.summary)} /></li>
-              ))}
-            </ul>
+            <WideCardList posts={withoutDeadline} />
           </section>
         )}
       </main>
     </div>
+  );
+}
+
+function WideCardList({ posts }: { posts: Post[] }) {
+  return (
+    <ul className="grid min-w-0 flex-1 gap-4">
+      {posts.map((post) => (
+        <li key={post.id}><ActivityCard post={post} layout="wide" intro={shortIntro(post.summary)} /></li>
+      ))}
+    </ul>
   );
 }

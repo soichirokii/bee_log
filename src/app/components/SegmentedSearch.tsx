@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CATEGORY_NAMES, GRADES } from "@/constants/categories";
+import { isImeEnter } from "@/lib/ime";
 import { buildSearchUrl } from "@/lib/search-filters";
 import { track } from "@/lib/track";
 import FilterOptions from "./FilterOptions";
@@ -56,7 +57,7 @@ export default function SegmentedSearch({ keyword, onKeywordChange }: { keyword:
             placeholder="活動名・スキル・主催者"
             onCompositionStart={() => { composingRef.current = true; }}
             onCompositionEnd={() => { composingRef.current = false; }}
-            onKeyDown={(event) => { if (event.key === "Enter" && (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) event.preventDefault(); }}
+            onKeyDown={(event) => { if (isImeEnter(event)) event.preventDefault(); }}
             className="w-full min-w-0 bg-transparent text-sm text-navy font-bold placeholder:font-normal placeholder:text-navy" />
         </label>
         {(["categories", "grades"] as const).map((segment) => (

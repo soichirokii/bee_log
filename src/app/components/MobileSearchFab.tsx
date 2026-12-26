@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import CloseButton from "@/app/components/CloseButton";
 import { usePathname, useRouter } from "next/navigation";
+import { isImeEnter } from "@/lib/ime";
 import { buildSearchUrl } from "@/lib/search-filters";
 import SearchIcon from "./SearchIcon";
 
@@ -112,7 +113,7 @@ export default function MobileSearchFab() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229)) e.preventDefault();
+              if (isImeEnter(e)) e.preventDefault();
               if (e.key === "Escape") closeQuickSearch();
             }}
             className="flex-1 min-w-0 text-base text-[#092040] font-bold placeholder:font-normal placeholder:text-navy bg-transparent"

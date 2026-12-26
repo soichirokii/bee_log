@@ -7,9 +7,11 @@ import { useRouter } from "next/navigation";
 import type { Post } from "@/types/notion";
 import { CATEGORY_NAMES, GRADES, FORMATS } from "@/constants/categories";
 import { NAVY_BUTTON_CLASS } from "@/constants/buttons";
-import { buildSearchUrl, countFilteredPosts, EMPTY_SEARCH_FILTERS, type SearchFilters } from "@/lib/search-filters";
+import { isImeEnter } from "@/lib/ime";
+import { buildSearchUrl, countActiveFilters, countFilteredPosts, EMPTY_SEARCH_FILTERS, filterMetadata, type SearchFilters } from "@/lib/search-filters";
 import { DEADLINES_LABEL, monthOptionLabel, openDeadlineMonths } from "@/lib/deadline-months";
 import { inertOthers } from "@/lib/inert-others";
+import { lockPageScroll, trapTab } from "@/lib/modal";
 import { useCloseRequest } from "@/lib/use-close-request";
 import { track } from "@/lib/track";
 import ArrowCapsule from "./ArrowCapsule";
@@ -43,7 +45,7 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
       : [...deadlineMonths, { month: draft.month, count: 0 }],
     [deadlineMonths, draft.month],
   );
-  const activeCount = filters.categories.length + filters.grades.length + filters.formats.length + Number(filters.freeOnly) + Number(Boolean(filters.month)) + Number(Boolean(filters.tag));
+  const activeCount = countActiveFilters(filters) + Number(Boolean(filters.tag));
   const update = (patch: Partial<SearchFilters>) => setDraft((current) => ({ ...current, ...patch, page: 1 }));
   const close = useCallback(() => {
     flushSync(() => setOpen(false));
@@ -70,24 +72,16 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
   useEffect(() => {
     if (!open || !dialogRef.current) return;
     const dialog = dialogRef.current;
-    const root = document.documentElement;
-    root.style.setProperty("--scrollbar-comp", `${window.innerWidth - root.clientWidth}px`);
-    document.body.classList.add("menu-open");
+    const unlockScroll = lockPageScroll();
     const restore = inertOthers([dialog]);
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Tab") return;
-      const items = focusablesIn(dialog);
-      const first = items[0], last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-    };
+    const onKeyDown = (event: KeyboardEvent) => trapTab(event, focusablesIn(dialog));
     const media = window.matchMedia("(min-width: 768px)");
     const onResize = () => { if (media.matches) close(); };
     document.addEventListener("keydown", onKeyDown);
     media.addEventListener("change", onResize);
     return () => {
       restore();
-      document.body.classList.remove("menu-open");
+      unlockScroll();
       document.removeEventListener("keydown", onKeyDown);
       media.removeEventListener("change", onResize);
     };
@@ -135,7 +129,7 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
         <form action="/search" role="search" className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => {
           event.preventDefault();
           if (composingRef.current) return;
-          void track("filter_apply", { metadata: { ...draft, source: advanced ? "search_ui" : "top_search" } });
+          if (countActiveFilters(draft) > 0 || draft.tag) void track("filter_apply", { metadata: { ...filterMetadata(draft), source: advanced ? "search_ui" : "top_search" } });
           router.push(buildSearchUrl(draft));
           close();
         }}>
@@ -149,7 +143,7 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
                   {key === "keyword" ? <div className="space-y-4"><input ref={inputRef} type="search" name="q" aria-label="活動を検索" enterKeyHint="search" value={draft.keyword} placeholder="活動名、スキル、主催者など"
                     onChange={(event) => update({ keyword: event.target.value })}
                     onCompositionStart={() => { composingRef.current = true; }} onCompositionEnd={() => { composingRef.current = false; }}
-                    onKeyDown={(event) => { if (event.key === "Enter" && (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) event.preventDefault(); }}
+                    onKeyDown={(event) => { if (isImeEnter(event)) event.preventDefault(); }}
                     className="w-full rounded-full border border-line bg-[#FFFFF0] px-4 py-3 text-base font-bold placeholder:font-normal placeholder:text-navy" />
                     {/* トップでは月ごとのまとめページへのリンクを出す（探すページでは下の「締切はいつ？」で絞り込む）。キーボードが出ていても見えるよう、入力欄のすぐ下に置く */}
                     {!advanced && deadlineMonths.length > 0 && <nav aria-labelledby="mobile-search-months">

@@ -5,6 +5,7 @@ import { shiftJstDate, todayJst } from "@/lib/date";
 import { getSupabase } from "@/lib/supabase";
 import type { Post } from "@/types/notion";
 import { asNumber, getVisiblePosts, MIN_SERIES_WEEKS, mondayOf, statusOf, WEEK_DAYS } from "./shared";
+import { readAllRows } from "./read-all-rows";
 
 // AI（ChatGPT・Perplexity など）からの流入（docs/db/ai_traffic.sql のビュー）
 
@@ -45,20 +46,32 @@ export async function getAiTraffic(): Promise<AiTraffic> {
   if (!supabase) return empty;
 
   const [weekly, landings, posts] = await Promise.all([
-    supabase.from("ai_visits_weekly").select("week_start, source, visit_count"),
-    supabase
-      .from("ai_landing_stats")
-      .select("source, path, visit_count, device_count, last_seen_at")
-      .order("visit_count", { ascending: false }),
+    readAllRows("ai_visits_weekly", (from, to) =>
+      supabase
+        .from("ai_visits_weekly")
+        .select("week_start, source, visit_count")
+        .order("week_start")
+        .order("source")
+        .range(from, to),
+    ),
+    readAllRows("ai_landing_stats", (from, to) =>
+      supabase
+        .from("ai_landing_stats")
+        .select("source, path, visit_count, device_count, last_seen_at")
+        .order("visit_count", { ascending: false })
+        .order("source")
+        .order("path")
+        .range(from, to),
+    ),
     getVisiblePosts(),
   ]);
   // ビューを流す前（SQL 未適用）や読めなかったときは、画面に「まだデータがありません」を出す
-  if (weekly.error || landings.error) return empty;
+  if (!weekly || !landings) return empty;
 
   // 週ごとの合計と、流入元ごとの合計
   const visitsByWeek = new Map<string, number>();
   const visitsBySource = new Map<AiSource, number>();
-  for (const row of weekly.data ?? []) {
+  for (const row of weekly) {
     if (!isAiSource(row.source)) continue;
     const period = String(row.week_start);
     const visits = asNumber(row.visit_count);
@@ -84,7 +97,7 @@ export async function getAiTraffic(): Promise<AiTraffic> {
       const visitCount = visitsBySource.get(source) ?? 0;
       return visitCount > 0 ? [{ source, visitCount }] : [];
     }).sort((a, b) => b.visitCount - a.visitCount),
-    landings: (landings.data ?? []).flatMap((row) => {
+    landings: landings.flatMap((row) => {
       if (!isAiSource(row.source)) return [];
       const path = String(row.path ?? "/");
       const slug = POST_PATH.exec(path)?.[1];

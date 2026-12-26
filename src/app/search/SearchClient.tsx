@@ -18,14 +18,15 @@ import Navbar from "../components/Navbar";
 import SearchCapsule from "../components/SearchCapsule";
 import TagChip from "../components/TagChip";
 import { CATEGORY_NAMES, CATEGORY_TAG_CLASS } from "@/constants/categories";
-import { buildSearchUrl, EMPTY_SEARCH_FILTERS, filterPosts, pageToShow, readSearchFilters, SEARCH_PAGE_SIZE, type SearchFilters } from "@/lib/search-filters";
+import { buildSearchUrl, EMPTY_SEARCH_FILTERS, filterMetadata, filterPosts, pageToShow, readSearchFilters, SEARCH_PAGE_SIZE, type SearchFilters } from "@/lib/search-filters";
 import { categoryListingHeading, categoryListingIntro, isListingCategory } from "@/lib/seo";
 import { fullMonthLabel, monthLabel, openDeadlineMonths } from "@/lib/deadline-months";
 import { track, trackSearch } from "@/lib/track";
 
 // 件数の表示（数字は動かさず、そのまま出す）
 function ResultsCount({ count }: { count: number }) {
-  return <p className="text-[#092040] font-bold mb-4 text-base">{count} 件の活動が見つかりました</p>;
+  // 絞り込みを変えたとき、読み上げでも件数がわかるようにする
+  return <p aria-live="polite" className="text-[#092040] font-bold mb-4 text-base">{count} 件の活動が見つかりました</p>;
 }
 
 // 選択中の絞り込み条件のチップ。押すと外れる。hover でクリームの地に紺の線と紺の文字になる。
@@ -33,10 +34,33 @@ function ResultsCount({ count }: { count: number }) {
 const ACTIVE_FILTER_CHIP_CLASS =
   "flex items-center gap-1 bg-[#092040] text-[#FFFFF0] border-2 border-[#092040] text-xs font-bold px-2.5 py-1 rounded-full transition-colors hover:bg-[#FFFFF0] hover:text-[#092040] animate-fadeInDown";
 
+function ActiveFilterChip({ label, clearLabel, onClear }: { label: string; clearLabel: string; onClear: () => void }) {
+  return (
+    <button type="button" onClick={onClear} aria-label={clearLabel} className={ACTIVE_FILTER_CHIP_CLASS}>
+      {label} <span aria-hidden="true">×</span>
+    </button>
+  );
+}
+
+const monthClearLabel = (month: string) => `${fullMonthLabel(month)}の絞り込みを解除`;
+
+type ActiveFilter = { label: string; clearLabel: string; patch: Partial<SearchFilters> };
+
+// 選択中の条件と、それを1つ外すための変更（タグは別の行に出すので入れない）
+function listActiveFilters({ categories, grades, formats, month, freeOnly }: SearchFilters): ActiveFilter[] {
+  const without = (values: string[], value: string) => values.filter((item) => item !== value);
+  const toFilter = (label: string, patch: Partial<SearchFilters>): ActiveFilter => ({ label, clearLabel: `${label}フィルターを解除`, patch });
+  return [
+    ...categories.map((category) => toFilter(category, { categories: without(categories, category) })),
+    ...grades.map((grade) => toFilter(grade, { grades: without(grades, grade) })),
+    ...formats.map((format) => toFilter(format, { formats: [] })),
+    ...(month ? [{ label: monthLabel(month), clearLabel: monthClearLabel(month), patch: { month: "" } }] : []),
+    ...(freeOnly ? [toFilter("無料のみ", { freeOnly: false })] : []),
+  ];
+}
+
 // 入力がこれだけ止まったら、その語で検索したとみなして記録する
 const SEARCH_IDLE_MS = 1500;
-
-const filterMetadata = ({ categories, grades, formats, freeOnly, month, tag }: SearchFilters) => ({ categories, grades, formats, freeOnly, month, tag });
 
 function SearchInner({ posts, popularTags, keyword, setKeyword }: {
   posts: Post[];
@@ -49,8 +73,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
   const urlFilters = useMemo(() => readSearchFilters(searchParams), [searchParams]);
   // URL が変わるのはサーバーの応答のあとなので、それまでは押した条件を先に反映する（続けて押しても前の選択を失わない）
   const [filters, setOptimisticFilters] = useOptimistic(urlFilters);
-  const { categories: selectedCategories, grades: selectedGrades, formats: selectedFormats,
-    freeOnly, month: selectedMonth, tag: selectedTag } = filters;
+  const { categories: selectedCategories, month: selectedMonth, tag: selectedTag } = filters;
   const pendingRestoredSearchRef = useRef<string | null>(null);
   const composingRef = useRef(false);
   const searchTimerRef = useRef<number | undefined>(undefined);
@@ -101,7 +124,8 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
     router.push(buildSearchUrl({ ...filters, keyword, page: 1 }));
   }, [keyword, filters, router]);
 
-  const activeFilterCount = selectedCategories.length + selectedGrades.length + selectedFormats.length + (freeOnly ? 1 : 0) + (selectedMonth ? 1 : 0);
+  const activeFilters = listActiveFilters(filters);
+  const activeFilterCount = activeFilters.length;
   // カテゴリ1つだけで絞っているときは、そのカテゴリの一覧として見出しを出す（page.tsx の metadata と同じ条件）
   const listingCategory =
     selectedCategories.length === 1 && activeFilterCount === 1 && !keyword.trim() && !selectedTag && isListingCategory(selectedCategories[0])
@@ -193,64 +217,24 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
           {selectedTag && (
             <div className="flex flex-wrap gap-2 mb-3 items-center">
               <span className="text-xs text-[#092040] font-bold">タグ</span>
-              <button onClick={() => updateFilters({ tag: "" })}
-                aria-label={`タグ「${selectedTag}」の絞り込みを解除`}
-                className={ACTIVE_FILTER_CHIP_CLASS}>
-                {selectedTag} <span aria-hidden="true">×</span>
-              </button>
+              <ActiveFilterChip label={selectedTag} clearLabel={`タグ「${selectedTag}」の絞り込みを解除`} onClear={() => updateFilters({ tag: "" })} />
             </div>
           )}
 
           {/* 締切の月で絞り込み中の表示（スマホで検索画面を開かなくても外せるようにする） */}
           {selectedMonth && (
             <div className="flex md:hidden flex-wrap gap-2 mb-3 items-center">
-              <button onClick={() => updateFilters({ month: "" })}
-                aria-label={`${fullMonthLabel(selectedMonth)}の絞り込みを解除`}
-                className={ACTIVE_FILTER_CHIP_CLASS}>
-                {monthLabel(selectedMonth)} <span aria-hidden="true">×</span>
-              </button>
+              <ActiveFilterChip label={monthLabel(selectedMonth)} clearLabel={monthClearLabel(selectedMonth)} onClear={() => updateFilters({ month: "" })} />
             </div>
           )}
 
-          {/* ⑤ アクティブフィルターチップ（PC） */}
+          {/* 選択中の条件（PC）。押すと1つずつ外れる */}
           {activeFilterCount > 0 && (
             <div className="hidden md:flex flex-wrap gap-2 mb-3 items-center">
-              {selectedCategories.map((cat) => (
-                <button key={cat} onClick={() => updateFilters({ categories: selectedCategories.filter((item) => item !== cat) })}
-                  aria-label={`${cat}フィルターを解除`}
-                  className={ACTIVE_FILTER_CHIP_CLASS}>
-                  {cat} <span aria-hidden="true">×</span>
-                </button>
+              {activeFilters.map(({ label, clearLabel, patch }) => (
+                <ActiveFilterChip key={clearLabel} label={label} clearLabel={clearLabel} onClear={() => updateFilters(patch)} />
               ))}
-              {selectedGrades.map((g) => (
-                <button key={g} onClick={() => updateFilters({ grades: selectedGrades.filter((item) => item !== g) })}
-                  aria-label={`${g}フィルターを解除`}
-                  className={ACTIVE_FILTER_CHIP_CLASS}>
-                  {g} <span aria-hidden="true">×</span>
-                </button>
-              ))}
-              {selectedFormats.map((f) => (
-                <button key={f} onClick={() => updateFilters({ formats: [] })}
-                  aria-label={`${f}フィルターを解除`}
-                  className={ACTIVE_FILTER_CHIP_CLASS}>
-                  {f} <span aria-hidden="true">×</span>
-                </button>
-              ))}
-              {selectedMonth && (
-                <button onClick={() => updateFilters({ month: "" })}
-                  aria-label={`${fullMonthLabel(selectedMonth)}の絞り込みを解除`}
-                  className={ACTIVE_FILTER_CHIP_CLASS}>
-                  {monthLabel(selectedMonth)} <span aria-hidden="true">×</span>
-                </button>
-              )}
-              {freeOnly && (
-                <button onClick={() => updateFilters({ freeOnly: false })}
-                  aria-label="無料のみフィルターを解除"
-                  className={ACTIVE_FILTER_CHIP_CLASS}>
-                  無料のみ <span aria-hidden="true">×</span>
-                </button>
-              )}
-              <button onClick={() => updateFilters({ ...EMPTY_SEARCH_FILTERS, keyword })}
+              <button type="button" onClick={() => updateFilters({ ...EMPTY_SEARCH_FILTERS, keyword })}
                 className="text-xs text-[#092040] font-bold underline ml-1 text-link">すべてクリア</button>
             </div>
           )}
@@ -258,7 +242,6 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
           {/* 件数表示 */}
           <ResultsCount count={filtered.length} />
 
-          {/* ⑦ ページ切替トランジション + ⑥ カードfadeIn */}
           {paginated.length === 0 ? (
             <div className="bg-[#FFFFF0] rounded-2xl p-10 text-center">
               <div className="flex flex-col items-center gap-4">

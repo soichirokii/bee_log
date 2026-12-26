@@ -1,8 +1,10 @@
 /* About リッチレイヤー。フォントは fonts.css / layout.tsx の --font-inter / --font-noto-sans-jp を使う。
    ページの CSS はクライアント遷移の後も残るため、html / body / img などの要素セレクタは使わず、
-   すべて .about-page の中に閉じ込める（他のページに漏れて崩れるのを防ぐ）。 */
+   色の変数も .about-page の中だけで決める（他のページに漏れて崩れるのを防ぐ）。
+   Tailwind にあるクラス名（underline など）も使わない。About のあとに開いたページの同じクラスが書き換わる。
+   npm run check:site-logic で確かめる。 */
 
-:root {
+.about-page {
   --paper: #fffef0;
   --paper-soft: #fffff6;
   --cream: #fff5d6; /* FAQ の答えの地。--paper と見分けがつく濃さにしている */

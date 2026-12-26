@@ -1,7 +1,6 @@
 import RegionalDeadlineNotice from "@/app/components/RegionalDeadlineNotice";
 import { hasRegionalDeadline } from "@/lib/regional-deadline";
 import { getPostWithContentBySlug, getPostBySlug, getAllPublishedSlugs, getPublishedPosts, getLatestSuccessor } from "@/lib/notion";
-import type { Post } from "@/types/notion";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import ConditionIcon, { type ConditionIconName } from "@/app/components/ConditionIcon";
@@ -13,25 +12,25 @@ import ClosedNotice from "@/app/components/ClosedNotice";
 import ApplyActions from "@/app/components/ApplyActions";
 import DeadlineBlock from "@/app/components/DeadlineBlock";
 import TagChip from "@/app/components/TagChip";
-import ViewMoreButton from "@/app/components/ViewMoreButton";
 import TrackPageView from "@/app/components/TrackPageView";
 import TrackApplyView from "@/app/components/TrackApplyView";
 import Footer from "@/app/components/Footer";
 import Navbar from "@/app/components/Navbar";
 import Breadcrumbs from "@/app/components/Breadcrumbs";
-import ActivityCard from "@/app/components/ActivityCard";
 import { CATEGORY_TAG_CLASS } from "@/constants/categories";
 import { INLINE_APPLY_BUTTON_ID, SIDEBAR_APPLY_BUTTON_ID } from "@/constants/buttons";
 import { BASE_URL } from "@/constants/site";
-import { formatJstDate, formatJstDateRange } from "@/lib/date";
+import { formatJstDate } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { deadlineMonthOf, deadlineMonthPath, monthLabel, postsInMonth } from "@/lib/deadline-months";
 import { relatedTopics, topicPath } from "@/lib/topics";
 import ArrowCapsule from "@/app/components/ArrowCapsule";
-import { parseSchedule, ScheduleStep } from "@/lib/schedule";
+import { postScheduleSteps } from "@/lib/schedule";
 import { postJsonLd } from "@/lib/post-json-ld";
 import { getDeadlineSoonPosts, getRelatedPosts } from "@/lib/related-posts";
 import NotionBlocks from "./NotionBlocks";
+import PostCardSection from "./PostCardSection";
+import ScheduleSection from "./ScheduleSection";
 import { closedOfficialUrl } from "@/lib/official-url";
 import { cloudinaryOgpImage, coverImageSrc, isCloudinaryUrl, IMAGE_WIDTH } from "@/lib/cloudinary-url";
 import { safeJsonLd } from "@/lib/json-ld";
@@ -106,26 +105,6 @@ function ConditionList({ conditions, className }: { conditions: Condition[]; cla
   );
 }
 
-// 記事下の活動カード欄（関連する活動・締切が近い活動で共通）
-function PostCardSection({ title, href, linkLabel, posts }: { title: string; href: string; linkLabel: string; posts: Post[] }) {
-  if (posts.length === 0) return null;
-  return (
-    <section className="px-[5vw] md:px-16 py-8">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="font-black text-xl text-[#092040]">{title}</h2>
-        <div className="shrink-0">
-          <ViewMoreButton href={href} label={linkLabel} />
-        </div>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {posts.map((p) => (
-          <ActivityCard key={p.id} post={p} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
 export default async function PostDetailPage({
   params,
 }: {
@@ -164,17 +143,7 @@ export default async function PostDetailPage({
     { label: "地域", value: post.region, icon: "region" },
     { label: "参加費", value: post.fee, icon: "fee" },
   ];
-  // 日程。「活動期間」を「ラベル：内容」ごとのステップに分ける（締切は締切ブロックにあるので重ねない）。
-  // 活動期間が空で開催日だけあるときは開催日を1ステップにする。「ラベル：」がない1行だけの文章は「活動期間」と見出しを付ける
-  const parsedSteps = parseSchedule(post.period);
-  const scheduleSteps: ScheduleStep[] =
-    parsedSteps.length === 1 && parsedSteps[0].label === null
-      ? [{ label: "活動期間", value: parsedSteps[0].value }]
-      : parsedSteps.length > 0
-        ? parsedSteps
-        : post.eventStartDate
-          ? [{ label: "開催日", value: formatJstDateRange(post.eventStartDate, post.eventEndDate) }]
-          : [];
+  const scheduleSteps = postScheduleSteps(post);
   // モバイル固定バーは「応募できる」ときだけ出す
   const showMobileApplyBar = Boolean(applyUrl) && !isClosed;
   // カテゴリ絞り込みは検索ページで行う
@@ -243,35 +212,7 @@ export default async function PostDetailPage({
               />
             )}
 
-            {/* 日程：モバイルは縦、PC は横のタイムライン。ステップが1つだけなら線は引かない */}
-            {scheduleSteps.length > 0 && (
-              <section className="mb-8">
-                <h2 className="border-t border-line pt-4 text-[#092040] font-black text-lg mb-4">
-                  日程
-                </h2>
-                {scheduleSteps.length === 1 ? (
-                  <div>
-                    {scheduleSteps[0].label && <div className="text-xs text-navy mb-1">{scheduleSteps[0].label}</div>}
-                    <p className="text-sm font-bold text-[#092040] break-words">{scheduleSteps[0].value}</p>
-                  </div>
-                ) : (
-                  <ol className="flex flex-col md:flex-row gap-5 md:gap-6">
-                    {scheduleSteps.map(({ label, value }, index) => (
-                      <li key={`${index}-${label ?? value}`} className="relative pl-6 md:pl-0 md:pt-6 md:flex-1 min-w-0">
-                        <span aria-hidden="true" className="absolute left-0 top-1.5 md:top-0 w-[11px] h-[11px] rounded-full bg-[#092040]" />
-                        {/* 次のステップの点までつなぐ線（最後のステップにはない）。点（11px）の端から次の点の端まで隙間なくつなぐ。
-                            モバイル: 点の下端（top 6px + 11px）から、gap 20px + 次の点の top 6px 先まで。PC: 点の右端から gap 24px 先まで */}
-                        {index < scheduleSteps.length - 1 && (
-                          <span aria-hidden="true" className="absolute left-[5px] top-[17px] -bottom-[26px] w-px bg-[#092040] md:left-[11px] md:-right-6 md:top-[5px] md:bottom-auto md:w-auto md:h-px" />
-                        )}
-                        {label && <div className="text-xs text-navy mb-1">{label}</div>}
-                        <p className="text-sm font-bold text-[#092040] break-words">{value}</p>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </section>
-            )}
+            <ScheduleSection steps={scheduleSteps} />
 
             {post.summary && (
               <section className="mb-8">
