@@ -119,18 +119,8 @@ a, button, input, select, textarea, label, summary, [role="button"], [role="swit
   animation: fadeInDown var(--dur-fast) var(--ease-enter) forwards;
 }
 
-@keyframes bottomSheetIn {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-
-.animate-bottom-sheet-in {
-  animation: bottomSheetIn var(--dur-slow) var(--ease-enter) forwards;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .animate-fadeInDown,
-  .animate-bottom-sheet-in {
+  .animate-fadeInDown {
     animation: none;
   }
 }

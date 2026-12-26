@@ -8,6 +8,7 @@ export const INDEXNOW_KEY = "8fb853b97470e1165bdb41bb2a846d15";
 const ENDPOINT = "https://api.indexnow.org/indexnow";
 // 1回に送れる URL の上限
 const MAX_URLS = 10_000;
+const TIMEOUT_MS = 10_000;
 
 export type IndexNowResult = { submitted: number; status: number | null; error?: string; skipped?: string };
 
@@ -26,6 +27,7 @@ export async function submitToIndexNow(urls: string[]): Promise<IndexNowResult> 
       headers: { "Content-Type": "application/json; charset=utf-8" },
       body: JSON.stringify({ host, key: INDEXNOW_KEY, keyLocation: `${BASE_URL}/${INDEXNOW_KEY}.txt`, urlList }),
       cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     // 200 = 受け付け済み、202 = 受け付けたがキーの確認待ち（初回）。それ以外は失敗
     const ok = res.status === 200 || res.status === 202;

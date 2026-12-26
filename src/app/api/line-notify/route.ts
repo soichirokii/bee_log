@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getPublishedPosts } from "@/lib/notion";
 import { BASE_URL } from "@/constants/site";
 import { daysUntilJst } from "@/lib/date";
-import { getDeadlineStatus } from "@/lib/deadline";
+import { compareByDeadline, getDeadlineStatus } from "@/lib/deadline";
 import { verifyCronAuth } from "@/lib/cron-auth";
 import { broadcastLineText, LineApiError } from "@/lib/line";
 
@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
       if (getDeadlineStatus(p.deadline).kind === "closed") return false;
       return daysUntilJst(p.deadline) <= 14;
     })
-    .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
+    .sort(compareByDeadline)
     .slice(0, 3);
 
   if (newPosts.length === 0 && deadlineSoon.length === 0) {

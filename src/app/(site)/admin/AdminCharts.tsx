@@ -17,7 +17,7 @@ import {
 import type { ActivityStat, ApplyRate, DailyPoint, FilterStat, HeatCell, TagStat } from "@/lib/admin-stats";
 import { APPLY_RATE_MIN_VIEWS, DAILY_METRICS, type ActivityStatus } from "@/lib/admin-constants";
 import ActivityTitle from "./ActivityTitle";
-import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState, RANGES, Segmented } from "./ChartParts";
+import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState, RANGES, Segmented, ShowAllButton } from "./ChartParts";
 import Notes from "./Notes";
 import {
   APPLY_RATE_LABEL,
@@ -244,15 +244,7 @@ function ActivityTable({ activities, applyRates }: { activities: ActivityStat[];
         </table>
       </div>
       {rows.length > TABLE_PREVIEW_ROWS && (
-        <button
-          type="button"
-          aria-expanded={showAll}
-          aria-controls={tableId}
-          onClick={() => setShowAll((value) => !value)}
-          className="mt-3 rounded-md border border-gray-200 px-3 py-1.5 text-sm font-bold text-[#092040] transition-colors duration-fast ease-enter hover:bg-gray-100"
-        >
-          {showAll ? `上位${TABLE_PREVIEW_ROWS}件だけ表示` : `全${formatNumber(rows.length)}件を表示`}
-        </button>
+        <ShowAllButton tableId={tableId} showAll={showAll} onToggle={() => setShowAll((value) => !value)} total={rows.length} previewLabel={`上位${TABLE_PREVIEW_ROWS}件`} />
       )}
       <p className="mt-3 text-xs text-navy-sub">
         {APPLY_RATE_LABEL}は閲覧{APPLY_RATE_MIN_VIEWS}回以上の活動だけ出しています。

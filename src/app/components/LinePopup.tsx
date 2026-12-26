@@ -5,9 +5,10 @@ import CloseButton from "@/app/components/CloseButton";
 import { usePathname } from "next/navigation";
 import LineIcon from "./LineIcon";
 import LineLink from "./LineLink";
-import { LINE_BUTTON_CLASS } from "@/constants/buttons";
+import { FOLLOW_BUTTON_SHAPE_CLASS, LINE_BUTTON_CLASS } from "@/constants/buttons";
 import { canFocus, focusableBefore } from "@/lib/focusable";
 import { INSTAGRAM_URL, X_URL } from "@/lib/site-links";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { InstagramIcon, XIcon } from "./SocialIcons";
 
 // 閉じたらもう出さない。LINE だけの案内だったときは "line_popup_dismissed"。
@@ -16,29 +17,16 @@ const STORAGE_KEY = "follow_popup_dismissed";
 // 次の案内に切り替わるまでの時間
 const SLIDE_INTERVAL_MS = 5000;
 
-type Slide = {
-  key: "line" | "x" | "instagram";
-  label: string;
-  header: string;
-  text: string;
-  // 帯は3枚とも紺（元の LINE の案内と同じ）
-  bandClass: string;
-  closeTone: "navy" | "cream";
-};
-// LINE → X → Instagram の順に切り替える。形は前からの LINE の案内（帯＋本文）のまま
-const SLIDES: Slide[] = [
-  { key: "line", label: "LINE", header: "LINE", text: "締切・新着を毎週お届け🐝", bandClass: "bg-[#092040] text-[#FFFFF0]", closeTone: "cream" },
-  { key: "x", label: "X", header: "X", text: "活動紹介と締切リマインド🐝", bandClass: "bg-[#092040] text-[#FFFFF0]", closeTone: "cream" },
-  { key: "instagram", label: "Instagram", header: "Instagram", text: "活動紹介と月ごとの締切まとめ🐝", bandClass: "bg-[#092040] text-[#FFFFF0]", closeTone: "cream" },
-];
+// LINE → X → Instagram の順に切り替える。帯は3枚とも紺
+const SLIDES = [
+  { key: "line", label: "LINE", text: "締切・新着を毎週お届け🐝" },
+  { key: "x", label: "X", text: "活動紹介と締切リマインド🐝" },
+  { key: "instagram", label: "Instagram", text: "活動紹介と月ごとの締切まとめ🐝" },
+] as const;
 
-// X・Instagram のボタン。LINE のボタン（LINE_BUTTON_CLASS）と同じ形を紺で
 // X・Instagram のボタンは LINE と同じ形で、色だけそれぞれのアプリの色にする（Instagram はグラデーションだと派手なので BEE log の黄色1色。文字は紺）
-const X_BUTTON_CLASS = LINE_BUTTON_CLASS.replace("bg-[#06C755] text-white", "bg-black text-white");
-const INSTAGRAM_BUTTON_CLASS = LINE_BUTTON_CLASS.replace(
-  "bg-[#06C755] text-white",
-  "bg-[#FCBC2A] text-[#092040]",
-);
+const X_BUTTON_CLASS = `${FOLLOW_BUTTON_SHAPE_CLASS} bg-black text-white`;
+const INSTAGRAM_BUTTON_CLASS = `${FOLLOW_BUTTON_SHAPE_CLASS} bg-[#FCBC2A] text-[#092040]`;
 
 export default function LinePopup() {
   const pathname = usePathname();
@@ -53,7 +41,8 @@ export default function LinePopup() {
   const [index, setIndex] = useState(0);
   // 指やマウスが乗っている間・中にフォーカスがある間は切り替えを止める
   const [paused, setPaused] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  // 「視差効果を減らす」の設定中は自動で切り替えない（下の点で選べる）
+  const reduceMotion = usePrefersReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
   // キーボードで案内の中に入ってくる直前にいた場所。閉じたらそこへ戻す
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -66,15 +55,6 @@ export default function LinePopup() {
     // 少し遅らせてから表示（ページ読み込み直後は避ける）
     const t = setTimeout(() => setMounted(true), 2000);
     return () => clearTimeout(t);
-  }, []);
-
-  // 「視差効果を減らす」の設定中は自動で切り替えない（下の点で選べる）
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduceMotion(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
   }, []);
 
   useEffect(() => {
@@ -146,7 +126,7 @@ export default function LinePopup() {
     >
       <section aria-label="BEE logの公式アカウント" className="bg-surface shadow-2xl w-52 md:w-64 overflow-hidden rounded-2xl">
         {/* 閉じるボタン。帯の色に合わせた×だけ（丸なし）。押せる範囲は 44px で、×が帯の中に収まる位置に置く */}
-        <CloseButton onClick={dismiss} label="閉じる" tone={SLIDES[index].closeTone} size="sm" circle={false} className="absolute -top-1 -right-[3px] md:-top-0.5 md:-right-0.5 z-10" />
+        <CloseButton onClick={dismiss} label="閉じる" tone="cream" size="sm" circle={false} className="absolute -top-1 -right-[3px] md:-top-0.5 md:-right-0.5 z-10" />
 
         {/* 3枚を同じ場所に重ね、いちばん高い1枚に高さを合わせる（切り替えで大きさが変わらない） */}
         <div className="grid">
@@ -161,11 +141,11 @@ export default function LinePopup() {
               >
                 {/* ヘッダー */}
                 {/* スマホは帯の左右の余白を 12px にそろえ（×の線の端まで）、ロゴは 16px の枠に入れて切り替えても文字の位置がずれないようにする */}
-                <div className={`flex items-center gap-1.5 px-3 md:px-4 py-2.5 md:py-3 pr-10 ${slide.bandClass}`}>
+                <div className="flex items-center gap-1.5 px-3 md:px-4 py-2.5 md:py-3 pr-10 bg-[#092040] text-[#FFFFF0]">
                   <span className="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true">
                     {slide.key === "line" ? <LineIcon size={16} /> : slide.key === "x" ? <XIcon size={13} /> : <InstagramIcon size={15} />}
                   </span>
-                  <span className="whitespace-nowrap text-xs md:text-sm font-bold">BEE log {slide.header}公式</span>
+                  <span className="whitespace-nowrap text-xs md:text-sm font-bold">BEE log {slide.label}公式</span>
                 </div>
 
                 {/* 本文 */}

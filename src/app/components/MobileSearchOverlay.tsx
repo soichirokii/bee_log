@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import type { Post } from "@/types/notion";
 import { CATEGORY_NAMES, GRADES, FORMATS } from "@/constants/categories";
 import { NAVY_BUTTON_CLASS } from "@/constants/buttons";
-import { buildSearchUrl, countFilteredPosts, type SearchFilters } from "@/lib/search-filters";
+import { buildSearchUrl, countFilteredPosts, EMPTY_SEARCH_FILTERS, type SearchFilters } from "@/lib/search-filters";
 import { DEADLINES_LABEL, openDeadlineMonths } from "@/lib/deadline-months";
 import { inertOthers } from "@/lib/inert-others";
 import { useCloseRequest } from "@/lib/use-close-request";
@@ -20,9 +20,8 @@ import SearchIcon from "./SearchIcon";
 import { FAB_BASE_CLASS } from "./MobileSearchFab";
 
 type Section = "keyword" | "categories" | "grades" | "advanced";
-const EMPTY = { keyword: "", categories: [], grades: [], formats: [], freeOnly: false, month: "", tag: "", page: 1 } satisfies SearchFilters;
 
-export default function MobileSearchOverlay({ posts, popularTags, filters = EMPTY, advanced = false }: { posts: Post[]; popularTags: string[]; filters?: SearchFilters; advanced?: boolean }) {
+export default function MobileSearchOverlay({ posts, popularTags, filters = EMPTY_SEARCH_FILTERS, advanced = false }: { posts: Post[]; popularTags: string[]; filters?: SearchFilters; advanced?: boolean }) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
@@ -161,7 +160,7 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
             {draft.tag && !popularTags.includes(draft.tag) && <button type="button" onClick={() => update({ tag: "" })} className="text-link text-sm">タグ「{draft.tag}」を解除</button>}
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <button type="button" className="text-link min-h-11 text-sm font-bold" onClick={() => setDraft(EMPTY)}>すべてクリア</button>
+            <button type="button" className="text-link min-h-11 text-sm font-bold" onClick={() => setDraft(EMPTY_SEARCH_FILTERS)}>すべてクリア</button>
             <button type="submit" className={NAVY_BUTTON_CLASS}><span aria-live="polite">{count}件を見る</span><ArrowCapsule direction="right" tone="honey" /></button>
           </div>
         </form>

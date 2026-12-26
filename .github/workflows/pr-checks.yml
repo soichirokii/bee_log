@@ -40,5 +40,7 @@ jobs:
         run: npm run check:apply-button
       - name: Admin todo regression
         run: npm run check:admin-todos
+      - name: Search, dates and cron auth regression
+        run: npm run check:site-logic
       - name: Mocked Notion transport regression
         run: npm run check:notion-fetch

@@ -1,5 +1,3 @@
-export type PostStatus = "Published" | "Draft";
-
 export type Post = {
   id: string;
   slug: string;
@@ -28,6 +26,7 @@ export type Post = {
   // 記事を公開した日（Notion「公開日」）。空のときは作成日時で代用する。
   // 下書きで作ってから公開するので、作成日時のままだと掲載日が実際より古くなる
   publishedAt: string;
+  hasPublishedDate: boolean; // 「公開日」が入っているか（一度でも公開した記事か）
   updatedAt: string; // Notionページ最終更新日時（ISO 8601）
   // 締切後に自動で非公開になった記事（公開日あり・公開オフ・締切済み）。記事ページは「募集終了」で残し、
   // 一覧・サイトマップには出さず、検索結果からは外す（noindex）

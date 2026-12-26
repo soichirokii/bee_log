@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { prefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 // 矢印カプセルの入れ替わり（矢印が進む向きへ抜けて、反対側から次が入る）。
 //   - マウスが乗っている間は、ひと休みを挟みながらずっと繰り返す。離れたら、再生中の1回を最後まで見せて止まる
@@ -51,7 +52,7 @@ function readTokens() {
 // 動きを減らす設定・無効のボタンでは入れ替えない
 function canAnimate(host: Element): boolean {
   if (host.matches(":disabled, [aria-disabled='true']")) return false;
-  return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return !prefersReducedMotion();
 }
 
 // 1回分の入れ替わりを再生し、終わったら Promise を解決する

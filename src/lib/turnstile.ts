@@ -1,6 +1,8 @@
 import "server-only";
 
 const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+// 応答がないまま送信中の表示を続けないための上限
+const TIMEOUT_MS = 10_000;
 const PRODUCTION_HOSTNAME = "www.beelog-jp.com";
 
 type SiteverifyResponse = {
@@ -19,7 +21,7 @@ export async function verifyTurnstile(token: string, remoteIp: string | null): P
 
   // 失敗の理由はログに残す（Cloudflare 側の障害か、いたずらを弾いただけかを後から区別するため）。
   // error-codes とホスト名だけで、トークンや入力値は出さない。
-  const res = await fetch(SITEVERIFY_URL, { method: "POST", body });
+  const res = await fetch(SITEVERIFY_URL, { method: "POST", body, signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) {
     console.error("[turnstile] siteverify HTTP error", { status: res.status });
     return false;

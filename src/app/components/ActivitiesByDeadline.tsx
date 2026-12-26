@@ -7,11 +7,10 @@ import FreeOnlySwitch from "@/app/components/FreeOnlySwitch";
 import { CATEGORY_NAMES, FORMATS, matchesFormat } from "@/constants/categories";
 import { formatDeadlineWithYear } from "@/lib/date";
 import { groupByDeadlineDate, shortIntro, TARGET_GRADES } from "@/lib/deadline-months";
-import { buildSearchUrl, filterPosts, readSearchFilters, type SearchFilters } from "@/lib/search-filters";
+import { buildSearchUrl, EMPTY_SEARCH_FILTERS, filterPosts, readSearchFilters, type SearchFilters } from "@/lib/search-filters";
 import { track } from "@/lib/track";
 import type { Post } from "@/types/notion";
 
-const NO_FILTERS: SearchFilters = { keyword: "", categories: [], grades: [], formats: [], freeOnly: false, month: "", tag: "", page: 1 };
 const MOBILE_FILTER_ID = "activities-filter";
 
 type Props = {
@@ -28,14 +27,14 @@ type Props = {
 // サーバーの HTML には必ず全件を入れる（検索エンジンや AI が JS なしで読めるように）。
 // そのため useSearchParams は使わず、URL の絞り込み条件は表示したあとに読み取って反映する。
 export default function ActivitiesByDeadline({ posts, intro, subject, source, hideGradeFilter = false }: Props) {
-  const [filters, setFilters] = useState(NO_FILTERS);
+  const [filters, setFilters] = useState(EMPTY_SEARCH_FILTERS);
   const [panelOpen, setPanelOpen] = useState(false);
 
   // 共有 URL・記事から戻ったときに、絞り込みを元に戻す
   useEffect(() => {
     const { categories, grades, formats, freeOnly } = readSearchFilters(new URLSearchParams(window.location.search));
     if (categories.length || grades.length || formats.length || freeOnly) {
-      setFilters({ ...NO_FILTERS, categories, grades, formats, freeOnly });
+      setFilters({ ...EMPTY_SEARCH_FILTERS, categories, grades, formats, freeOnly });
     }
   }, []);
 
@@ -99,7 +98,7 @@ export default function ActivitiesByDeadline({ posts, intro, subject, source, hi
         <div className="mt-4 flex min-h-11 items-center justify-between gap-4">
           <p aria-live="polite" className="text-sm font-bold text-navy">{shown.length} 件の活動</p>
           {activeCount > 0 && (
-            <button type="button" onClick={() => applyFilters(NO_FILTERS)} className="text-link min-h-11 text-sm font-bold text-navy underline">
+            <button type="button" onClick={() => applyFilters(EMPTY_SEARCH_FILTERS)} className="text-link min-h-11 text-sm font-bold text-navy underline">
               すべてクリア
             </button>
           )}

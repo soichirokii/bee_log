@@ -19,7 +19,7 @@ type Props = {
   placement: ApplyPlacement;
 };
 
-// 応募ボタン＋シェア。締切済みはグレーの無効表示、応募URLがないときはボタン枠ごと出さずシェアのみ
+// 応募ボタン＋シェア。締切済みは押せない表示、応募URLがないときはボタン枠ごと出さずシェアのみ
 // 古いHTML（ISR）が返っても、締切時刻を過ぎていれば表示の直後に無効表示へ切り替える
 export default function ApplyActions({ id, applyUrl, deadline, initialStatus, activityId, activityTitle, slug, placement }: Props) {
   const { status, refresh } = useDeadlineStatus(deadline, initialStatus);

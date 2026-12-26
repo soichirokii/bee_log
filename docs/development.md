@@ -6,6 +6,7 @@ Node.js 24.x、npm、`package-lock.json`を使う。初回は`npm ci`、通常�
 
 - `check:deadline`：JSTの日付／時刻／タイマー境界。実通信なし。
 - `check:apply-button`：happy-domと実コンポーネントで応募ボタンを描画。実通信なし。
+- `check:site-logic`：探すページのページ番号・月の名前、締切順、開催日の表示、Cronの認証。実通信なし。
 - `check:notion-fetch`：fetchを差し替えて429・期限・並列・ページング・書込非再試行などを確認。実Notionへ通信しない。
 - `check:bot-metadata`：起動中の本番ビルドのsitemapからカテゴリを選び、Googlebotスマホ／PCとGPTBotのhead内メタデータを確認。実コンテンツとNotion読取が必要。
 - ビルドでは`generateStaticParams`などがNotionを読む。ネットワーク、API権限、一時的なレート制限でも失敗する。空データへ置き換えて成功扱いにしない。
@@ -74,7 +75,9 @@ GASの`NOTION_TOKEN`・`NOTION_DATABASE_ID`は環境変数ではなく別スク�
 3. `npm run typecheck`
 4. `npm run check:deadline`
 5. `npm run check:apply-button`
-6. `npm run check:notion-fetch`
+6. `npm run check:admin-todos`
+7. `npm run check:site-logic`
+8. `npm run check:notion-fetch`
 
 Notion・Supabase・LINE等の認証情報は設定せず、Secretsも参照しない。Notion通信テストは自身でfetchをモックに置き換え、固定のダミートークンを使用する。`pull_request_target`は使わず、権限はcontents:read、checkoutの資格情報保持なし、公式ActionsをコミットSHA固定、同じPRの旧実行はキャンセル、タイムアウト10分。npmのlifecycle scriptsは実行しない（検証に必要なパッケージはこの条件で確認）。
 

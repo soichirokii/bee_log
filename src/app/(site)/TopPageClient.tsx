@@ -17,6 +17,8 @@ import MobileSwipeRow from "@/app/components/MobileSwipeRow";
 import PosterMarquee from "@/app/components/PosterMarquee";
 import { CATEGORIES } from "@/constants/categories";
 import { ALL_OPEN_ACTIVITIES_LABEL, categoryListingHeading, categoryListingPath } from "@/lib/seo";
+import { compareByDeadline } from "@/lib/deadline";
+import { prefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { useRestoreScrollLeft } from "@/lib/use-restore-scroll-left";
 import { DeadlineMonthPills } from "@/app/components/DeadlineMonthLinks";
 import { DEADLINES_LABEL, openDeadlineMonths } from "@/lib/deadline-months";
@@ -79,8 +81,7 @@ function ScrollRow({ id, children }: { id: string; children: React.ReactNode }) 
     if (!el) return;
     const first = el.firstElementChild as HTMLElement | null;
     const step = first ? first.offsetWidth + 16 : el.clientWidth * 0.3;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollBy({ left: dir * step, behavior: reduce ? "auto" : "smooth" });
+    el.scrollBy({ left: dir * step, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   };
 
   return (
@@ -138,7 +139,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
   popularTags: string[];
 }) {
   const featuredPosts = useMemo(() => posts.filter((p) => p.isFeatured), [posts]);
-  // 記事ありカテゴリのみ抽出（ステッカーの回転を可視セクション順で互い違いにするため）
+  // 募集中の活動があるカテゴリだけを出す
   const categorySections = useMemo(
     () =>
       CATEGORIES.map((cat) => ({ cat, filtered: posts.filter((p) => p.category === cat.name).slice(0, CATEGORY_ROW_MAX) }))
@@ -148,7 +149,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
   // postsはサーバーで募集終了を除外済み。描画時刻で再選択してSSRと食い違わせない。
   const deadlineSoonPosts = posts
     .filter((post) => post.deadline)
-    .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
+    .sort(compareByDeadline)
     .slice(0, MOBILE_ROW_MAX);
   const deadlineMonths = useMemo(() => openDeadlineMonths(posts), [posts]);
   const priorityFeaturedCount = Math.min(featuredPosts.length, 3);

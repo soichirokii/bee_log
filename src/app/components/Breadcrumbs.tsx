@@ -4,7 +4,7 @@ import { safeJsonLd } from "@/lib/json-ld";
 
 type Crumb = { label: string; path: string };
 
-// 締切月のまとめのパンくず。見た目は記事ページと同じで、構造化データ（BreadcrumbList）も一緒に出す。
+// 記事とまとめのページのパンくず。構造化データ（BreadcrumbList）も一緒に出す。
 // ホームは自動で付く。最後の項目は今いるページなのでリンクにしない
 export default function Breadcrumbs({ items }: { items: Crumb[] }) {
   const crumbs = [{ label: "ホーム", path: "" }, ...items];
@@ -25,7 +25,7 @@ export default function Breadcrumbs({ items }: { items: Crumb[] }) {
         <ol className="flex flex-wrap items-center gap-1.5 text-xs text-navy">
           {crumbs.map(({ label, path }, i) =>
             i === crumbs.length - 1 ? (
-              <li key={path} aria-current="page" className="font-bold text-navy">{label}</li>
+              <li key={path} aria-current="page" className="max-w-xs truncate font-bold text-navy">{label}</li>
             ) : (
               <li key={path} className="flex items-center gap-1.5">
                 <Link href={path || "/"} className="text-link font-medium">{label}</Link>

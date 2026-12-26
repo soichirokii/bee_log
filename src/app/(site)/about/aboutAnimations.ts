@@ -4,13 +4,14 @@
  */
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { prefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 export function initAboutAnimations(): () => void {
   // Register here (inside function) so it only runs client-side via useEffect
   gsap.registerPlugin(ScrollTrigger);
 
   // 動きを減らす設定では何も動かさない（吹き出しは CSS 側で最初から表示される）
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (prefersReducedMotion()) {
     return () => {};
   }
 

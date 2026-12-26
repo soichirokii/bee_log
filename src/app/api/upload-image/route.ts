@@ -1,7 +1,8 @@
-import { createHash, timingSafeEqual } from "crypto";
-import { isIP } from "net";
+import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 import { NextRequest, NextResponse } from "next/server";
 import { uploadBufferToCloudinary } from "@/lib/cloudinary";
+import { safeEqual } from "@/lib/safe-equal";
 
 // beelog-activity-import スキル専用の画像取り込み口。
 // 外部画像をサーバー側で取得・検証してから Cloudinary に保存する。
@@ -45,15 +46,12 @@ class ImageRejected extends Error {
   }
 }
 
-const sha256 = (value: string) => createHash("sha256").update(value).digest();
-
 // IMPORT_API_TOKEN と timing-safe に比較する。CRON_SECRET は受け付けない。
-// 両辺をハッシュして長さを揃え、長さの違いからも情報を漏らさない。
 function verifyImportToken(req: NextRequest): boolean {
   const token = process.env.IMPORT_API_TOKEN;
   const header = req.headers.get("Authorization");
   if (!token || !header?.startsWith("Bearer ")) return false;
-  return timingSafeEqual(sha256(header.slice(7)), sha256(token));
+  return safeEqual(header.slice(7), token);
 }
 
 // 内部ネットワーク宛て（localhost・IP 直書きのプライベート/予約アドレス）は取りに行かない。
@@ -165,7 +163,7 @@ export async function POST(request: NextRequest) {
   }
 
   // 同じURLは同じ public_id になり、overwrite: false で再保存されない
-  const publicId = `import-${sha256(imageUrl).toString("hex")}`;
+  const publicId = `import-${createHash("sha256").update(imageUrl).digest("hex")}`;
   try {
     const url = await uploadBufferToCloudinary(buffer, publicId);
     return NextResponse.json({ url });

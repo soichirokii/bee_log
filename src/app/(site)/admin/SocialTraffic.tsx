@@ -20,7 +20,7 @@ import type {
 import ActivityTitle from "./ActivityTitle";
 import Notes from "./Notes";
 import { SectionHeading } from "./AdminSummary";
-import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState, Segmented } from "./ChartParts";
+import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState, Segmented, ShowAllButton } from "./ChartParts";
 import {
   DEVICE_LABEL,
   FILTER_COLOR,
@@ -49,7 +49,6 @@ const BAR_ROW_HEIGHT = 44;
 const BAR_LABEL_WIDTH = 120;
 
 const NUMBER_CELL = "py-2.5 pl-3 text-right align-top tabular-nums";
-
 const NUMBER_HEAD = "whitespace-nowrap pb-2 pl-3 text-right font-bold";
 
 const valueOrNone = (value: string) => value || NO_UTM_VALUE_LABEL;
@@ -108,15 +107,7 @@ function VisitTable({ daily, weekly }: { daily: SocialPoint[]; weekly: SocialPoi
             </tbody>
           </table>
           {rows.length > VISIT_PREVIEW_ROWS && (
-            <button
-              type="button"
-              aria-expanded={showAll}
-              aria-controls={tableId}
-              onClick={() => setShowAll((value) => !value)}
-              className="mt-3 rounded-md border border-gray-200 px-3 py-1.5 text-sm font-bold text-[#092040] transition-colors duration-fast ease-enter hover:bg-gray-100"
-            >
-              {showAll ? `新しい${VISIT_PREVIEW_ROWS}件だけ表示` : `全${formatNumber(rows.length)}件を表示`}
-            </button>
+            <ShowAllButton tableId={tableId} showAll={showAll} onToggle={() => setShowAll((value) => !value)} total={rows.length} previewLabel={`新しい${VISIT_PREVIEW_ROWS}件`} />
           )}
         </>
       )}
@@ -170,7 +161,6 @@ function CampaignBars({ campaigns }: { campaigns: SocialCampaignStat[] }) {
     </div>
   );
 }
-
 
 function ContentActivities({ row }: { row: SocialContentStat }) {
   if (row.activities.length === 0) {
@@ -311,15 +301,7 @@ function ContentTable({ contents }: { contents: SocialContentStat[] }) {
         </table>
       </div>
       {contents.length > TABLE_PREVIEW_ROWS && (
-        <button
-          type="button"
-          aria-expanded={showAll}
-          aria-controls={tableId}
-          onClick={() => setShowAll((value) => !value)}
-          className="mt-3 rounded-md border border-gray-200 px-3 py-1.5 text-sm font-bold text-[#092040] transition-colors duration-fast ease-enter hover:bg-gray-100"
-        >
-          {showAll ? `新しい${TABLE_PREVIEW_ROWS}件だけ表示` : `全${formatNumber(contents.length)}件を表示`}
-        </button>
+        <ShowAllButton tableId={tableId} showAll={showAll} onToggle={() => setShowAll((value) => !value)} total={contents.length} previewLabel={`新しい${TABLE_PREVIEW_ROWS}件`} />
       )}
     </>
   );

@@ -37,17 +37,19 @@ npm run lint
 npm run typecheck
 npm run check:deadline
 npm run check:apply-button
+npm run check:admin-todos
+npm run check:site-logic
 npm run check:notion-fetch
 npm run build
 # ビルド成功後、別ターミナルで npm run start -- -p 3100
 npm run check:bot-metadata -- http://localhost:3100
 ```
 
-最初の3つの回帰チェックは実Notionへ通信しません。ビルドはNotionを読み取ります。`check:bot-metadata`は起動中のサイトを読み取ります。
+`check:notion-fetch`までの5つの回帰チェックは実Notionへ通信しません。ビルドはNotionを読み取ります。`check:bot-metadata`は起動中のサイトを読み取ります。
 
 `npm run lint`はESLint 9＋Next.js 15の推奨設定でリポジトリを検査し、警告も失敗として扱います。`npm run typecheck`は`next typegen`でルート型を生成してからTypeScriptを検証するため、事前ビルドは不要です。
 
-GitHub Actionsはmain向けPRでlint・型チェック・上記3つの回帰チェックを実行します。認証情報は使わず、Notionへ実通信しません。本番ビルドとメタデータ確認はNotion読取に依存するため、このCIには含めません。ビルド時のlintスキップ設定は維持し、lintを独立したチェックで保証します。
+GitHub Actionsはmain向けPRでlint・型チェック・この5つの回帰チェックを実行します。認証情報は使わず、Notionへ実通信しません。本番ビルドとメタデータ確認はNotion読取に依存するため、このCIには含めません。ビルド時のlintスキップ設定は維持し、lintを独立したチェックで保証します。
 
 ## ドキュメント
 

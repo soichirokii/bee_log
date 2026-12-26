@@ -12,6 +12,7 @@ import {
   type DailyMetric,
   type SocialSource,
 } from "@/lib/admin-constants";
+import { shiftJstDate, todayJst } from "@/lib/date";
 import { getDeadlineStatus } from "@/lib/deadline";
 import { LINE_PLACEMENTS, type LinePlacement } from "@/lib/line-placements";
 import { getAllPublishedPosts, getArchivedPosts } from "@/lib/notion";
@@ -64,14 +65,9 @@ export type HeatCell = { dow: number; hour: number; count: number };
 const asNumber = (value: unknown) => Number(value ?? 0);
 
 const DAY_MS = 86_400_000;
-const JST_OFFSET_MS = 9 * 3_600_000;
 // Always show at least the longest fixed range (90 days) even when tracking is newer.
 const MIN_SERIES_DAYS = 90;
 const WEEK_DAYS = 7;
-
-const todayJst = () => new Date(Date.now() + JST_OFFSET_MS).toISOString().slice(0, 10);
-const addDays = (date: string, days: number) =>
-  new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 
 // events_daily only has rows for (day, event_type) pairs that had events, so a quiet
 // day is missing entirely and a day with views but no applies lacks the apply row.
@@ -88,9 +84,9 @@ export async function getDailySeries(): Promise<DailyPoint[]> {
 
   const today = todayJst();
   const earliest = String(data[0].event_date);
-  const floor = addDays(today, -(MIN_SERIES_DAYS - 1));
+  const floor = shiftJstDate(today, -(MIN_SERIES_DAYS - 1));
   const series: DailyPoint[] = [];
-  for (let date = earliest < floor ? earliest : floor; date <= today; date = addDays(date, 1)) {
+  for (let date = earliest < floor ? earliest : floor; date <= today; date = shiftJstDate(date, 1)) {
     series.push({
       date,
       page_view: counts.get(`${date}|page_view`) ?? 0,
@@ -112,8 +108,8 @@ function sumDays(days: DailyPoint[]): WeekTotals {
 // The last 7 JST days including today, against the 7 days before them.
 export function summarizeWeek(series: DailyPoint[]): WeekSummary {
   const today = todayJst();
-  const currentStart = addDays(today, -(WEEK_DAYS - 1));
-  const previousStart = addDays(currentStart, -WEEK_DAYS);
+  const currentStart = shiftJstDate(today, -(WEEK_DAYS - 1));
+  const previousStart = shiftJstDate(currentStart, -WEEK_DAYS);
   return {
     current: sumDays(series.filter((day) => day.date >= currentStart)),
     previous: sumDays(series.filter((day) => day.date >= previousStart && day.date < currentStart)),
@@ -225,7 +221,7 @@ async function readEvents(eventType: string, since?: string): Promise<EventRow[]
 
 // activity_stats is all-time, so recent views are counted from the raw events.
 export async function getRecentTopActivities(): Promise<AttentionItem[]> {
-  const events = await readEvents("page_view", `${addDays(todayJst(), -(WEEK_DAYS - 1))}T00:00:00+09:00`);
+  const events = await readEvents("page_view", `${shiftJstDate(todayJst(), -(WEEK_DAYS - 1))}T00:00:00+09:00`);
   if (!events) return [];
 
   const counts = new Map<string, number>();
@@ -259,7 +255,7 @@ export async function getLineClicks(): Promise<LineClicks | null> {
   const [events, posts] = await Promise.all([readEvents("line_click"), getVisiblePosts()]);
   if (!events) return null;
 
-  const currentStart = Date.parse(`${addDays(todayJst(), -(WEEK_DAYS - 1))}T00:00:00+09:00`);
+  const currentStart = Date.parse(`${shiftJstDate(todayJst(), -(WEEK_DAYS - 1))}T00:00:00+09:00`);
   const previousStart = currentStart - WEEK_DAYS * DAY_MS;
   const byPlacement = new Map<LinePlacement, LinePlacementStat>(
     LINE_PLACEMENTS.map((placement) => [placement, { placement, current: 0, previous: 0, total: 0 }]),
@@ -333,7 +329,6 @@ export async function getTagRanking(): Promise<TagStat[]> {
 // X と Instagram からの流入（docs/db/social_traffic.sql のビュー）
 // ---------------------------------------------------------------------------
 
-
 // 1つの期間（日なら "2026-11-25"、週なら週の月曜日）の、流入元ごとの訪問と端末
 export type SocialPoint = { period: string } & Record<`${SocialSource}_visits` | `${SocialSource}_devices`, number>;
 
@@ -398,14 +393,14 @@ function fillSocialSeries(rows: SocialPeriodRow[], floor: string, today: string,
   }
   const earliest = rows.reduce((min, row) => (row.period < min ? row.period : min), floor);
   const series: SocialPoint[] = [];
-  for (let period = earliest; period <= today; period = addDays(period, step)) {
+  for (let period = earliest; period <= today; period = shiftJstDate(period, step)) {
     series.push(byPeriod.get(period) ?? emptySocialPoint(period));
   }
   return series;
 }
 
 // 日本時間の今日を含む週の月曜日
-const mondayOf = (date: string) => addDays(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
+const mondayOf = (date: string) => shiftJstDate(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
 
 const countsOf = (row: Record<string, unknown>): SocialCounts => ({
   visitCount: asNumber(row.visit_count),
@@ -473,9 +468,9 @@ export async function getSocialTraffic(): Promise<SocialTraffic> {
   }
 
   return {
-    daily: dailyRows.length ? fillSocialSeries(dailyRows, addDays(today, -(MIN_SERIES_DAYS - 1)), today, 1) : [],
+    daily: dailyRows.length ? fillSocialSeries(dailyRows, shiftJstDate(today, -(MIN_SERIES_DAYS - 1)), today, 1) : [],
     weekly: weeklyRows.length
-      ? fillSocialSeries(weeklyRows, addDays(thisMonday, -(MIN_SOCIAL_WEEKS - 1) * WEEK_DAYS), thisMonday, WEEK_DAYS)
+      ? fillSocialSeries(weeklyRows, shiftJstDate(thisMonday, -(MIN_SOCIAL_WEEKS - 1) * WEEK_DAYS), thisMonday, WEEK_DAYS)
       : [],
     campaigns: (campaigns.data ?? []).flatMap((row) =>
       isSocialSource(row.source) ? [{ source: row.source, campaign: String(row.campaign ?? ""), ...countsOf(row) }] : [],
@@ -562,11 +557,11 @@ export async function getAiTraffic(): Promise<AiTraffic> {
 
   // 抜けた週を 0 で埋める（SNS の週グラフと同じく最低13週ぶん）
   const thisMonday = mondayOf(todayJst());
-  const floor = addDays(thisMonday, -(MIN_SOCIAL_WEEKS - 1) * WEEK_DAYS);
+  const floor = shiftJstDate(thisMonday, -(MIN_SOCIAL_WEEKS - 1) * WEEK_DAYS);
   const earliest = [...visitsByWeek.keys()].reduce((min, period) => (period < min ? period : min), floor);
   const series: AiWeekPoint[] = [];
   if (visitsByWeek.size > 0) {
-    for (let period = earliest; period <= thisMonday; period = addDays(period, WEEK_DAYS)) {
+    for (let period = earliest; period <= thisMonday; period = shiftJstDate(period, WEEK_DAYS)) {
       series.push({ period, visits: visitsByWeek.get(period) ?? 0 });
     }
   }

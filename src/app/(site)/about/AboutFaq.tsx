@@ -3,6 +3,7 @@
 import { useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { ABOUT_FAQ, type FaqItem } from "./faq";
+import { prefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 // 開閉の動きだけを付ける（スクロール演出なし: data-reveal を付けない）。
 // <details> はそのまま使うので、閉じていても答えの文章は HTML に残り、JS が動かなくても開閉できる。
@@ -34,7 +35,7 @@ function AboutFaqItem({ item, index }: { item: FaqItem; index: number }) {
     event.preventDefault();
 
     const opening = !openRef.current;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       setOpenState(opening);
       details.open = opening;
       return;
