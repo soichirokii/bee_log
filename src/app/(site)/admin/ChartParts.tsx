@@ -73,6 +73,33 @@ export function EmptyState() {
   return <p className="py-10 text-center text-sm text-navy-sub">{EMPTY_MESSAGE}</p>;
 }
 
+// 表の続きを開く・閉じるボタン。previewLabel は閉じたときに出る範囲（"上位10件" など）
+export function ShowAllButton({
+  tableId,
+  showAll,
+  onToggle,
+  total,
+  previewLabel,
+}: {
+  tableId: string;
+  showAll: boolean;
+  onToggle: () => void;
+  total: number;
+  previewLabel: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={showAll}
+      aria-controls={tableId}
+      onClick={onToggle}
+      className="mt-3 rounded-md border border-gray-200 px-3 py-1.5 text-sm font-bold text-[#092040] transition-colors duration-fast ease-enter hover:bg-gray-100"
+    >
+      {showAll ? `${previewLabel}だけ表示` : `全${formatNumber(total)}件を表示`}
+    </button>
+  );
+}
+
 export function Segmented<T extends string | number>({
   label,
   options,

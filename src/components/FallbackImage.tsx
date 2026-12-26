@@ -13,7 +13,7 @@ type ImageSrc = ImageProps["src"];
 // 読み込み済みでも描画が遅れて LCP が遅くなり（Chrome は透明な描画を数えない）、JS なしでは出ないままになる。
 // 読み込みに失敗したときの差し替えは JS が動いてから行う。hydration 前に起きた失敗も、
 // next/image が onError を渡されると取り付け時に読み直してくれるので拾える。
-// フェードは、表示中に src が変わったとき（スライダーの切り替え）だけ。初回の表示では動かさない。
+// フェードは、表示中に src が変わったときだけ。初回の表示では動かさない。
 export default function FallbackImage({
   src,
   alt,

@@ -6,7 +6,7 @@ import type { AiLandingStat, AiSourceStat, AiTraffic as AiTrafficData, AiWeekPoi
 import ActivityTitle from "./ActivityTitle";
 import Notes from "./Notes";
 import { SectionHeading } from "./AdminSummary";
-import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState } from "./ChartParts";
+import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState, ShowAllButton } from "./ChartParts";
 import {
   AI_LABELS,
   DEVICE_LABEL,
@@ -127,15 +127,7 @@ function LandingTable({ landings }: { landings: AiLandingStat[] }) {
         </table>
       </div>
       {landings.length > TABLE_PREVIEW_ROWS && (
-        <button
-          type="button"
-          aria-expanded={showAll}
-          aria-controls={tableId}
-          onClick={() => setShowAll((value) => !value)}
-          className="mt-3 rounded-md border border-gray-200 px-3 py-1.5 text-sm font-bold text-[#092040] transition-colors duration-fast ease-enter hover:bg-gray-100"
-        >
-          {showAll ? `上位${TABLE_PREVIEW_ROWS}件だけ表示` : `全${formatNumber(landings.length)}件を表示`}
-        </button>
+        <ShowAllButton tableId={tableId} showAll={showAll} onToggle={() => setShowAll((value) => !value)} total={landings.length} previewLabel={`上位${TABLE_PREVIEW_ROWS}件`} />
       )}
     </>
   );

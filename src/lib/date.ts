@@ -60,6 +60,13 @@ export function formatJstDateWithWeekday(dateStr: string): string {
   return `${yearPrefix}${month}月${day}日（${weekday}）`;
 }
 
+/** 開催日の表示。複数日にわたるときは "2月1日（月）〜2月3日（水）" と最終日まで出す */
+export function formatJstDateRange(start: string, end?: string): string {
+  const first = formatJstDateWithWeekday(start);
+  if (!end || toJstDateString(end) === toJstDateString(start)) return first;
+  return `${first}〜${formatJstDateWithWeekday(end)}`;
+}
+
 /** 時刻付きのdateを、JSTの "16:59" 形式にする。時刻がない・読めないときは null */
 export function formatJstTime(dateStr: string): string | null {
   if (!hasTimeOfDay(dateStr)) return null;

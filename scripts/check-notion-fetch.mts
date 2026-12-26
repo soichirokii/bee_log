@@ -320,6 +320,13 @@ console.info("本文ブロックのページングと子ブロック");
   };
   const blocks = await notion.getPostBlocks("page");
   check("3ブロックと子ブロックを取る", blocks.map((b) => b.id).join(",") === "p1,t1,p3" && blocks[1].children?.[0]?.id === "child", blocks.map((b) => b.id));
+  const nestedTypes = ["bulleted_list_item", "numbered_list_item", "quote", "paragraph", "heading_2"];
+  handler = (url) =>
+    new URL(url).pathname.includes("/blocks/nested/")
+      ? json(200, { results: nestedTypes.map((type) => block(type, type, true)), has_more: false, next_cursor: null })
+      : json(200, { results: [block("inner", "paragraph")], has_more: false, next_cursor: null });
+  const nested = await notion.getPostBlocks("nested");
+  check("箇条書き・引用・段落・見出しの中身も取る", nested.length === nestedTypes.length && nested.every((b) => b.children?.[0]?.id === "inner"), nested);
   check("カーソルは URL エンコードして渡す", seen.join(",") === "page,page@c/1,t1", seen);
 }
 

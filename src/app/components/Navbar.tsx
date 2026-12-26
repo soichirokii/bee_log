@@ -1,20 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { FOCUSABLE } from "@/lib/focusable";
-import { inertOthers } from "@/lib/inert-others";
-import { useCloseRequest } from "@/lib/use-close-request";
-import CloseButton from "@/app/components/CloseButton";
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
-import { NAV_LINKS } from "@/lib/site-links";
-import { buildSearchUrl } from "@/lib/search-filters";
-import SearchIcon from "./SearchIcon";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { LOGO_IMAGE } from "@/constants/site";
-
-const MOBILE_MENU_ID = "mobile-menu";
-const QUICK_SEARCH_ID = "nav-quick-search";
+import { NAV_LINKS } from "@/lib/site-links";
+import { useMobileMenu } from "@/lib/use-mobile-menu";
+import { HamburgerButton, MobileMenu } from "./MobileMenu";
+import NavQuickSearch from "./NavQuickSearch";
 
 function useScrolled(threshold: number, enabled: boolean) {
   const [scrolled, setScrolled] = useState(false);
@@ -27,7 +21,6 @@ function useScrolled(threshold: number, enabled: boolean) {
   }, [threshold, enabled]);
   return enabled && scrolled;
 }
-
 
 type Props = {
   // static: スクロールに追従しない（About のようにページ側で全画面演出をするページ用）
@@ -42,38 +35,12 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
   const isFixed = variant === "fixed";
   const pathname = usePathname();
   const activePath = currentPath ?? pathname;
-  const router = useRouter();
   const scrolled = useScrolled(80, isFixed);
   const [ready, setReady] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [quickSearchOpen, setQuickSearchOpen] = useState(false);
-  const [quickKeyword, setQuickKeyword] = useState("");
   const wrapRef = useRef<HTMLDivElement>(null);
   const mobileNavRef = useRef<HTMLElement>(null);
-  const quickInputRef = useRef<HTMLInputElement>(null);
-  const quickToggleRef = useRef<HTMLButtonElement>(null);
-  const hamburgerRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  // 円の中心(ハンバーガーの中心)と、画面のいちばん遠い角まで届く半径を CSS 変数で渡す。
-  // 半径を大きめの固定値にすると、閉じ始めの数百msは見た目が変わらず「もたつき」になるため実寸で計算する
-  const setMenuGeometry = (snap: boolean) => {
-    const menu = menuRef.current;
-    const btn = hamburgerRef.current;
-    if (!menu || !btn) return;
-    const rect = btn.getBoundingClientRect();
-    const x = rect.left + rect.width / 2;
-    const y = rect.top + rect.height / 2;
-    const r = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))) + 1;
-    if (snap) menu.style.transition = "none";
-    menu.style.setProperty("--menu-x", `${x}px`);
-    menu.style.setProperty("--menu-y", `${y}px`);
-    menu.style.setProperty("--menu-r", `${r}px`);
-    if (snap) {
-      void menu.offsetWidth;
-      menu.style.transition = "";
-    }
-  };
+  const { menuOpen, toggleMenu, closeMenu, hamburgerRef, menuRef } = useMobileMenu(wrapRef, mobileNavRef);
 
   // 途中までスクロールした状態で読み込んだとき、全幅→カプセルへ変形する動きを見せない。
   // 初期状態が描画されてから transition を有効にする
@@ -114,112 +81,6 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
       if (raf) cancelAnimationFrame(raf);
     };
   }, [isFixed]);
-
-  useEffect(() => {
-    setQuickSearchOpen(false);
-    setQuickKeyword("");
-    setMenuOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    if (!scrolled) {
-      setQuickSearchOpen(false);
-      setQuickKeyword("");
-    }
-  }, [scrolled]);
-
-  useEffect(() => {
-    if (quickSearchOpen) quickInputRef.current?.focus();
-  }, [quickSearchOpen]);
-
-  // PC 幅に広げたらモバイルメニューは閉じる（見えないままスクロールだけ固まるのを防ぐ）
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 768px)");
-    const onChange = () => {
-      if (mq.matches) setMenuOpen(false);
-    };
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-
-  // メニューを開いている間: 背景スクロールのロック、背景の inert 化、フォーカス管理（閉じる要求は useCloseRequest）
-  useEffect(() => {
-    if (!menuOpen) return;
-    const root = document.documentElement;
-    root.style.setProperty("--scrollbar-comp", `${window.innerWidth - root.clientWidth}px`);
-    document.body.classList.add("menu-open");
-
-    const keep = [wrapRef.current, menuRef.current].filter((el): el is HTMLDivElement => el !== null);
-    const restoreInert = inertOthers(keep);
-
-    const focusables = () =>
-      [mobileNavRef.current, menuRef.current].flatMap((el) =>
-        el ? Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE)) : [],
-      );
-    const raf = requestAnimationFrame(() => {
-      menuRef.current?.querySelector<HTMLElement>("a[href]")?.focus({ preventScroll: true });
-    });
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      // inert 未対応ブラウザ向けに、Tab をナビとメニューの中で循環させる
-      if (e.key !== "Tab") return;
-      const items = focusables();
-      if (items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement;
-      if (e.shiftKey && (active === first || !items.includes(active as HTMLElement))) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (active === last || !items.includes(active as HTMLElement))) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-
-    // 回転などで画面サイズが変わったら、円が画面の角まで届くよう半径を取り直す
-    const onResize = () => setMenuGeometry(false);
-
-    document.addEventListener("keydown", onKeyDown);
-    window.addEventListener("resize", onResize);
-    return () => {
-      cancelAnimationFrame(raf);
-      document.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("resize", onResize);
-      restoreInert();
-      document.body.classList.remove("menu-open");
-    };
-  }, [menuOpen]);
-
-  const toggleMenu = () => {
-    if (!menuOpen) {
-      // 閉じきっている時だけ、半径0の円をアニメーションなしでハンバーガーへ移す（初回やスクロール後に中心が滑らないように）。
-      // 閉じる途中で押し直したときは、その場から反転させたいので移さない
-      const menu = menuRef.current;
-      const animating = menu?.getAnimations ? menu.getAnimations().length > 0 : false;
-      setMenuGeometry(!animating);
-    }
-    setMenuOpen((v) => !v);
-  };
-
-  const submitQuickSearch = () => {
-    if (!quickKeyword.trim()) return;
-    router.push(buildSearchUrl(quickKeyword));
-  };
-
-  const closeQuickSearch = () => {
-    setQuickSearchOpen(false);
-    setQuickKeyword("");
-    // 閉じたパネルは inert になるので、フォーカスを開くボタンへ戻す
-    if (quickSearchOpen) quickToggleRef.current?.focus();
-  };
-
-  // Esc・端末の戻るボタンで閉じる。メニューは閉じたあと開いたボタンへフォーカスを戻す（リンクで移ったときは移った先のまま）
-  useCloseRequest(menuOpen, () => {
-    setMenuOpen(false);
-    hamburgerRef.current?.focus({ preventScroll: true });
-  });
-  useCloseRequest(quickSearchOpen, closeQuickSearch);
 
   const pillPad = scrolled ? "px-6 py-3" : "px-6 py-2.5";
 
@@ -274,56 +135,7 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
             </ul>
           </div>
 
-          {/* スクロール前は隠しておき、出入りともにフェード＋縮小で動かす（マウントし直さない） */}
-          <div
-            inert={!scrolled}
-            className={`relative ml-auto flex items-center shrink-0 transition-[opacity,transform] duration-base motion-reduce:transition-none ${
-              scrolled ? "opacity-100 scale-100 ease-enter" : "opacity-0 scale-75 pointer-events-none ease-exit"
-            }`}
-          >
-            <form
-              id={QUICK_SEARCH_ID}
-              role="search"
-              action="/search"
-              inert={!quickSearchOpen}
-              onSubmit={(e) => {
-                e.preventDefault();
-                submitQuickSearch();
-              }}
-              className={`absolute top-1/2 right-[3.25rem] w-[220px] flex items-center overflow-hidden -translate-y-1/2 transition-[transform,opacity] duration-slow motion-reduce:transition-none ${
-                quickSearchOpen
-                  ? "translate-x-0 opacity-100 pointer-events-auto ease-enter"
-                  : "translate-x-2 opacity-0 pointer-events-none ease-exit"
-              }`}
-            >
-              <input
-                ref={quickInputRef}
-                type="search"
-                name="q"
-                enterKeyHint="search"
-                aria-label="活動を検索"
-                placeholder="検索"
-                value={quickKeyword}
-                onChange={(e) => setQuickKeyword(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229)) e.preventDefault();
-                }}
-                className="w-[190px] shrink-0 text-sm text-[#092040] font-bold placeholder:font-normal placeholder:text-navy bg-transparent border-0 border-b-2 border-[#092040] py-1"
-              />
-              <CloseButton onClick={closeQuickSearch} label="検索を閉じる" />
-            </form>
-            <button
-              ref={quickToggleRef}
-              type="button"
-              aria-label={quickSearchOpen ? "検索を閉じる" : "検索を開く"}
-              aria-expanded={quickSearchOpen}
-              aria-controls={QUICK_SEARCH_ID}
-              onClick={() => (quickSearchOpen ? closeQuickSearch() : setQuickSearchOpen(true))}
-              className="w-11 h-11 flex items-center justify-center rounded-full bg-[#FCBC2A] border-2 border-[#092040] shadow-[0_3px_0_#092040] shrink-0 transition-transform duration-press ease-enter active:scale-press"
-            >
-              <SearchIcon />
-            </button>
-          </div>
+          <NavQuickSearch open={quickSearchOpen} onOpenChange={setQuickSearchOpen} scrolled={scrolled} />
         </nav>
 
         {/* モバイル */}
@@ -345,55 +157,12 @@ export default function Navbar({ variant = "fixed", currentPath }: Props) {
             />
           </Link>
           <div className="flex-1 flex justify-end">
-            {/* 見た目は 40px の円のまま、タップ領域だけ 44px に広げる（負マージンで位置は従来どおり） */}
-            <button
-              ref={hamburgerRef}
-              type="button"
-              onClick={toggleMenu}
-              aria-label={menuOpen ? "メニューを閉じる" : "メニューを開く"}
-              aria-expanded={menuOpen}
-              aria-controls={MOBILE_MENU_ID}
-              className="relative z-[60] w-11 h-11 -m-0.5 flex flex-col items-center justify-center gap-[5px]"
-            >
-              <span
-                aria-hidden="true"
-                className={`absolute inset-0.5 rounded-full bg-[#092040] transition-[opacity,transform] duration-base motion-reduce:transition-none ${
-                  menuOpen ? "opacity-100 scale-100 ease-enter" : "opacity-0 scale-75 ease-exit"
-                }`}
-              />
-              <span className={`relative block w-[22px] h-[2px] transition-[transform,background-color] duration-base ease-spring motion-reduce:transition-none ${menuOpen ? "bg-[#FFFFF0] translate-y-[7px] rotate-45" : "bg-[#092040]"}`} />
-              <span className={`relative block w-[22px] h-[2px] transition-[transform,background-color] duration-base ease-spring motion-reduce:transition-none ${menuOpen ? "bg-[#FFFFF0] -rotate-45" : "bg-[#092040]"}`} />
-              <span className={`relative block w-[22px] h-[2px] transition-[transform,background-color,opacity] duration-base ease-spring motion-reduce:transition-none ${menuOpen ? "bg-[#FFFFF0] -translate-y-[7px] rotate-45 opacity-0" : "bg-[#092040]"}`} />
-            </button>
+            <HamburgerButton open={menuOpen} onToggle={toggleMenu} buttonRef={hamburgerRef} />
           </div>
         </nav>
       </div>
 
-      {/* モバイル フルスクリーンメニュー: ハンバーガー起点のサークル展開（動きは globals.css の .mobile-menu） */}
-      <div
-        ref={menuRef}
-        id={MOBILE_MENU_ID}
-        data-state={menuOpen ? "open" : "closed"}
-        inert={!menuOpen}
-        className="mobile-menu md:hidden fixed inset-0 z-40 bg-[#FCBC2A]"
-      >
-        <nav aria-label="メニュー" className="h-full flex items-center justify-center">
-          <ul className="flex flex-col items-center gap-10">
-            {NAV_LINKS.map(({ href, label }, i) => (
-              <li key={href} className="mobile-menu-item" style={{ "--i": i } as CSSProperties}>
-                <Link
-                  href={href}
-                  aria-current={activePath === href ? "page" : undefined}
-                  onClick={() => setMenuOpen(false)}
-                  className="mobile-menu-link block text-[28px] font-black text-[#092040] px-6 py-2 rounded-full border-[2.5px] border-transparent aria-[current=page]:border-[#092040]"
-                >
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </div>
+      <MobileMenu open={menuOpen} onClose={closeMenu} menuRef={menuRef} activePath={activePath} />
     </>
   );
 }

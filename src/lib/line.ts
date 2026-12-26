@@ -4,6 +4,7 @@ import "server-only";
 // push も broadcast も、LINE公式アカウントの同じ月間無料メッセージ枠を消費する。
 
 const LINE_API_BASE = "https://api.line.me/v2/bot/message";
+const TIMEOUT_MS = 10_000;
 
 export class LineApiError extends Error {
   constructor(
@@ -26,6 +27,7 @@ async function postLine(path: "push" | "broadcast", payload: Record<string, unkn
       Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 
   if (!res.ok) {

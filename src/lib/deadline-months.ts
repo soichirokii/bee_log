@@ -73,6 +73,13 @@ export function fullMonthLabel(month: string): string {
   return `${yearLabel(month)}${monthLabel(month)}`;
 }
 
+/** 絞り込みの選択肢に出す月の名前（"1月"）。months の中に同じ月が2年ぶんあるときは、2つ目から "2028年1月" と年を付ける */
+export function monthOptionLabel(month: string, months: DeadlineMonth[]): string {
+  const sameName = months.find((item) => item.month.slice(5) === month.slice(5));
+  const name = `${Number(month.slice(5, 7))}月`;
+  return !sameName || sameName.month === month ? name : `${yearLabel(month)}${name}`;
+}
+
 /** h1。スマホでは意味の切れ目（「の」の後ろ）で折り返せるよう、2つに分けて返す */
 export function monthHeadingParts(month: string): [string, string] {
   return [`${fullMonthLabel(month)}の`, "課外活動まとめ"];

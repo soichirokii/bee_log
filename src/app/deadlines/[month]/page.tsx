@@ -9,7 +9,7 @@ import { DeadlineMonthPills, DeadlineMonthTiles } from "@/app/components/Deadlin
 import Footer from "@/app/components/Footer";
 import Navbar from "@/app/components/Navbar";
 import { formatDeadlineWithYear } from "@/lib/date";
-import { getDeadlineStatus } from "@/lib/deadline";
+import { compareByDeadline, getDeadlineStatus } from "@/lib/deadline";
 import {
   DEADLINES_LABEL,
   DEADLINES_PATH,
@@ -45,7 +45,7 @@ const getMonth = cache(async (month: string): Promise<{ open: Post[]; closed: Po
     .filter((post) => !(post.nextPostId && publishedIds.has(post.nextPostId)));
   return {
     open: postsInMonth(openPosts, month),
-    closed: postsInMonth(closed, month).sort((a, b) => Date.parse(a.deadline ?? "") - Date.parse(b.deadline ?? "")),
+    closed: postsInMonth(closed, month).sort(compareByDeadline),
   };
 });
 

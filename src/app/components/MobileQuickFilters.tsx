@@ -5,13 +5,11 @@ import type { Post } from "@/types/notion";
 import { CHIP_PRESS_CLASS } from "@/constants/buttons";
 import { FORMAT_ONLINE } from "@/constants/categories";
 import { deadlineMonthPath, monthLabel, type DeadlineMonth } from "@/lib/deadline-months";
-import { buildSearchUrl, countFilteredPosts, readSearchFilters } from "@/lib/search-filters";
+import { buildSearchUrl, countFilteredPosts, EMPTY_SEARCH_FILTERS } from "@/lib/search-filters";
 import { findTopic, postsInTopic, topicPath } from "@/lib/topics";
 import { track } from "@/lib/track";
 
 type QuickFilter = { label: string; count: number; href: string; metadata: Record<string, unknown> };
-
-const NO_FILTERS = readSearchFilters(new URLSearchParams());
 
 // スマホのトップの、押すとすぐ絞り込んだ一覧へ移るチップ（検索窓の下に1列）。
 // 「高校生」「無料」はほとんどの活動が当てはまって絞れないので出さない（2026-12時点で48件中47件・40件）。
@@ -23,7 +21,7 @@ export default function MobileQuickFilters({ posts, deadlineMonths }: { posts: P
 
   const filters: QuickFilter[] = [
     ...(juniorHigh ? [{ label: "中学生", count: postsInTopic(posts, juniorHigh).length, href: topicPath(juniorHigh), metadata: { grades: ["中学生"] } }] : []),
-    { label: FORMAT_ONLINE, count: countFilteredPosts(posts, { ...NO_FILTERS, ...online }), href: buildSearchUrl(online), metadata: online },
+    { label: FORMAT_ONLINE, count: countFilteredPosts(posts, { ...EMPTY_SEARCH_FILTERS, ...online }), href: buildSearchUrl(online), metadata: online },
     ...(nearest ? [{ label: monthLabel(nearest.month), count: nearest.count, href: deadlineMonthPath(nearest.month), metadata: { month: nearest.month } }] : []),
   ].filter(({ count }) => count > 0);
 

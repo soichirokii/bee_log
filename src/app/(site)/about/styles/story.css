@@ -1,0 +1,88 @@
+/* ── Story ────────────────────────────────────────────── */
+
+/* Story・FAQ・お問い合わせを1つの方眼にまとめ、境目で線がずれないようにする */
+.story-faq-panel {
+  position: relative;
+}
+
+.story-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(32px, 5vw, 64px);
+  padding: clamp(48px, 7vw, 96px) var(--gutter) clamp(64px, 9vw, 120px);
+  text-align: center;
+}
+
+.story-logo-wrap {
+  position: relative;
+}
+
+.story-logo {
+  width: clamp(180px, 22vw, 292px);
+  height: auto;
+  aspect-ratio: 291.66 / 124.534;
+  object-fit: contain;
+}
+
+.story-deco-bee {
+  right: -1.1em;
+  top: -0.2em;
+  font-size: clamp(30px, 3.6vw, 50px);
+  transform: rotate(19deg);
+}
+
+/* 左右の余白に花の絵文字を置く。余白は絵文字より必ず広い */
+.story-copy {
+  position: relative;
+  width: min(100%, 1016px);
+  padding-inline: clamp(36px, 6vw, 72px);
+}
+
+.story-copy .deco {
+  font-size: clamp(28px, 3.6vw, 50px);
+}
+
+.story-deco-flower {
+  left: 0;
+  top: -0.2em;
+  transform: rotate(7deg);
+}
+
+.story-deco-tulip {
+  right: 0;
+  bottom: 0;
+  transform: rotate(19deg);
+}
+
+.story-text,
+.story-text-large,
+.story-closing {
+  letter-spacing: -0.03em;
+}
+
+.story-text {
+  font-size: var(--fs-story);
+  font-weight: 700;
+  line-height: 1.9;
+}
+
+.story-text-large {
+  margin-block: 0.35em;
+  font-size: var(--fs-story-lg);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.story-closing {
+  font-size: var(--fs-closing);
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.story-closing-line {
+  display: block;
+}

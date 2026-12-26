@@ -1,5 +1,13 @@
 import type { Metadata } from "next";
-import "./about.css";
+// 後ろのファイルが前を上書きするので、この順番を変えない
+import "./styles/base.css";
+import "./styles/hero.css";
+import "./styles/chat.css";
+import "./styles/info.css";
+import "./styles/story.css";
+import "./styles/responsive.css";
+import "./styles/faq.css";
+import "./styles/contact.css";
 import AboutContent from "./AboutContent";
 import { faqPageJsonLd } from "./faq";
 import { safeJsonLd } from "@/lib/json-ld";

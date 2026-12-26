@@ -56,6 +56,12 @@ export function toStableDeadlineStatus(status: DeadlineStatus): DeadlineStatus {
   }
 }
 
+/** 締切の早い順に並べる比較。締切なしは最後 */
+export function compareByDeadline(a: { deadline: string | null }, b: { deadline: string | null }): number {
+  if (!a.deadline || !b.deadline) return Number(!a.deadline) - Number(!b.deadline);
+  return Date.parse(a.deadline) - Date.parse(b.deadline);
+}
+
 /** 2つの状態が表示上同じか（種類と残り日数） */
 export function isSameDeadlineStatus(a: DeadlineStatus, b: DeadlineStatus): boolean {
   if (a.kind !== b.kind) return false;

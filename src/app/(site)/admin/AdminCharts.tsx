@@ -16,8 +16,9 @@ import {
 } from "recharts";
 import type { ActivityStat, ApplyRate, DailyPoint, FilterStat, HeatCell, TagStat } from "@/lib/admin-stats";
 import { APPLY_RATE_MIN_VIEWS, DAILY_METRICS, type ActivityStatus } from "@/lib/admin-constants";
+import { fullMonthLabel } from "@/lib/deadline-months";
 import ActivityTitle from "./ActivityTitle";
-import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState, RANGES, Segmented } from "./ChartParts";
+import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState, RANGES, Segmented, ShowAllButton } from "./ChartParts";
 import Notes from "./Notes";
 import {
   APPLY_RATE_LABEL,
@@ -37,10 +38,14 @@ const FILTER_LABELS: Record<string, string> = {
   formats: "形式",
   periods: "活動期間",
   freeOnly: "参加費無料",
+  month: "締切の月",
   tag: "タグ（検索画面）",
   tag_link: "タグ（記事・カードのタグから）",
   keyword: "キーワード",
 };
+// 記録の値のままでは読めないもの（参加費無料の "true"、締切の月の "2027-01"）を言葉にする
+const filterValueLabel = (name: string, value: string) =>
+  name === "freeOnly" ? "無料だけ" : name === "month" ? fullMonthLabel(value) : value;
 const TABLE_PREVIEW_ROWS = 10;
 const BAR_PREVIEW_ROWS = 10;
 const BAR_ROW_HEIGHT = 32;
@@ -244,15 +249,7 @@ function ActivityTable({ activities, applyRates }: { activities: ActivityStat[];
         </table>
       </div>
       {rows.length > TABLE_PREVIEW_ROWS && (
-        <button
-          type="button"
-          aria-expanded={showAll}
-          aria-controls={tableId}
-          onClick={() => setShowAll((value) => !value)}
-          className="mt-3 rounded-md border border-gray-200 px-3 py-1.5 text-sm font-bold text-[#092040] transition-colors duration-fast ease-enter hover:bg-gray-100"
-        >
-          {showAll ? `上位${TABLE_PREVIEW_ROWS}件だけ表示` : `全${formatNumber(rows.length)}件を表示`}
-        </button>
+        <ShowAllButton tableId={tableId} showAll={showAll} onToggle={() => setShowAll((value) => !value)} total={rows.length} previewLabel={`上位${TABLE_PREVIEW_ROWS}件`} />
       )}
       <p className="mt-3 text-xs text-navy-sub">
         {APPLY_RATE_LABEL}は閲覧{APPLY_RATE_MIN_VIEWS}回以上の活動だけ出しています。
@@ -374,8 +371,7 @@ export function SearchPanel({ filterStats }: { filterStats: FilterStat[] }) {
           >
             <HorizontalBars
               data={stats.slice(0, BAR_PREVIEW_ROWS).map((stat) => ({
-                // 参加費無料は値が "true" だけなので、読める言葉にする
-                name: filterName === "freeOnly" ? "無料だけ" : stat.filterValue,
+                name: filterValueLabel(filterName, stat.filterValue),
                 value: stat.applyCount,
               }))}
               color={NAVY}

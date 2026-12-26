@@ -32,10 +32,13 @@ export const APPLY_BUTTON_CLASS = `${BUTTON_SHAPE} ${FULL_WIDTH_WITH_ARROW} bg-[
 export const INLINE_APPLY_BUTTON_ID = "apply-button-inline";
 export const SIDEBAR_APPLY_BUTTON_ID = "apply-button-sidebar";
 
+// LINE・X・Instagram のボタンの形（色は使う側で付ける）
+export const FOLLOW_BUTTON_SHAPE_CLASS = `flex w-full ${BUTTON_SHAPE} justify-center gap-2 px-4 py-3 text-center break-keep ${PRESS_WIDE}`;
+
 // LINE への誘導（LINE ポップアップ・探すページの結果ゼロ・記事ページの LINE 案内・締切後の案内で共通）。
 // 主ボタンと同じ形を LINE の緑で。LINE のロゴを左に置くので矢印カプセルは付けない（hover で動くものはない）。
 // 狭い場所（ポップアップ・スマホ）でもはみ出さないよう、左右の余白を詰め、長い文言は折り返す
-export const LINE_BUTTON_CLASS = `flex w-full ${BUTTON_SHAPE} justify-center gap-2 px-4 py-3 text-center break-keep ${PRESS_WIDE} bg-[#06C755] text-white`;
+export const LINE_BUTTON_CLASS = `${FOLLOW_BUTTON_SHAPE_CLASS} bg-[#06C755] text-white`;
 
 // 締切済みの無効表示。応募ボタンと同じピル形で紺8%の地と紺70%の文字
 export const APPLY_BUTTON_DISABLED_CLASS = `flex w-full ${BUTTON_SHAPE} ${WITHOUT_ARROW} bg-line text-navy cursor-not-allowed`;

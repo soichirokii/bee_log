@@ -110,7 +110,7 @@ grant execute on function public.record_event(text, text, text, text, jsonb, jso
 -- 数えるのは source が付いた新しい形の filter_apply だけ。それより前の行は、変更のたびに
 -- 全条件とキーワードを送っていて同じ値を何度も数えてしまうので、集計に入れない（行は消さない）。
 --   filter_name: categories / grades / formats / freeOnly（値は true）/
---                tag（検索画面で選んだタグ）/ tag_link（タグのチップから来た絞り込み）
+--                month（締切の月。値は 2027-01 の形）/ tag（検索画面で選んだタグ）/ tag_link（タグのチップから来た絞り込み）
 -- キーワードは search_keyword_stats に移した。送っていない periods は数えない。
 create or replace view public.filter_apply_stats
 with (security_invoker = on) as
@@ -142,6 +142,13 @@ select 'freeOnly', 'true', count(*)::bigint
 from filter_events
 where metadata->'freeOnly' = 'true'::jsonb
 having count(*) > 0
+
+union all
+
+select 'month', metadata->>'month', count(*)::bigint
+from filter_events
+where metadata->>'month' ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'
+group by 1, 2
 
 union all
 

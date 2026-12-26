@@ -1,0 +1,291 @@
+/* ── Chat ─────────────────────────────────────────────── */
+
+.chat-panel {
+  background: var(--paper);
+}
+
+.chat-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  align-items: end;
+  grid-template-columns: 1fr auto 1fr;
+  min-height: 165px;
+  padding: 24px 48px 18px;
+  background: var(--gray-panel);
+  border-bottom: 3px solid #e8e8e8;
+}
+
+.chat-back {
+  position: relative;
+  align-self: center;
+  justify-self: start;
+  margin-top: 18px;
+  width: 32px;
+  height: 54px;
+  color: transparent;
+  line-height: 0;
+  font-size: 0;
+}
+
+.chat-back::before,
+.chat-back::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 7px;
+  height: 28px;
+  border-radius: 999px;
+  background: #111;
+  transform-origin: center;
+}
+
+.chat-back::before {
+  top: 3px;
+  transform: rotate(38deg);
+}
+
+.chat-back::after {
+  bottom: 3px;
+  transform: rotate(-38deg);
+}
+
+.chat-brand {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.chat-brand-badge {
+  position: relative;
+  width: 82.754px;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: #fcbc2a;
+  overflow: hidden;
+}
+
+.chat-brand-badge img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 75.071px;
+  height: 32.269px;
+  max-width: none;
+  max-height: none;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+}
+
+.chat-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-brand-name {
+  font-family: var(--font-inter), var(--font-noto-sans-jp), sans-serif;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.32;
+}
+
+.chat-brand-arrow {
+  color: var(--navy);
+  font-size: 28px;
+  line-height: 1;
+}
+
+.chat-thread {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: calc(100svh - 165px);
+  width: min(100%, 1280px);
+  margin: 0 auto;
+  padding: 22px 64px 56px;
+}
+
+.chat-meta {
+  margin-bottom: 16px;
+  color: var(--navy);
+  text-align: center;
+  font-family: var(--font-inter), var(--font-noto-sans-jp), sans-serif;
+  font-size: clamp(0.86rem, 0.7rem + 0.5vw, 1.25rem);
+  line-height: 1.32;
+}
+
+.chat-bubble {
+  position: relative;
+  width: fit-content;
+  max-width: 80%;
+  padding: 16px 24px;
+  border-radius: 22px;
+  font-size: var(--fs-bubble);
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+}
+
+/* Apple iMessage tail — Samuel Kraft 実装に基づく正確な再現
+   ::before = バブル色ブロック（テール本体）
+     → border-bottom-*-radius に非対称楕円値を使うのがApple曲線の正体
+   ::after  = 背景色ブロック（内側の凹カーブをくり抜く）
+     → 右端を bubble 左端に合わせる: left = -width */
+.chat-bubble::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  background: inherit;
+}
+
+.chat-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  background: var(--paper);
+}
+
+/* ── Left (受信) ── */
+.bubble-left {
+  margin-right: auto;
+}
+
+.bubble-left::before {
+  left: -8px;
+  width: 20px;
+  height: 22px;
+  border-bottom-right-radius: 16px 14px; /* 非対称楕円 = Apple曲線 */
+}
+
+.bubble-left::after {
+  left: -26px; /* = -width → 右端がバブル左端にぴったり */
+  width: 26px;
+  height: 22px;
+  border-bottom-right-radius: 10px;
+}
+
+/* ── Right (送信) ── */
+.bubble-right {
+  margin-left: auto;
+}
+
+.bubble-right::before {
+  right: -8px;
+  width: 20px;
+  height: 22px;
+  border-bottom-left-radius: 16px 14px;
+}
+
+.bubble-right::after {
+  right: -26px;
+  width: 26px;
+  height: 22px;
+  border-bottom-left-radius: 10px;
+}
+
+/* ── Center (黄色) ── */
+.bubble-center {
+  margin-inline: auto;
+  align-self: center;
+}
+
+/* bubble-large は各ブレークポイントで border-radius が変わる(40/34/20px)。
+   テールをハードコードすると radius 変更のたびに繋ぎ目がズレて壊れるため、
+   --tail-r 変数(= その時点の border-radius)から比率で算出し、常に追従させる。
+   各ブレークポイントでは --tail-r の値だけ更新すればよい。 */
+.bubble-center.bubble-large {
+  --tail-r: 40px;
+}
+
+.bubble-center.bubble-large::before {
+  left: calc(var(--tail-r) * -0.3636);
+  width: calc(var(--tail-r) * 0.9091);
+  height: var(--tail-r);
+  border-bottom-right-radius: calc(var(--tail-r) * 0.7273) calc(var(--tail-r) * 0.6364);
+}
+
+.bubble-center.bubble-large::after {
+  left: calc(var(--tail-r) * -1.1818);
+  width: calc(var(--tail-r) * 1.1818);
+  height: var(--tail-r);
+  border-bottom-right-radius: calc(var(--tail-r) * 0.4545);
+}
+
+.bubble-large {
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 22px 34px 24px;
+  border-radius: 40px;
+  font-size: var(--fs-bubble-lg);
+  font-weight: 900;
+  line-height: 1.24;
+  text-align: center;
+}
+
+.bubble-blue {
+  color: #fff;
+  background: var(--blue-bubble);
+}
+
+.bubble-gray {
+  color: #111;
+  background: var(--gray-bubble);
+}
+
+.bubble-yellow {
+  color: var(--navy);
+  background: var(--yellow);
+}
+
+.bubble-one {
+  max-width: min(82%, 720px);
+  margin-top: 8px;
+}
+
+.bubble-two {
+  max-width: min(72%, 660px);
+  margin-top: -12px;
+}
+
+.bubble-three,
+.bubble-four {
+  font-size: var(--fs-bubble-sm);
+}
+
+.bubble-three {
+  max-width: min(68%, 520px);
+  margin-top: -8px;
+}
+
+.bubble-four {
+  max-width: min(60%, 360px);
+  margin-top: 6px;
+}
+
+/* 吹き出しは GSAP が順に出す。JS が動かない・動きを減らす設定のときは最初から見せる */
+.chat-sequence,
+.chat-sequence-primary {
+  opacity: 0;
+  transform: translateY(42px) scale(0.74);
+}
+
+.bubble-left.chat-sequence {
+  transform-origin: left bottom;
+}
+
+.bubble-right.chat-sequence {
+  transform-origin: right bottom;
+}
+
+.bubble-center.chat-sequence-primary {
+  transform-origin: center bottom;
+}
+
+@media (scripting: none), (prefers-reduced-motion: reduce) {
+  .chat-sequence,
+  .chat-sequence-primary {
+    opacity: 1;
+    transform: none;
+  }
+}

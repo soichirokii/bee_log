@@ -1,0 +1,165 @@
+/* ── Hero ─────────────────────────────────────────────── */
+
+.hero-panel {
+  display: grid;
+  place-items: center;
+  background: var(--yellow);
+  min-height: 100svh;
+}
+
+.hero-inner {
+  display: grid;
+  justify-items: center;
+  gap: clamp(18px, 2.4vw, 30px);
+  width: min(100%, 1280px);
+  margin: 0 auto;
+  padding: 22px var(--gutter);
+  text-align: center;
+}
+
+.hero-logo {
+  width: min(78vw, 588px);
+  height: auto;
+  aspect-ratio: 588.222 / 250.871;
+  object-fit: contain;
+}
+
+.hero-subtitle {
+  font-size: var(--fs-subtitle);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+/* ── Intro ────────────────────────────────────────────── */
+
+.intro-panel {
+  display: grid;
+  place-items: center;
+  padding: 96px var(--gutter) calc(clamp(70px, 8vw, 102px) + 64px);
+  overflow: hidden;
+}
+
+/* 見出しの幅に合わせた箱。絵文字はこの箱の外側（上と下）に置く */
+.intro-copy {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  font-size: var(--fs-display);
+  text-align: center;
+}
+
+.intro-copy h1 {
+  position: relative;
+  z-index: 1;
+  font-size: inherit;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 1.24;
+  text-wrap: balance;
+}
+
+.intro-line {
+  display: block;
+}
+
+.intro-copy .deco {
+  font-size: 1.15em;
+}
+
+.intro-deco-bulb {
+  left: -0.35em;
+  top: -1.45em;
+  transform: rotate(-15deg);
+}
+
+.intro-deco-chat {
+  right: -0.35em;
+  top: -1.2em;
+  transform: rotate(15deg);
+}
+
+.intro-deco-bee {
+  right: 24%;
+  bottom: -1.5em;
+  transform: rotate(6deg);
+}
+
+/* ── 帯 ───────────────────────────────────────────────── */
+
+.brand-ribbon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2.4vw, 30px);
+  min-height: clamp(70px, 8vw, 102px);
+  padding: 14px var(--gutter);
+  background: var(--yellow);
+}
+
+.brand-ribbon-footer {
+  position: relative;
+}
+
+.brand-ribbon-logo {
+  flex: 0 0 auto;
+  width: clamp(84px, 10vw, 129px);
+  height: auto;
+  aspect-ratio: 129.229 / 55.339;
+  object-fit: contain;
+}
+
+/* 2px の線を 90° 回して縦線にしている（width が見た目の高さ） */
+.brand-ribbon-divider {
+  flex: 0 0 auto;
+  width: clamp(24px, 3.6vw, 50px);
+  height: 2px;
+  background: var(--navy);
+  transform: rotate(90deg);
+}
+
+.brand-ribbon-text {
+  font-size: var(--fs-ribbon);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+/* ── Map ──────────────────────────────────────────────── */
+
+.map-panel {
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.map-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 48% 50%;
+  transform: scale(1.18);
+  transform-origin: center center;
+}
+
+.map-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: clamp(16px, 2vw, 26px) var(--gutter);
+  background: var(--navy);
+  color: #fffef0;
+  text-align: center;
+  font-family: var(--font-inter), var(--font-noto-sans-jp), sans-serif;
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+  text-wrap: balance;
+}

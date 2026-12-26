@@ -8,7 +8,7 @@ import {
   RichText,
 } from "@/types/notion";
 import { shiftJstDate, todayJst } from "@/lib/date";
-import { getDeadlineStatus } from "@/lib/deadline";
+import { compareByDeadline, getDeadlineStatus } from "@/lib/deadline";
 import { getSupabase } from "@/lib/supabase";
 import { normalizeFormat } from "@/constants/categories";
 import { NotionApiError, notionRead, notionWrite } from "@/lib/notion-fetch";
@@ -21,7 +21,7 @@ const DATABASE_ID = process.env.NOTION_DATABASE_ID!;
 // 作り直した中身が前と違うと Vercel の ISR Writes（無料枠 月20万）を使うので、短くしすぎない。
 // Notion の画像URL（約1時間で期限切れ）は画面に直接出さず、/api/notion-image か Cloudinary を通すので、30分でも切れない。
 // Notion を直してすぐ反映したいときは、/admin の「サイトを今すぐ更新」で作り直す。
-const REVALIDATE = 1800;
+export const REVALIDATE = 1800;
 
 // 記事を公開した日。公開にチェックした夜に api/unpublish-expired が入れる
 const PUBLISHED_DATE_PROPERTY = "公開日";
@@ -159,6 +159,7 @@ function pageToPost(page: RawPage): Post {
     imageUrl,
     createdAt: page.created_time,
     publishedAt: props[PUBLISHED_DATE_PROPERTY]?.date?.start ?? page.created_time,
+    hasPublishedDate: Boolean(props[PUBLISHED_DATE_PROPERTY]?.date?.start),
     updatedAt: page.last_edited_time ?? page.created_time,
   };
 }
@@ -170,10 +171,14 @@ const SUPPORTED_BLOCK_TYPES: NotionBlockType[] = [
   "callout","toggle","table","table_row","bookmark","embed",
 ];
 
-// 子ブロックを描画に使うタイプ（table の子は table_row）
-const BLOCK_TYPES_WITH_CHILDREN = new Set<NotionBlockType>(["callout", "toggle", "table"]);
+// 子ブロックを描画に使うタイプ（table の子は table_row。見出しは「折りたたみ見出し」のときだけ子を持つ）
+const BLOCK_TYPES_WITH_CHILDREN = new Set<NotionBlockType>([
+  "callout", "toggle", "table",
+  "paragraph", "bulleted_list_item", "numbered_list_item", "quote",
+  "heading_1", "heading_2", "heading_3",
+]);
 // 入れ子の上限（無限再帰の保険）。toggle → toggle → table → table_row 程度は余裕を持って取れる。
-const MAX_BLOCK_DEPTH = 5;
+export const MAX_BLOCK_DEPTH = 5;
 
 function rawBlockToNotionBlock(block: RawBlock): NotionBlock {
   const type: NotionBlockType = SUPPORTED_BLOCK_TYPES.includes(block.type as NotionBlockType)
@@ -222,12 +227,7 @@ function rawBlockToNotionBlock(block: RawBlock): NotionBlock {
 // 一覧と記事の公開スナップショットを共有。締切判定はキャッシュ外で行い、従来の昇順を維持。
 export const getPublishedPosts = cache(async (): Promise<Post[]> =>
   (await getAllPublishedPosts()).filter((post) => getDeadlineStatus(post.deadline).kind !== "closed")
-    .sort((a, b) => {
-      if (!a.deadline && !b.deadline) return 0;
-      if (!a.deadline) return 1;
-      if (!b.deadline) return -1;
-      return Date.parse(a.deadline) - Date.parse(b.deadline);
-    })
+    .sort(compareByDeadline)
 );
 
 // DB クエリを最後のページまでたどる（1回100件まで）。キャッシュの指定は呼び出し側から渡す
@@ -251,16 +251,17 @@ async function queryAllPosts(
 
 // 公開中の全記事（締切経過分も含む）。記事ページ・sitemap用。
 // 毎年開催の記事は締切後も残るので、100件を超えてもすべて取る
+// Post に項目を足したら、下のキーの番号を上げる（前のデプロイが保存した、項目のないデータを読まないため）
 const readAllPublishedPosts = unstable_cache(
   (): Promise<Post[]> => queryAllPosts(
     {
       sorts: [{ property: "応募締切", direction: "descending" }],
       filter: { property: "公開", checkbox: { equals: true } },
     },
-    // 保存キャッシュは外側の60秒だけ。二重TTLで古さが延びないようにする。
+    // 保存キャッシュは外側（unstable_cache）だけ。二重TTLで古さが延びないようにする。
     { cache: "no-store" },
   ),
-  ["notion-all-published-v1", DATABASE_ID],
+  ["notion-all-published-v2", DATABASE_ID],
   { revalidate: REVALIDATE },
 );
 export const getAllPublishedPosts = cache(readAllPublishedPosts);
@@ -281,15 +282,21 @@ const readArchivedPosts = unstable_cache(
     },
     { cache: "no-store" },
   ),
-  ["notion-archived-v1", DATABASE_ID],
+  ["notion-archived-v2", DATABASE_ID],
   { revalidate: REVALIDATE },
 );
+
+/** 記事ページを見せてよいか。公開中か、一度公開して（公開日あり）締切を過ぎたもの。
+ *  記事ページと画像（api/notion-image）で同じ条件を使う */
+export function isViewablePost(post: Pick<Post, "isPublished" | "hasPublishedDate" | "deadline">): boolean {
+  return post.isPublished || (post.hasPublishedDate && getDeadlineStatus(post.deadline).kind === "closed");
+}
 
 // 締切後に非公開になった記事のうち、ページを「募集終了」で残しているもの。
 // 締切前に手で公開を外した記事（直しているところなど）は含めない
 export const getArchivedPosts = cache(async (): Promise<Post[]> =>
   (await readArchivedPosts())
-    .filter((post) => getDeadlineStatus(post.deadline).kind === "closed")
+    .filter(isViewablePost)
     .map((post) => ({ ...post, isArchived: true }))
 );
 
@@ -435,9 +442,9 @@ export async function getPopularTags(limit: number = 5): Promise<string[]> {
 
 // ページが無い（404）ときだけ null。429 などの一時的な失敗は null にせず例外にする
 // （null にすると、次回の記事への転送が黙って消えたり、記事が 404 になったりするため）
-export const getPostById = cache(async (id: string): Promise<Post | null> => {
+export const getPostById = cache(async (id: string, signal?: AbortSignal): Promise<Post | null> => {
   try {
-    return pageToPost(await notionRead<RawPage>(`/v1/pages/${id}`, { next: { revalidate: REVALIDATE } }));
+    return pageToPost(await notionRead<RawPage>(`/v1/pages/${id}`, { next: { revalidate: REVALIDATE }, signal }));
   } catch (error) {
     if (error instanceof NotionApiError && error.status === 404) return null;
     throw error;
@@ -470,13 +477,6 @@ async function fetchBlockChildren(blockId: string, depth: number): Promise<Notio
 }
 
 export const getPostBlocks = cache((pageId: string): Promise<NotionBlock[]> => fetchBlockChildren(pageId, 0));
-
-export async function getPostWithContent(id: string): Promise<PostWithContent | null> {
-  const post = await getPostById(id);
-  if (!post) return null;
-  const blocks = await getPostBlocks(post.id);
-  return { ...post, blocks };
-}
 
 export async function getAllPublishedSlugs(): Promise<string[]> {
   const posts = await getAllPublishedPosts();

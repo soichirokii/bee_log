@@ -1,4 +1,5 @@
 import type { Post } from "@/types/notion";
+import { compareByDeadline } from "@/lib/deadline";
 import { deadlineMonthOf, isMonth } from "@/lib/deadline-months";
 import { isFree } from "@/lib/fee";
 import { matchesFormat, normalizeFormat } from "@/constants/categories";
@@ -16,6 +17,18 @@ export type SearchFilters = {
   month: string;
   tag: string;
   page: number;
+};
+
+/** 何も絞り込んでいない状態 */
+export const EMPTY_SEARCH_FILTERS: SearchFilters = {
+  keyword: "",
+  categories: [],
+  grades: [],
+  formats: [],
+  freeOnly: false,
+  month: "",
+  tag: "",
+  page: 1,
 };
 
 export function readSearchFilters(params: Pick<URLSearchParams, "get">): SearchFilters {
@@ -59,12 +72,14 @@ function matchesFilters(post: Post, filters: SearchFilters): boolean {
 }
 
 export function filterPosts(posts: Post[], filters: SearchFilters): Post[] {
-  return posts.filter((post) => matchesFilters(post, filters)).sort((a, b) => {
-    if (!a.deadline && !b.deadline) return 0;
-    if (!a.deadline) return 1;
-    if (!b.deadline) return -1;
-    return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
-  });
+  return posts.filter((post) => matchesFilters(post, filters)).sort(compareByDeadline);
+}
+
+/** 画面に出すページ番号。URL のページは URL の検索語での番号なので、入力中で検索語が変わっていれば1ページ目にする。
+ *  最後のページより大きい番号（件数が減ったあとの古いリンクなど）は、最後のページにする */
+export function pageToShow(urlFilters: SearchFilters, keyword: string, totalPages: number): number {
+  if (keyword.trim() !== urlFilters.keyword.trim()) return 1;
+  return Math.min(urlFilters.page, Math.max(1, totalPages));
 }
 
 export function countFilteredPosts(posts: Post[], filters: SearchFilters): number {
