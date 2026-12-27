@@ -6,7 +6,9 @@ import Icon from "./Icon";
 
 const COPIED_MS = 2000;
 
-// 枠なしの文字ボタン。押すと記事URLをコピーする
+const ICON_CLASS = "col-start-1 row-start-1 transition duration-base ease-enter";
+
+// 枠なしの文字ボタン。押すと記事URLをコピーし、少しのあいだアイコンをチェックに変える
 export default function ShareButton({ slug, activityId }: { slug: string; activityId: string }) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | undefined>(undefined);
@@ -30,9 +32,13 @@ export default function ShareButton({ slug, activityId }: { slug: string; activi
 
   return (
     <button type="button" onClick={handleShare}
-      className="inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[#092040] whitespace-nowrap text-link">
-      <Icon name="share" size={16} />
-      <span>{copied ? "リンクをコピーしました" : "この活動をシェアする"}</span>
+      // コピーした直後は、マウスが乗ったままでも薄くしない（チェックをはっきり見せる）
+      className={`inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[#092040] whitespace-nowrap ${copied ? "" : "text-link"}`}>
+      <span className="grid shrink-0">
+        <Icon name="share" size={16} className={`${ICON_CLASS} ${copied ? "scale-50 opacity-0" : ""}`} />
+        <Icon name="check" size={16} className={`${ICON_CLASS} ${copied ? "" : "scale-50 opacity-0"}`} />
+      </span>
+      <span aria-live="polite">{copied ? "リンクをコピーしました" : "この活動をシェアする"}</span>
     </button>
   );
 }

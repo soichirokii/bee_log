@@ -15,6 +15,7 @@ const SHAPES = {
   arrowUpRight: <path d="M6.00005 19L19 5.99996M19 5.99996V18.48M19 5.99996H6.52005" />, // arrow-up-right
   chevronLeft: <path d="M15 6L9 12L15 18" />, // nav-arrow-left
   chevronRight: <path d="M9 6L15 12L9 18" />, // nav-arrow-right
+  check: <path d="M5 13L9 17L19 7" />, // check
   // share-ios
   share: (
     <>
