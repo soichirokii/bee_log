@@ -6,7 +6,7 @@ import { isImeEnter } from "@/lib/ime";
 import { buildSearchUrl } from "@/lib/search-filters";
 import { useCloseRequest } from "@/lib/use-close-request";
 import CloseButton from "./CloseButton";
-import SearchIcon from "./SearchIcon";
+import Icon from "./Icon";
 
 const QUICK_SEARCH_ID = "nav-quick-search";
 
@@ -92,7 +92,7 @@ export default function NavQuickSearch({ open, onOpenChange, scrolled }: Props) 
         onClick={() => (open ? close() : onOpenChange(true))}
         className="w-11 h-11 flex items-center justify-center rounded-full bg-[#FCBC2A] border-2 border-[#092040] shadow-[0_3px_0_#092040] shrink-0 transition-transform duration-press ease-enter active:scale-press"
       >
-        <SearchIcon />
+        <Icon name="search" className="text-navy" />
       </button>
     </div>
   );

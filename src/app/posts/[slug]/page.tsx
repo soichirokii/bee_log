@@ -3,7 +3,7 @@ import { hasRegionalDeadline } from "@/lib/regional-deadline";
 import { getPostWithContentBySlug, getPostBySlug, getAllPublishedSlugs, getPublishedPosts, getLatestSuccessor } from "@/lib/notion";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import ConditionIcon, { type ConditionIconName } from "@/app/components/ConditionIcon";
+import Icon, { type IconName } from "@/app/components/Icon";
 import FallbackImage from "@/components/FallbackImage";
 import Link from "next/link";
 import MobileApplyButton, { MobileApplyBarSpacer } from "@/app/components/MobileApplyButton";
@@ -86,7 +86,7 @@ export async function generateMetadata(props: {
   };
 }
 
-type Condition = { label: string; value: string; icon: ConditionIconName };
+type Condition = { label: string; value: string; icon: IconName };
 
 // 参加条件（対象学年・形式・地域・参加費）。空欄は「-」で出す
 function ConditionList({ conditions, className }: { conditions: Condition[]; className: string }) {
@@ -95,7 +95,7 @@ function ConditionList({ conditions, className }: { conditions: Condition[]; cla
       {conditions.map(({ label, value, icon }) => (
         <div key={label} className="min-w-0 rounded-card border border-line bg-surface p-3 md:p-4">
           <dt className="flex flex-wrap items-center gap-1.5 text-xs text-navy mb-2">
-            <ConditionIcon name={icon} />
+            <Icon name={icon} />
             {label}
           </dt>
           <dd className="text-sm font-bold text-[#092040] break-words">{value || "-"}</dd>

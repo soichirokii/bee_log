@@ -1,4 +1,5 @@
 import type { MouseEventHandler } from "react";
+import Icon from "./Icon";
 
 type Props = {
   onClick: MouseEventHandler<HTMLButtonElement>;
@@ -42,10 +43,7 @@ export default function CloseButton({ onClick, label, tone = "navy", size = "md"
         aria-hidden="true"
         className={`flex items-center justify-center rounded-full [transition:color_var(--dur-fast)_var(--ease-enter),background-color_var(--dur-fast)_var(--ease-enter),opacity_var(--dur-fast)_var(--ease-enter),transform_var(--press-dur)_var(--ease-enter)] group-active:scale-press ${SIZE_CLASS[size]} ${circle ? `border-[1.5px] ${TONE_CLASS[tone]}` : BARE_TONE_CLASS[tone]}`}
       >
-        <svg viewBox="0 0 24 24" className={!circle ? "w-3.5 h-3.5" : size === "sm" ? "w-2.5 h-2.5" : "w-3 h-3"} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" focusable="false">
-          <line x1="5" y1="5" x2="19" y2="19" />
-          <line x1="19" y1="5" x2="5" y2="19" />
-        </svg>
+        <Icon name="close" size={!circle ? 20 : size === "sm" ? 14 : 18} />
       </span>
     </button>
   );

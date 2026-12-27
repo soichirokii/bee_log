@@ -7,7 +7,7 @@ import { isImeEnter } from "@/lib/ime";
 import { buildSearchUrl } from "@/lib/search-filters";
 import { track } from "@/lib/track";
 import FilterOptions from "./FilterOptions";
-import SearchIcon from "./SearchIcon";
+import Icon from "./Icon";
 
 type Segment = "categories" | "grades";
 
@@ -70,7 +70,7 @@ export default function SegmentedSearch({ keyword, onKeywordChange }: { keyword:
           </button>
         ))}
         <button type="submit" aria-label="検索" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-navy text-yellow">
-          <SearchIcon size={22} className="stroke-yellow" />
+          <Icon name="search" size={22} className="text-yellow" />
         </button>
       </div>
       {(["categories", "grades"] as const).map((segment) => (

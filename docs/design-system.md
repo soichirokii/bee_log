@@ -454,20 +454,19 @@ CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#0
 
 ## 11. アイコン
 
-### 11.1 参加条件のアイコン
+### 11.1 線のアイコン
 
-[ConditionIcon](../src/app/components/ConditionIcon.tsx) のインラインSVGを使用。対象学年・形式・地域・参加費の4種類。`currentColor` で紺を引き継ぐ。使われなくなった `public/icons/*.svg` は削除済み。
+[Icon](../src/app/components/Icon.tsx) に統一する。図形は [Iconoir](https://iconoir.com)（MIT、[ライセンス](licenses/iconoir.txt)）。
 
-### 11.2 インラインSVGアイコン
+- 使い方は `<Icon name="search" size={22} />`。色は親の文字色を引き継ぐ。
+- 線の太さは、大きさに関係なく画面上で 1.75px。`strokeWidth` を個別に決めない。
+- 足すときは Iconoir から選んで `Icon.tsx` に加える。`→` `×` `›` などの文字をアイコンの代わりに使わない。
 
-UI内のアイコンはコンポーネントにインライン記述されている:
+### 11.2 Icon を使わないもの
 
-- 虫めがね（検索窓・Navbar検索・FAB。`stroke="#092040"`、`viewBox 0 0 24 24`）。
-- ハンバーガー（Navbar、span 3本）。
-- 矢印 `‹ › → ←`（スライダー・ページネーション・CTA。テキスト or polyline SVG）。
-- SNS（Instagram / X / LINE、Footer・LinePopup）。
-- 共有アイコン（ShareButton）。
-- 絞り込み/閉じる（ハンバーガー/×、SearchClient FAB）。
+- SNS（Instagram / X / LINE）のロゴ：`SocialIcons`・`LineIcon`。
+- ハンバーガー（Navbar、span 3本）：× へ変わる動きがあるため。
+- 飾りの絵：お問い合わせのハチ、掲載基準のチェック、About（リッチレイヤー）の中。
 
 ### 11.3 ブランド画像（[public/](../public)）
 
@@ -515,10 +514,6 @@ UI内のアイコンはコンポーネントにインライン記述されてい
 ### 12.7 `.animate-blink` が未使用の疑い
 
 `@keyframes blink` と `.animate-blink` は定義されているが（[globals.css:50-57](../src/app/globals.css)）、`src/` 内に利用箇所が見当たらない。締切間近の点滅は `animate-ping` で実装されているため、デッドコードの可能性。
-
-### 12.8 参加条件アイコンの統一
-
-参加条件は `ConditionIcon` に統一し、未使用の `public/icons/*.svg` は削除済み。UIはインラインSVGで色を制御する。
 
 ---
 
