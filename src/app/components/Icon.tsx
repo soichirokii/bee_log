@@ -23,6 +23,16 @@ const SHAPES = {
       <path d="M12 15V3M12 3L8.5 6.5M12 3L15.5 6.5" />
     </>
   ),
+  // calendar-plus
+  calendarPlus: (
+    <>
+      <path d="M13 21H5C3.89543 21 3 20.1046 3 19V10H21V13M15 4V2M15 4V6M15 4H10.5" />
+      <path d="M3 10V6C3 4.89543 3.89543 4 5 4H7" />
+      <path d="M7 2V6" />
+      <path d="M21 10V6C21 4.89543 20.1046 4 19 4H18.5" />
+      <path d="M15.9922 19H18.9922M22 19H18.9922M18.9922 19V16M18.9922 19V22" />
+    </>
+  ),
   // graduation-cap
   grade: (
     <>

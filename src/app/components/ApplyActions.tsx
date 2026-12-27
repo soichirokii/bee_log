@@ -1,8 +1,10 @@
 "use client";
 
 import ApplyButton from "@/app/components/ApplyButton";
+import CalendarButton from "@/app/components/CalendarButton";
 import ShareButton from "@/app/components/ShareButton";
 import { APPLY_BUTTON_CLASS, APPLY_BUTTON_DISABLED_CLASS } from "@/constants/buttons";
+import { hasRegionalDeadline } from "@/lib/regional-deadline";
 import type { ApplyPlacement } from "@/lib/track";
 import type { DeadlineStatus } from "@/lib/deadline";
 import { useDeadlineStatus } from "@/lib/use-deadline-status";
@@ -19,7 +21,8 @@ type Props = {
   placement: ApplyPlacement;
 };
 
-// 応募ボタン＋シェア。締切済みは押せない表示、応募URLがないときはボタン枠ごと出さずシェアのみ
+// 応募ボタン＋カレンダー追加＋シェア。締切済みは押せない表示、応募URLがないときは応募ボタンを枠ごと出さない。
+// カレンダー追加は、これから来る締切があるときだけ。地域で締切が違う活動は、早い地域の人に遅い日付を入れてしまうので出さない
 // 古いHTML（ISR）が返っても、締切時刻を過ぎていれば表示の直後に無効表示へ切り替える
 export default function ApplyActions({ id, applyUrl, deadline, initialStatus, activityId, activityTitle, slug, placement }: Props) {
   const { status, refresh } = useDeadlineStatus(deadline, initialStatus);
@@ -35,6 +38,9 @@ export default function ApplyActions({ id, applyUrl, deadline, initialStatus, ac
           <p className="text-xs text-navy text-center mt-2">主催者のサイトに移動します</p>
         </div>
       ) : null}
+      {deadline && !isClosed && !hasRegionalDeadline(activityId) && (
+        <CalendarButton deadline={deadline} activityId={activityId} activityTitle={activityTitle} slug={slug} placement={placement} />
+      )}
       <ShareButton slug={slug} activityId={activityId} />
     </div>
   );

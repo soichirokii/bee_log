@@ -12,6 +12,7 @@ const EVENT_TYPES = new Set([
   "apply_view",
   "share_click",
   "line_click",
+  "calendar_click",
 ]);
 const MAX_METADATA_BYTES = 2 * 1024;
 const MAX_ID_LENGTH = 100;

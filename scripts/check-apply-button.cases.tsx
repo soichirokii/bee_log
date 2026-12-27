@@ -135,6 +135,26 @@ export async function runApplyButtonChecks(): Promise<CheckResult[]> {
     check("他の記事・別年度のIDには地域別案内を適用しない", !hasRegionalDeadline(ACTIVITY.activityId) && !hasRegionalDeadline("sdgs-quest-mirai-koshien-2027"));
   }
 
+  // カレンダー追加：これから来る締切があるときだけ出す。締切済み・締切なし・地域で締切が違う活動には出さない
+  {
+    const calendarParams = async (deadline: string | null, activityId = ACTIVITY.activityId) => {
+      const el = await mount(<ApplyActions id="calendar" applyUrl={APPLY_URL} deadline={deadline} initialStatus={getDeadlineStatus(deadline)} placement="body" {...ACTIVITY} activityId={activityId} />);
+      const link = el.querySelector<HTMLAnchorElement>('a[href^="https://calendar.google.com/"]');
+      return link ? new URL(link.href).searchParams : null;
+    };
+    const dateOnly = await calendarParams("2099-12-31");
+    check("カレンダー：日付だけの締切は、その日の終日の予定（終わりは翌日）",
+      dateOnly?.get("dates") === "20991231/21000101" && dateOnly.get("text") === "【締切】確認用の活動");
+    check("カレンダー：説明に締切と記事のURLが入る",
+      dateOnly?.get("details") === "応募締切：2099年12月31日（木）\nhttps://www.beelog-jp.com/posts/check-activity");
+    const overseas = await calendarParams("2098-12-31T23:59:00.000-08:00");
+    check("カレンダー：海外時間の締切は日本時間の日付と時刻にする",
+      overseas?.get("dates") === "20990101/20990102" && overseas.get("text") === "【締切 16:59】確認用の活動");
+    check("カレンダー：締切済み・締切なし・地域別締切には出さない",
+      (await calendarParams("2020-01-01")) === null && (await calendarParams(null)) === null &&
+      (await calendarParams("2099-12-31", "408cca36-53a8-81a0-95e4-e276090c8ac0")) === null);
+  }
+
   await act(async () => {
     roots.forEach((root) => root.unmount());
   });
