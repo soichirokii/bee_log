@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Icon from "./Icon";
 import { BASE_URL } from "@/constants/site";
 import { safeJsonLd } from "@/lib/json-ld";
 
@@ -29,7 +30,7 @@ export default function Breadcrumbs({ items }: { items: Crumb[] }) {
             ) : (
               <li key={path} className="flex items-center gap-1.5">
                 <Link href={path || "/"} className="text-link font-medium">{label}</Link>
-                <span aria-hidden="true" className="select-none">›</span>
+                <Icon name="chevronRight" size={12} />
               </li>
             ),
           )}

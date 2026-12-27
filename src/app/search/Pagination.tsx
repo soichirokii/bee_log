@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from "react";
+import Icon, { type IconName } from "@/app/components/Icon";
 
 const BASE_CLASS = "w-10 h-10 rounded-full font-bold border-2 border-[#092040] flex items-center justify-center";
 const LINK_CLASS = `${BASE_CLASS} transition-colors bg-[#FFFFF0] text-[#092040] hover:bg-[#FCBC2A] hover:border-[#FCBC2A]`;
@@ -18,14 +19,6 @@ type PaginationProps = {
 // 新しいタブで開くなどの操作は、ブラウザに任せる
 function isPlainClick(e: MouseEvent): boolean {
   return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
-}
-
-function ArrowIcon({ points }: { points: string }) {
-  return (
-    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#092040" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points={points} />
-    </svg>
-  );
 }
 
 // 探すページのページ送り。検索エンジンや AI は JavaScript のボタンを押せないので、リンク（<a href>）で出す。
@@ -53,14 +46,14 @@ export default function Pagination({ page, totalPages, hrefFor, onNavigate }: Pa
     </a>
   );
   const numberLink = (target: number) => pageLink(target, target, `${target}ページ目`);
-  const arrow = (target: number, label: string, points: string) =>
+  const arrow = (target: number, label: string, icon: IconName) =>
     target < 1 || target > totalPages
-      ? <span aria-hidden="true" className={DISABLED_CLASS}><ArrowIcon points={points} /></span>
-      : pageLink(target, <ArrowIcon points={points} />, label);
+      ? <span aria-hidden="true" className={DISABLED_CLASS}><Icon name={icon} size={16} /></span>
+      : pageLink(target, <Icon name={icon} size={16} />, label);
 
   return (
     <nav aria-label="ページ送り" className="flex justify-center items-center gap-2 pb-6">
-      {arrow(page - 1, "前のページ", "15 6 9 12 15 18")}
+      {arrow(page - 1, "前のページ", "chevronLeft")}
       {left > 1 && (
         <>
           {numberLink(1)}
@@ -78,7 +71,7 @@ export default function Pagination({ page, totalPages, hrefFor, onNavigate }: Pa
           {numberLink(totalPages)}
         </>
       )}
-      {arrow(page + 1, "次のページ", "9 6 15 12 9 18")}
+      {arrow(page + 1, "次のページ", "chevronRight")}
     </nav>
   );
 }

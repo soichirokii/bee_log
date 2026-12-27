@@ -2,10 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import { BASE_URL } from "@/constants/site";
 import { track } from "@/lib/track";
+import Icon from "./Icon";
 
 const COPIED_MS = 2000;
 
-// 枠なしの文字ボタン。押すと記事URLをコピーする
+const ICON_CLASS = "col-start-1 row-start-1 transition duration-base ease-enter";
+
+// 枠なしの文字ボタン。押すと記事URLをコピーし、少しのあいだアイコンをチェックに変える
 export default function ShareButton({ slug, activityId }: { slug: string; activityId: string }) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | undefined>(undefined);
@@ -29,11 +32,13 @@ export default function ShareButton({ slug, activityId }: { slug: string; activi
 
   return (
     <button type="button" onClick={handleShare}
-      className="inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[#092040] whitespace-nowrap text-link">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">
-        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>
-      </svg>
-      <span>{copied ? "リンクをコピーしました" : "この活動をシェアする"}</span>
+      // コピーした直後は、マウスが乗ったままでも薄くしない（チェックをはっきり見せる）
+      className={`inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[#092040] whitespace-nowrap ${copied ? "" : "text-link"}`}>
+      <span className="grid shrink-0">
+        <Icon name="share" size={16} className={`${ICON_CLASS} ${copied ? "scale-50 opacity-0" : ""}`} />
+        <Icon name="check" size={16} className={`${ICON_CLASS} ${copied ? "" : "scale-50 opacity-0"}`} />
+      </span>
+      <span aria-live="polite">{copied ? "リンクをコピーしました" : "この活動をシェアする"}</span>
     </button>
   );
 }

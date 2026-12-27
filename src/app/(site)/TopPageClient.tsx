@@ -12,6 +12,7 @@ import GlassButton from "@/app/components/GlassButton";
 import TagChip from "@/app/components/TagChip";
 import SegmentedSearch from "@/app/components/SegmentedSearch";
 import MobileSearchOverlay from "@/app/components/MobileSearchOverlay";
+import Icon from "@/app/components/Icon";
 import MobileQuickFilters from "@/app/components/MobileQuickFilters";
 import MobileSwipeRow from "@/app/components/MobileSwipeRow";
 import PosterMarquee from "@/app/components/PosterMarquee";
@@ -28,14 +29,6 @@ const MOBILE_ROW_MAX = 6;
 
 // PC のカテゴリごとの列に出す最大の枚数。残りは「View more」の一覧で見てもらう
 const CATEGORY_ROW_MAX = 8;
-
-function ChevronIcon({ direction, size }: { direction: "prev" | "next"; size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polyline points={direction === "prev" ? "15 6 9 12 15 18" : "9 6 15 12 9 18"} />
-    </svg>
-  );
-}
 
 // 4枚以上で横にはみ出す列：4枚目を少し覗かせ、スクロールできる方向にだけ矢印を出す（自動では動かさない）
 const ROW_PEEK_MIN = 4;
@@ -93,12 +86,12 @@ function ScrollRow({ id, children }: { id: string; children: React.ReactNode }) 
       </ul>
       {canLeft && (
         <GlassButton onClick={() => scrollByCard(-1)} label="前の活動を表示" className="absolute z-10 h-11 w-11 left-3" style={arrowTop === null ? undefined : { top: arrowTop }}>
-          <ChevronIcon direction="prev" size={18} />
+          <Icon name="chevronLeft" size={18} />
         </GlassButton>
       )}
       {canRight && (
         <GlassButton onClick={() => scrollByCard(1)} label="次の活動を表示" className="absolute z-10 h-11 w-11 right-3" style={arrowTop === null ? undefined : { top: arrowTop }}>
-          <ChevronIcon direction="next" size={18} />
+          <Icon name="chevronRight" size={18} />
         </GlassButton>
       )}
     </div>
@@ -178,7 +171,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
             <h2 id="mobile-deadlines-heading" className="scroll-mt-24 text-navy text-lg font-black mb-2">締切が近い活動</h2>
             <p className="text-sm text-navy mb-4">応募に必要な準備も、詳細ページで確認しよう。</p>
             <MobileSwipeRow id="mobile-deadlines" labelledBy="mobile-deadlines-heading" posts={deadlineSoonPosts} />
-            <Link href="/search" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-navy text-link">締切順ですべての活動を見る<span aria-hidden="true">→</span></Link>
+            <Link href="/search" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-navy text-link">締切順ですべての活動を見る<Icon name="arrowRight" size={16} /></Link>
           </section>
         )}
         {posts.length === 0 && <p className="py-6 text-sm text-navy">いま募集中の活動はありません。新しい募集をお待ちください。</p>}

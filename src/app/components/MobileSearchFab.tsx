@@ -5,7 +5,7 @@ import CloseButton from "@/app/components/CloseButton";
 import { usePathname, useRouter } from "next/navigation";
 import { isImeEnter } from "@/lib/ime";
 import { buildSearchUrl } from "@/lib/search-filters";
-import SearchIcon from "./SearchIcon";
+import Icon from "./Icon";
 
 // 丸い FAB の見た目（詳細ページ・全画面検索の入口で共通）。位置は使う側で付ける。
 // hover では何もせず、押したときだけ少し縮む（--press-scale。影は変えない）
@@ -132,7 +132,7 @@ export default function MobileSearchFab() {
         }}
         className={FAB_BASE_CLASS}
       >
-        <SearchIcon size={22} />
+        <Icon name="search" size={22} className="text-navy" />
       </button>
     </div>
   );

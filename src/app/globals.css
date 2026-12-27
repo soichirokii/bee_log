@@ -195,14 +195,6 @@ a, button, input, select, textarea, label, summary, [role="button"], [role="swit
 .arrow-capsule[data-direction="right"] .arrow-capsule__arrow[data-role="next"] {
   transform: translate(-200%, 0);
 }
-.arrow-capsule__icon {
-  width: 16px;
-  height: 16px;
-}
-.arrow-capsule[data-size="lg"] .arrow-capsule__icon {
-  width: 18px;
-  height: 18px;
-}
 :is(a, button):active .arrow-capsule {
   transform: scale(var(--press-scale));
 }

@@ -14,6 +14,7 @@ import Footer from "../components/Footer";
 import LineIcon from "../components/LineIcon";
 import LineLink from "../components/LineLink";
 import MobileSearchOverlay from "../components/MobileSearchOverlay";
+import Icon from "../components/Icon";
 import Navbar from "../components/Navbar";
 import SearchCapsule from "../components/SearchCapsule";
 import TagChip from "../components/TagChip";
@@ -37,7 +38,7 @@ const ACTIVE_FILTER_CHIP_CLASS =
 function ActiveFilterChip({ label, clearLabel, onClear }: { label: string; clearLabel: string; onClear: () => void }) {
   return (
     <button type="button" onClick={onClear} aria-label={clearLabel} className={ACTIVE_FILTER_CHIP_CLASS}>
-      {label} <span aria-hidden="true">×</span>
+      {label} <Icon name="close" size={14} />
     </button>
   );
 }

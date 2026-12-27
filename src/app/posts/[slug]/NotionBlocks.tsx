@@ -1,3 +1,4 @@
+import Icon from "@/app/components/Icon";
 import FallbackImage from "@/components/FallbackImage";
 import type { NotionBlock, RichText } from "@/types/notion";
 
@@ -100,7 +101,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
       return (
         <details className="group mb-4 border-b border-[#092040] pb-2">
           <summary className="flex items-start gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden font-bold text-[#092040] leading-relaxed py-1">
-            <span aria-hidden="true" className="shrink-0 text-xs leading-[1.625rem] transition-transform duration-base group-open:rotate-90 motion-reduce:transition-none">▶</span>
+            <Icon name="chevronRight" size={16} className="mt-[5px] transition-transform duration-base group-open:rotate-90 motion-reduce:transition-none" />
             <span className="min-w-0 flex-1"><RichTextRenderer items={block.richText} /></span>
           </summary>
           {block.children && (
@@ -150,7 +151,7 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
           <a href={href} target="_blank" rel="noopener noreferrer"
             className="flex items-center gap-2 border border-[#092040] px-4 py-3 text-sm text-[#092040] hover:bg-[#FCBC2A]/10 transition-colors">
             <span className="min-w-0 flex-1 underline break-all">{href}</span>
-            <span aria-hidden="true" className="shrink-0">↗</span>
+            <Icon name="arrowUpRight" size={16} />
           </a>
           {block.caption && block.caption.length > 0 && (
             <p className="text-sm text-navy mt-2"><RichTextRenderer items={block.caption} /></p>
