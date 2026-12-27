@@ -28,6 +28,9 @@ export const OUTLINE_BUTTON_CLASS = `inline-flex ${BUTTON_SHAPE} justify-center 
 // 応募ボタン（詳細ページとモバイル固定バーで共通）。主ボタンの幅いっぱい版
 export const APPLY_BUTTON_CLASS = `${BUTTON_SHAPE} ${FULL_WIDTH_WITH_ARROW} bg-[#FCBC2A] text-[#092040]`;
 
+// 「Googleカレンダーに追加」。応募ボタンの下に置く2番目のボタンなので、塗らずに細い線だけで控えめにする
+export const CALENDAR_BUTTON_CLASS = `flex w-full ${BUTTON_SHAPE} justify-center gap-2 px-4 py-2.5 whitespace-nowrap ${PRESS_WIDE} border border-navy bg-surface text-navy hover:bg-navy hover:text-[#FFFFF0]`;
+
 // モバイルの本文中にある応募ボタンの id。これが画面に入っている間はモバイル固定バーを隠す
 export const INLINE_APPLY_BUTTON_ID = "apply-button-inline";
 export const SIDEBAR_APPLY_BUTTON_ID = "apply-button-sidebar";
