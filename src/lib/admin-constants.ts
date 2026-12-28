@@ -24,5 +24,9 @@ export type SocialSource = (typeof SOCIAL_SOURCES)[number];
 export const AI_SOURCES = ["chatgpt", "perplexity", "gemini", "copilot", "claude"] as const;
 export type AiSource = (typeof AI_SOURCES)[number];
 
+// 「Googleカレンダーに追加」の置き場所（ApplyActions の placement）。並びは /admin の表示順
+export const CALENDAR_PLACEMENTS = ["body", "sidebar"] as const;
+export type CalendarPlacement = (typeof CALENDAR_PLACEMENTS)[number];
+
 // 活動の今の状態。open＝募集中、closed＝締切済み（記事ページは残っている）、private＝ページが見られない
 export type ActivityStatus = "open" | "closed" | "private";

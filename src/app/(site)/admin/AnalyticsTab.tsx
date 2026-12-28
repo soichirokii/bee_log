@@ -3,6 +3,7 @@ import {
   getActivityRanking,
   getAiTraffic,
   getApplyRates,
+  getCalendarClicks,
   getDailySeries,
   getFilterStats,
   getHourlyHeatmap,
@@ -18,11 +19,12 @@ import { getAllPublishedPosts } from "@/lib/notion";
 import { ActivitiesPanel, SearchPanel, TrendPanel } from "./AdminCharts";
 import { AttentionOverview, WeekOverview } from "./AdminSummary";
 import AiTraffic from "./AiTraffic";
+import ButtonClicks from "./ButtonClicks";
 import DetailTabs from "./DetailTabs";
-import LineClicks from "./LineClicks";
 import SocialTraffic from "./SocialTraffic";
 import TodoList from "./TodoList";
 import type { AdminView } from "./admin-params";
+import { CALENDAR_PLACEMENT_LABELS, LINE_PLACEMENT_LABELS } from "./metrics";
 
 // 上から「今日見ておきたいこと」「直近7日」「くわしい数字（タブ）」。上ほど、開いてすぐ使うもの
 export default async function AnalyticsTab({ view, unhandledCount }: { view: AdminView; unhandledCount: number | null }) {
@@ -37,6 +39,7 @@ export default async function AnalyticsTab({ view, unhandledCount }: { view: Adm
     tagRanking,
     hourlyHeatmap,
     lineClicks,
+    calendarClicks,
     socialTraffic,
     aiTraffic,
   ] = await Promise.all([
@@ -50,6 +53,7 @@ export default async function AnalyticsTab({ view, unhandledCount }: { view: Adm
     getTagRanking(),
     getHourlyHeatmap(),
     getLineClicks(),
+    getCalendarClicks(),
     getSocialTraffic(),
     getAiTraffic(),
   ]);
@@ -77,6 +81,12 @@ export default async function AnalyticsTab({ view, unhandledCount }: { view: Adm
               <>
                 <AttentionOverview lowApply={lowApply} recentTop={recentTop} />
                 <ActivitiesPanel activityRanking={activityRanking} applyRates={applyRates} tagRanking={tagRanking} />
+                <ButtonClicks
+                  title="Googleカレンダーに追加"
+                  clicks={calendarClicks}
+                  placementLabels={CALENDAR_PLACEMENT_LABELS}
+                  note="ボタンが押された回数で、カレンダーに保存された数ではありません。Google の画面で保存したかどうかは分かりません。"
+                />
               </>
             ),
           },
@@ -92,7 +102,18 @@ export default async function AnalyticsTab({ view, unhandledCount }: { view: Adm
           },
           { view: "search", label: "探され方", panel: <SearchPanel filterStats={filterStats} /> },
           { view: "trend", label: "推移", panel: <TrendPanel dailySeries={dailySeries} hourlyHeatmap={hourlyHeatmap} /> },
-          { view: "line", label: "LINE", panel: <LineClicks clicks={lineClicks} /> },
+          {
+            view: "line",
+            label: "LINE",
+            panel: (
+              <ButtonClicks
+                title="LINE ボタンのクリック"
+                clicks={lineClicks}
+                placementLabels={LINE_PLACEMENT_LABELS}
+                note="LINE を開いた回数で、友だちになった人数ではありません。登録数は LINE の管理画面で確かめてください。"
+              />
+            ),
+          },
         ]}
       />
     </div>
