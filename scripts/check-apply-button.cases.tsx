@@ -8,6 +8,7 @@ import type { Post } from "@/types/notion";
 //   - ページを開いたまま締切を迎えると、応募ボタンと固定バーが切り替わる
 //   - 表示が切り替わる前に押されても、クリックの時点で締切を判定して主催者のサイトへ移らない（中クリックも）
 //   - 締切前のクリックと、日付だけの締切の当日は止めない
+//   - カレンダー追加の中身・出す条件・押された回数の記録
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import RegionalDeadlineNotice from "@/app/components/RegionalDeadlineNotice";
@@ -27,6 +28,16 @@ const MINUTE_MS = 60 * 1000;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const isoAt = (ms: number) => new Date(ms).toISOString();
+
+// target の key を一時的に差し替える。戻り値で元に戻す
+function override(target: object, key: string, value: unknown): () => void {
+  const own = Object.getOwnPropertyDescriptor(target, key);
+  Object.defineProperty(target, key, { configurable: true, writable: true, value });
+  return () => {
+    if (own) Object.defineProperty(target, key, own);
+    else Reflect.deleteProperty(target, key);
+  };
+}
 
 export async function runApplyButtonChecks(): Promise<CheckResult[]> {
   const results: CheckResult[] = [];
@@ -153,6 +164,31 @@ export async function runApplyButtonChecks(): Promise<CheckResult[]> {
     check("カレンダー：締切済み・締切なし・地域別締切には出さない",
       (await calendarParams("2020-01-01")) === null && (await calendarParams(null)) === null &&
       (await calendarParams("2099-12-31", "408cca36-53a8-81a0-95e4-e276090c8ac0")) === null);
+  }
+
+  // カレンダー追加の記録：クリックと中クリックは1回ずつ、右クリックは数えない
+  {
+    const el = await mount(<ApplyActions id="calendar-track" applyUrl="" deadline="2099-12-31" initialStatus={getDeadlineStatus("2099-12-31")} placement="sidebar" {...ACTIVITY} />);
+    const link = el.querySelector('a[href^="https://calendar.google.com/"]');
+    const sent: Blob[] = [];
+    // このケースの間だけ、記録に使うブラウザの機能を置く。送信は手元にためるだけで、外へは出さない
+    const restore = [
+      override(navigator, "webdriver", false),
+      override(navigator, "sendBeacon", (_url: string, body: Blob) => { sent.push(body); return true; }),
+      override(globalThis, "location", window.location),
+      override(globalThis, "localStorage", window.localStorage),
+      override(globalThis, "sessionStorage", window.sessionStorage),
+    ];
+    if (link) {
+      link.addEventListener("click", (event) => event.preventDefault());
+      await dispatch(link, "click", 0);
+      await dispatch(link, "auxclick", 1);
+      await dispatch(link, "auxclick", 2);
+    }
+    restore.forEach((undo) => undo());
+    const events = await Promise.all(sent.map(async (body): Promise<{ event_type?: string; metadata?: { placement?: string } }> => JSON.parse(await body.text())));
+    check("カレンダー：クリックと中クリックを1回ずつ、置き場所つきで記録する",
+      events.length === 2 && events.every((event) => event.event_type === "calendar_click" && event.metadata?.placement === "sidebar"));
   }
 
   await act(async () => {

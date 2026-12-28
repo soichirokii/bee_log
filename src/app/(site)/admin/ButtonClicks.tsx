@@ -3,7 +3,7 @@ import ActivityTitle from "./ActivityTitle";
 import Notes from "./Notes";
 import { Delta } from "./AdminSummary";
 import { DetailCard, EmptyState } from "./ChartParts";
-import { formatNumber, postHref } from "./metrics";
+import { LOAD_FAILED_MESSAGE, formatNumber, postHref } from "./metrics";
 
 const ACTIVITY_ROWS = 10;
 const NUMBER_CELL = "whitespace-nowrap py-2.5 pl-3 text-right align-top tabular-nums";
@@ -79,7 +79,7 @@ function ActivityList({ activities }: { activities: ButtonActivityStat[] }) {
 
 type Props<P extends string> = {
   title: string;
-  /** null のときは読めなかったので、0回とは出さない */
+  /** null のときは読めなかったので、「まだデータがありません」とは分けて出す */
   clicks: ButtonClicksData<P> | null;
   placementLabels: Record<P, string>;
   /** 何を数えているか（数え方の注意の1つ目） */
@@ -92,10 +92,10 @@ export default function ButtonClicks<P extends string>({ title, clicks, placemen
     <>
       <div className="grid gap-4 lg:grid-cols-2">
         <DetailCard title={title} description="置き場所ごとの回数">
-          <PlacementTable placements={clicks?.placements ?? []} labels={placementLabels} />
+          {clicks ? <PlacementTable placements={clicks.placements} labels={placementLabels} /> : <EmptyState message={LOAD_FAILED_MESSAGE} />}
         </DetailCard>
         <DetailCard title="記事ごと" description={`直近1年・多い順に${ACTIVITY_ROWS}件まで`}>
-          <ActivityList activities={clicks?.activities ?? []} />
+          {clicks ? <ActivityList activities={clicks.activities} /> : <EmptyState message={LOAD_FAILED_MESSAGE} />}
         </DetailCard>
       </div>
       <Notes>

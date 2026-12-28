@@ -5,7 +5,7 @@ import CalendarButton from "@/app/components/CalendarButton";
 import ShareButton from "@/app/components/ShareButton";
 import { APPLY_BUTTON_CLASS, APPLY_BUTTON_DISABLED_CLASS } from "@/constants/buttons";
 import { hasRegionalDeadline } from "@/lib/regional-deadline";
-import type { ApplyPlacement } from "@/lib/track";
+import type { CalendarPlacement } from "@/lib/admin-constants";
 import type { DeadlineStatus } from "@/lib/deadline";
 import { useDeadlineStatus } from "@/lib/use-deadline-status";
 
@@ -18,7 +18,8 @@ type Props = {
   activityId: string;
   activityTitle: string;
   slug: string;
-  placement: ApplyPlacement;
+  /** 応募とカレンダーの記録に付ける置き場所。/admin の表にない置き場所を渡すと数えられないので、型で止める */
+  placement: CalendarPlacement;
 };
 
 // 応募ボタン＋カレンダー追加＋シェア。締切済みは押せない表示、応募URLがないときは応募ボタンを枠ごと出さない。

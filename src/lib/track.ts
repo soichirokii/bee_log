@@ -1,5 +1,6 @@
 "use client";
 
+import type { TrackEventType } from "@/lib/track-events";
 import { UTM_KEYS, UTM_MAX_LENGTH, type UtmKey } from "@/lib/utm";
 
 type TrackPayload = {
@@ -8,18 +9,6 @@ type TrackPayload = {
   tags?: string[];
   metadata?: Record<string, unknown>;
 };
-
-export type TrackEventType =
-  | "page_view"
-  | "card_click"
-  | "filter_apply"
-  | "apply_click"
-  | "search"
-  | "session_start"
-  | "apply_view"
-  | "share_click"
-  | "line_click"
-  | "calendar_click";
 
 // 応募ボタンの置き場所。本文中（スマホ）・サイドバー（PC）・画面下の固定バー（スマホ）
 export type ApplyPlacement = "body" | "sidebar" | "mobile";

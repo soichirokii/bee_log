@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { LinePlacement } from "@/lib/line-placements";
+import { onLinkOpen } from "@/lib/link-click";
 import { LINE_URL } from "@/lib/site-links";
 import { trackBeacon } from "@/lib/track";
 
@@ -23,9 +24,7 @@ export default function LineLink({ placement, className, children, activity }: P
       target="_blank"
       rel="noopener noreferrer"
       className={className}
-      onClick={record}
-      // 中クリックで新しいタブに開いたときは click が来ないので auxclick で拾う（右クリックは除く）
-      onAuxClick={(e) => { if (e.button === 1) record(); }}
+      {...onLinkOpen(record)}
     >
       {children}
     </a>

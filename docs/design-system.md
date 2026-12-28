@@ -356,7 +356,8 @@ CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#0
 | ステッカー VIEW MORE | `bg-[#FCBC2A] font-black px-4 py-1.5 border-[3px] border-white shadow-[0_0_0_2px_#092040,3px_4px_0_rgba(9,32,64,0.9)]` | [TopPageClient.tsx:204-215](../src/app/(site)/TopPageClient.tsx) |
 | 検索実行（黄） | `bg-[#FCBC2A] text-[#092040] font-bold px-5 py-2 rounded-[10px] border-2 border-[#092040]` | [TopPageClient.tsx:254](../src/app/(site)/TopPageClient.tsx) |
 | 応募する（サイドバー） | `bg-[#092040] text-white font-bold py-4 rounded-xl`、ホバーで `hover:bg-[#FCBC2A] hover:text-[#092040] hover:scale-[1.02]` | [posts/[slug]/page.tsx:382](../src/app/posts/[slug]/page.tsx) |
-| シェアする（ShareButton） | `w-full bg-[#FCBC2A] text-[#092040] font-bold py-4`、コピー後にラベル変化（2秒） | [ShareButton.tsx:16-17](../src/app/components/ShareButton.tsx) |
+| Googleカレンダーに追加（CalendarButton） | `CALENDAR_BUTTON_CLASS`。応募ボタンの下に置く、細い紺の線だけのボタン。締切済み・締切なし・地域で締切が違う活動には出さない | [CalendarButton.tsx](../src/app/components/CalendarButton.tsx) |
+| この活動をシェアする（ShareButton） | 枠なしの文字ボタン。コピー後の2秒だけアイコンがチェックに変わる | [ShareButton.tsx](../src/app/components/ShareButton.tsx) |
 | 一覧に戻る | `border-2 border-[#092040] text-[#092040] font-bold py-3`、ホバー反転 | [posts/[slug]/page.tsx:411](../src/app/posts/[slug]/page.tsx) |
 
 ### 9.5 ナビバー（Navbar）
