@@ -1,15 +1,15 @@
-import type { LineClicks as LineClicksData } from "@/lib/admin-stats";
+import type { ButtonActivityStat, ButtonClicks as ButtonClicksData, PlacementStat } from "@/lib/admin-stats";
 import ActivityTitle from "./ActivityTitle";
 import Notes from "./Notes";
 import { Delta } from "./AdminSummary";
 import { DetailCard, EmptyState } from "./ChartParts";
-import { LINE_PLACEMENT_LABELS, formatNumber, postHref } from "./metrics";
+import { formatNumber, postHref } from "./metrics";
 
 const ACTIVITY_ROWS = 10;
 const NUMBER_CELL = "whitespace-nowrap py-2.5 pl-3 text-right align-top tabular-nums";
 const NUMBER_HEAD = "whitespace-nowrap pb-2 pl-3 text-right font-bold";
 
-function PlacementTable({ placements }: { placements: LineClicksData["placements"] }) {
+function PlacementTable<P extends string>({ placements, labels }: { placements: PlacementStat<P>[]; labels: Record<P, string> }) {
   const sum = (key: "current" | "previous" | "total") => placements.reduce((total, stat) => total + stat[key], 0);
   if (sum("total") === 0) return <EmptyState />;
   return (
@@ -37,7 +37,7 @@ function PlacementTable({ placements }: { placements: LineClicksData["placements
           {placements.map((stat) => (
             <tr key={stat.placement}>
               <th scope="row" className="py-2.5 pr-2 text-left align-top font-normal text-[#092040]">
-                {LINE_PLACEMENT_LABELS[stat.placement]}
+                {labels[stat.placement]}
               </th>
               <td className={NUMBER_CELL}>{formatNumber(stat.current)}</td>
               <td className={NUMBER_CELL}>{formatNumber(stat.total)}</td>
@@ -49,7 +49,7 @@ function PlacementTable({ placements }: { placements: LineClicksData["placements
   );
 }
 
-function ActivityList({ activities }: { activities: LineClicksData["activities"] }) {
+function ActivityList({ activities }: { activities: ButtonActivityStat[] }) {
   if (activities.length === 0) return <EmptyState />;
   return (
     <table className="w-full text-sm">
@@ -77,23 +77,29 @@ function ActivityList({ activities }: { activities: LineClicksData["activities"]
   );
 }
 
-// clicks が null のときは読めなかったので、0回とは出さない
-export default function LineClicks({ clicks }: { clicks: LineClicksData | null }) {
+type Props<P extends string> = {
+  title: string;
+  /** null のときは読めなかったので、0回とは出さない */
+  clicks: ButtonClicksData<P> | null;
+  placementLabels: Record<P, string>;
+  /** 何を数えているか（数え方の注意の1つ目） */
+  note: string;
+};
+
+// ボタンが押された回数（LINE・カレンダー追加で共通）
+export default function ButtonClicks<P extends string>({ title, clicks, placementLabels, note }: Props<P>) {
   return (
     <>
       <div className="grid gap-4 lg:grid-cols-2">
-        <DetailCard title="LINE ボタンのクリック" description="置き場所ごとの回数">
-          <PlacementTable placements={clicks?.placements ?? []} />
+        <DetailCard title={title} description="置き場所ごとの回数">
+          <PlacementTable placements={clicks?.placements ?? []} labels={placementLabels} />
         </DetailCard>
-        <DetailCard
-          title="記事ごと"
-          description={`直近1年・多い順に${ACTIVITY_ROWS}件まで`}
-        >
+        <DetailCard title="記事ごと" description={`直近1年・多い順に${ACTIVITY_ROWS}件まで`}>
           <ActivityList activities={clicks?.activities ?? []} />
         </DetailCard>
       </div>
       <Notes>
-        <li>LINE を開いた回数で、友だちになった人数ではありません。登録数は LINE の管理画面で確かめてください。</li>
+        <li>{note}</li>
         <li>数え始めは、この計測を本番に反映した日からです。1年より前の分は消えます。</li>
       </Notes>
     </>

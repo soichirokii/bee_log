@@ -1,5 +1,5 @@
 import type { LinePlacement } from "@/lib/line-placements";
-import type { DailyMetric } from "@/lib/admin-constants";
+import type { CalendarPlacement, DailyMetric } from "@/lib/admin-constants";
 
 // 1つの指標はページ内のどこでも同じ色。Honey は塗りにだけ使い、文字色にはしない。
 export const NAVY = "#092040";
@@ -60,4 +60,10 @@ export const LINE_PLACEMENT_LABELS: Record<LinePlacement, string> = {
   popup: "右下のポップアップ",
   search_empty: "検索結果が0件のとき",
   footer: "フッター",
+};
+
+// 「Googleカレンダーに追加」の置き場所。画面の幅でどちらか一方だけが出る
+export const CALENDAR_PLACEMENT_LABELS: Record<CalendarPlacement, string> = {
+  body: "スマホの表示",
+  sidebar: "PCの表示",
 };
