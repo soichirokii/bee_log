@@ -2,15 +2,17 @@
 
 import Icon from "@/app/components/Icon";
 import { CALENDAR_BUTTON_CLASS } from "@/constants/buttons";
+import type { CalendarPlacement } from "@/lib/admin-constants";
 import { deadlineCalendarUrl } from "@/lib/google-calendar";
-import { trackBeacon, type ApplyPlacement } from "@/lib/track";
+import { onLinkOpen } from "@/lib/link-click";
+import { trackBeacon } from "@/lib/track";
 
 type Props = {
   deadline: string;
   activityId: string;
   activityTitle: string;
   slug: string;
-  placement: ApplyPlacement;
+  placement: CalendarPlacement;
 };
 
 // 締切日を入れた予定の作成画面を、Googleカレンダーで開く
@@ -18,10 +20,7 @@ export default function CalendarButton({ deadline, activityId, activityTitle, sl
   const record = () => trackBeacon("calendar_click", { activity_id: activityId, slug, metadata: { placement } });
   return (
     <a href={deadlineCalendarUrl({ title: activityTitle, slug, deadline })} target="_blank" rel="noopener noreferrer"
-      className={CALENDAR_BUTTON_CLASS}
-      onClick={record}
-      // 中クリックで新しいタブに開いたときは click が来ないので auxclick で拾う（右クリックは除く）
-      onAuxClick={(e) => { if (e.button === 1) record(); }}>
+      className={CALENDAR_BUTTON_CLASS} {...onLinkOpen(record)}>
       <Icon name="calendarPlus" />
       Googleカレンダーに追加
     </a>

@@ -3,7 +3,7 @@ import "server-only";
 import { CALENDAR_PLACEMENTS, type ActivityStatus, type CalendarPlacement } from "@/lib/admin-constants";
 import { shiftJstDate, todayJst } from "@/lib/date";
 import { LINE_PLACEMENTS, type LinePlacement } from "@/lib/line-placements";
-import type { TrackEventType } from "@/lib/track";
+import type { TrackEventType } from "@/lib/track-events";
 import type { Post } from "@/types/notion";
 import { getVisiblePosts, readEvents, statusOf, WEEK_DAYS } from "./shared";
 

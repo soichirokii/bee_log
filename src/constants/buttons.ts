@@ -7,8 +7,9 @@ const BUTTON_SHAPE = "items-center min-h-12 rounded-full font-bold text-base";
 const WITH_ARROW = "gap-4 pl-7 pr-2 py-2 whitespace-nowrap";
 const WITHOUT_ARROW = "justify-center gap-2 px-7 py-3 whitespace-nowrap";
 // 矢印のないボタンの押下（幅いっぱいのものは浅く）。色は --dur-fast、縮みは --press-dur（押すと速く、離すとゆっくり）
-const PRESS = "[transition:color_var(--dur-fast)_var(--ease-enter),background-color_var(--dur-fast)_var(--ease-enter),border-color_var(--dur-fast)_var(--ease-enter),transform_var(--press-dur)_var(--ease-enter)] active:scale-press";
-const PRESS_WIDE = "[transition:color_var(--dur-fast)_var(--ease-enter),background-color_var(--dur-fast)_var(--ease-enter),border-color_var(--dur-fast)_var(--ease-enter),transform_var(--press-dur)_var(--ease-enter)] active:scale-press-wide";
+const PRESS_TRANSITION = "[transition:color_var(--dur-fast)_var(--ease-enter),background-color_var(--dur-fast)_var(--ease-enter),border-color_var(--dur-fast)_var(--ease-enter),transform_var(--press-dur)_var(--ease-enter)]";
+const PRESS = `${PRESS_TRANSITION} active:scale-press`;
+const PRESS_WIDE = `${PRESS_TRANSITION} active:scale-press-wide`;
 // 幅いっぱいのときは、文字が見た目の中央に来るよう、左の余白をカプセル＋間隔＋右余白（52+16+8px）にそろえる
 const FULL_WIDTH_WITH_ARROW = "flex w-full gap-4 pl-[76px] pr-2 py-2 whitespace-nowrap";
 // 幅いっぱいのボタンの中で、文字を中央に置く span 用
@@ -47,7 +48,7 @@ export const LINE_BUTTON_CLASS = `${FOLLOW_BUTTON_SHAPE_CLASS} bg-[#06C755] text
 export const APPLY_BUTTON_DISABLED_CLASS = `flex w-full ${BUTTON_SHAPE} ${WITHOUT_ARROW} bg-line text-navy cursor-not-allowed`;
 
 // チップ（タグ・締切の月・絞り込みの選択肢）の押下。少し縮む（速さはボタンと同じ）
-export const CHIP_PRESS_CLASS = "[transition:color_var(--dur-fast)_var(--ease-enter),background-color_var(--dur-fast)_var(--ease-enter),border-color_var(--dur-fast)_var(--ease-enter),transform_var(--press-dur)_var(--ease-enter)] active:scale-press";
+export const CHIP_PRESS_CLASS = PRESS;
 // カード（活動カード・締切の月のカード）の hover。線と影はすぐ応える（--dur-base）。
 // 写真の拡大は大きく動くのでゆっくり（--dur-slow、ActivityCard の IMAGE_ZOOM_CLASS）。
 // 押下の縮みは --press-dur（押すと速く、離すとゆっくり）にするため、transition は性質ごとに書く

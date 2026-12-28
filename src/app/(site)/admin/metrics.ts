@@ -16,6 +16,7 @@ export const METRICS: Record<DailyMetric, { label: string; color: string }> = {
 export const APPLY_RATE_LABEL = "応募率";
 export const FILTER_COLOR = GRAY_MID;
 export const EMPTY_MESSAGE = "まだデータがありません";
+export const LOAD_FAILED_MESSAGE = "データを読めませんでした。時間をおいて開き直してください。";
 
 const numberFmt = new Intl.NumberFormat("ja-JP");
 export const formatNumber = (value: number) => numberFmt.format(value);

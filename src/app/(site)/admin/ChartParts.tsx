@@ -69,8 +69,8 @@ export function DetailCard({
   );
 }
 
-export function EmptyState() {
-  return <p className="py-10 text-center text-sm text-navy-sub">{EMPTY_MESSAGE}</p>;
+export function EmptyState({ message = EMPTY_MESSAGE }: { message?: string }) {
+  return <p className="py-10 text-center text-sm text-navy-sub">{message}</p>;
 }
 
 // 表の続きを開く・閉じるボタン。previewLabel は閉じたときに出る範囲（"上位10件" など）

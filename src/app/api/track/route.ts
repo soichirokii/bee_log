@@ -1,19 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAllowedOrigin } from "@/lib/origin";
 import { describeSupabaseConfig, getSupabase } from "@/lib/supabase";
+import { TRACK_EVENT_TYPES } from "@/lib/track-events";
 
-const EVENT_TYPES = new Set([
-  "page_view",
-  "card_click",
-  "filter_apply",
-  "apply_click",
-  "search",
-  "session_start",
-  "apply_view",
-  "share_click",
-  "line_click",
-  "calendar_click",
-]);
+const EVENT_TYPES: ReadonlySet<string> = new Set(TRACK_EVENT_TYPES);
 const MAX_METADATA_BYTES = 2 * 1024;
 const MAX_ID_LENGTH = 100;
 const MAX_SESSION_ID_LENGTH = 64;
