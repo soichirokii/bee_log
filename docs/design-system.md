@@ -467,7 +467,7 @@ CTA・FAB は押下時に影を縮めて沈む表現: `active:shadow-[0_2px_0_#0
 
 - SNS（Instagram / X / LINE）のロゴ：`SocialIcons`・`LineIcon`。
 - ハンバーガー（Navbar、span 3本）：× へ変わる動きがあるため。
-- 飾りの絵：お問い合わせのハチ、掲載基準のチェック、About（リッチレイヤー）の中。
+- 飾りの絵：お問い合わせと「BEE logのひとこと」のハチ（`PeekingBee`）、掲載基準のチェック、About（リッチレイヤー）の中。
 
 ### 11.3 ブランド画像（[public/](../public)）
 

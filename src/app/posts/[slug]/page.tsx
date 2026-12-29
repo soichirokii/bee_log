@@ -14,6 +14,7 @@ import DeadlineBlock from "@/app/components/DeadlineBlock";
 import TagChip from "@/app/components/TagChip";
 import TrackPageView from "@/app/components/TrackPageView";
 import TrackApplyView from "@/app/components/TrackApplyView";
+import PeekingBee from "@/app/components/PeekingBee";
 import SiteFooter from "@/app/components/SiteFooter";
 import Navbar from "@/app/components/Navbar";
 import Breadcrumbs from "@/app/components/Breadcrumbs";
@@ -225,8 +226,9 @@ export default async function PostDetailPage({
 
             {/* BEE logのひとこと：編集部（現役の高校生）がこの活動をすすめる理由。Notion「ひとこと」が空なら出さない */}
             {post.comment && (
-              <section aria-labelledby="beelog-comment-heading" className="mb-8 rounded-2xl border border-line bg-white p-5 md:p-6">
-                <h2 id="beelog-comment-heading" className="text-sm font-bold text-navy mb-2">
+              <section aria-labelledby="beelog-comment-heading" className="relative mt-16 mb-8 rounded-card bg-yellow/30 p-5 md:mt-20 md:p-6">
+                <PeekingBee />
+                <h2 id="beelog-comment-heading" className="text-navy font-black mb-2">
                   BEE logのひとこと
                 </h2>
                 <p className="text-[#092040] leading-relaxed whitespace-pre-wrap">{post.comment}</p>

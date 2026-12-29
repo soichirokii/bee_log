@@ -9,7 +9,7 @@ import { CHIP_PRESS_CLASS, PRIMARY_BUTTON_CLASS } from "@/constants/buttons";
 import { MARKER_CLASS } from "@/constants/paper";
 import { CONTACT_KINDS, CONTACT_LIMITS, isContactKind, validateContactInput, type ContactErrors, type ContactField, type ContactKind } from "@/lib/contact";
 import { prefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
-import PeekingBee from "./PeekingBee";
+import PeekingBee from "@/app/components/PeekingBee";
 
 const TURNSTILE_SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
