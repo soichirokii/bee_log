@@ -5,11 +5,13 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Post } from "@/types/notion";
 import { coverImageSrc } from "@/lib/cloudinary-url";
+import { useMarqueeDrag } from "@/lib/use-marquee-drag";
 
 // トップのファーストビュー（スマホ・PC共通）：活動のポスターが2列で斜めに流れる。
 // ポスターの大きさは globals.css の .poster-marquee__poster。PCでは画面幅に合わせて大きくし、マウスを乗せている間は止まる。
 // 開いたときに1回だけ、上の列は右から・下の列は少し遅れて左から滑り込み、そのまま流れ続ける。
 // 1列ぶんを2回並べて -50% まで動かし、つなぎ目なく回す。動きの中身は globals.css の .poster-marquee。
+// 列ごとに指・マウスで左右に動かせる。離すと勢いのまま滑って、また流れ出す（useMarqueeDrag）。
 // 飾りとして読み上げ・Tab移動からは外す（同じ活動は下の「おすすめ」「締切が近い」から辿れる）。
 // 画面の外に出たとき・タブが裏に回ったときは流れを止める（data-paused）。
 // 飾りなので FallbackImage（失敗したら noimage を出す）は使わず、読めなかった画像は隠して下地の色を見せる。
@@ -28,17 +30,24 @@ function pickPosters(posts: Post[]): Post[] {
 }
 
 function PosterRow({ posts, direction }: { posts: Post[]; direction: "left" | "right" }) {
+  const { ref, handlers } = useMarqueeDrag<HTMLDivElement>(direction);
   // 上の列は 0 から、下の列は -50% から流れ始めるので、最初に見えるのは
   // 上の列では1回目の並びの先頭、下の列では2回目の並びの先頭から。
   const firstVisible = direction === "left" ? 0 : posts.length;
   return (
     <div className={`poster-marquee__slide poster-marquee__slide--from-${direction === "left" ? "right" : "left"}`}>
-      <div className={`poster-marquee__row poster-marquee__row--${direction} flex w-max gap-3 md:gap-4`}>
+      {/* 右の余白は gap と同じ幅。1列ぶんがちょうど 50% になり、つなぎ目でずれない */}
+      <div
+        ref={ref}
+        {...handlers}
+        className={`poster-marquee__row poster-marquee__row--${direction} flex w-max gap-3 pr-3 md:gap-4 md:pr-4`}
+      >
         {[...posts, ...posts].map((post, index) => (
           <Link
             key={`${post.id}-${index}`}
             href={`/posts/${post.slug}`}
             tabIndex={-1}
+            draggable={false}
             className="poster-marquee__poster relative block aspect-video shrink-0 overflow-hidden rounded-[12px] bg-surface"
           >
             <picture>
@@ -48,6 +57,7 @@ function PosterRow({ posts, direction }: { posts: Post[]; direction: "left" | "r
                 src={coverImageSrc(post.imageUrl, post.id, "wide", 400)}
                 alt=""
                 fill
+                draggable={false}
                 loading={index >= firstVisible && index < firstVisible + EAGER[direction] ? "eager" : "lazy"}
                 className="object-cover"
                 onError={(event) => {
