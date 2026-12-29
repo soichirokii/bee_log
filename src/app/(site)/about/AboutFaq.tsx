@@ -77,7 +77,7 @@ function AboutFaqItem({ item, index }: { item: FaqItem; index: number }) {
         <span className="faq-question-text">
           {item.question}
           <svg className="faq-scribble" viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true">
-            <path pathLength={1} d="M3 7.2 C 70 6.2, 150 7.4, 220 6.4 S 285 5.6, 297 6" />
+            <path d="M3 7.2 C 70 6.2, 150 7.4, 220 6.4 S 285 5.6, 297 6" />
           </svg>
         </span>
         <span className="faq-plus" aria-hidden="true" />
