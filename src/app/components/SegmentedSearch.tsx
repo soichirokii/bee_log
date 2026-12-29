@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CATEGORY_NAMES, GRADES } from "@/constants/categories";
+import { GRADES } from "@/constants/categories";
 import { isImeEnter } from "@/lib/ime";
 import { buildSearchUrl } from "@/lib/search-filters";
 import { track } from "@/lib/track";
@@ -11,7 +11,7 @@ import Icon from "./Icon";
 
 type Segment = "categories" | "grades";
 
-export default function SegmentedSearch({ keyword, onKeywordChange }: { keyword: string; onKeywordChange: (value: string) => void }) {
+export default function SegmentedSearch({ categoryOptions, keyword, onKeywordChange }: { categoryOptions: string[]; keyword: string; onKeywordChange: (value: string) => void }) {
   const router = useRouter();
   const [categories, setCategories] = useState<string[]>([]);
   const [grades, setGrades] = useState<string[]>([]);
@@ -77,7 +77,7 @@ export default function SegmentedSearch({ keyword, onKeywordChange }: { keyword:
         <div key={segment} id={`top-search-${segment}`} inert={open !== segment}
           className={`search-popover absolute left-0 right-0 top-full z-30 mt-2 rounded-card border border-line bg-surface p-5 shadow-card ${open === segment ? "search-popover--open" : ""}`}>
           {segment === "categories" ? (
-            <FilterOptions label="カテゴリ" options={CATEGORY_NAMES} selected={categories} onChange={setCategories} />
+            <FilterOptions label="カテゴリ" options={categoryOptions} selected={categories} onChange={setCategories} />
           ) : (
             <FilterOptions label="対象学年" options={GRADES} selected={grades} onChange={setGrades} />
           )}

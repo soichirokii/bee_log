@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Breadcrumbs from "@/app/components/Breadcrumbs";
-import Footer from "@/app/components/Footer";
+import SiteFooter from "@/app/components/SiteFooter";
 import Navbar from "@/app/components/Navbar";
 import ViewMoreButton from "@/app/components/ViewMoreButton";
 import { formatDeadlineWithYear } from "@/lib/date";
@@ -71,7 +71,7 @@ export default async function DeadlinesPage() {
           </section>
         ))}
       </main>
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

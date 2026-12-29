@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import ActivityCard from "@/app/components/ActivityCard";
 import FilterOptions from "@/app/components/FilterOptions";
 import FreeOnlySwitch from "@/app/components/FreeOnlySwitch";
-import { CATEGORY_NAMES, FORMATS, matchesFormat } from "@/constants/categories";
+import { FORMATS, matchesFormat } from "@/constants/categories";
+import { openCategoryNames } from "@/lib/open-categories";
 import { formatDeadlineWithYear } from "@/lib/date";
 import { groupByDeadlineDate, shortIntro, TARGET_GRADES } from "@/lib/deadline-months";
 import { buildSearchUrl, countActiveFilters, EMPTY_SEARCH_FILTERS, filterPosts, readSearchFilters, type SearchFilters } from "@/lib/search-filters";
@@ -53,7 +54,7 @@ export default function ActivitiesByDeadline({ posts, intro, subject, source, hi
   const activeCount = countActiveFilters(filters);
 
   // 1件もない選択肢は、押しても0件になるだけなので出さない
-  const categories = CATEGORY_NAMES.filter((name) => posts.some((post) => post.category === name));
+  const categories = openCategoryNames(posts, filters.categories);
   const grades = hideGradeFilter ? [] : TARGET_GRADES.filter((name) => posts.some((post) => post.targetGrade.includes(name)));
   const formats = FORMATS.filter((name) => posts.some((post) => matchesFormat(name, post.format)));
 

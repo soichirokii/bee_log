@@ -6,7 +6,7 @@ import ActivitiesByDeadline from "@/app/components/ActivitiesByDeadline";
 import ArrowCapsule from "@/app/components/ArrowCapsule";
 import Breadcrumbs from "@/app/components/Breadcrumbs";
 import { DeadlineMonthPills, DeadlineMonthTiles } from "@/app/components/DeadlineMonthLinks";
-import Footer from "@/app/components/Footer";
+import SiteFooter from "@/app/components/SiteFooter";
 import Navbar from "@/app/components/Navbar";
 import { formatDeadlineWithYear } from "@/lib/date";
 import { compareByDeadline, getDeadlineStatus } from "@/lib/deadline";
@@ -135,7 +135,7 @@ export default async function DeadlineMonthPage({ params }: Params) {
           <DeadlineMonthTiles months={otherMonths} />
         </section>
       )}
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

@@ -18,10 +18,11 @@ import Icon from "../components/Icon";
 import Navbar from "../components/Navbar";
 import SearchCapsule from "../components/SearchCapsule";
 import TagChip from "../components/TagChip";
-import { CATEGORY_NAMES, CATEGORY_TAG_CLASS } from "@/constants/categories";
+import { CATEGORY_TAG_CLASS } from "@/constants/categories";
 import { buildSearchUrl, EMPTY_SEARCH_FILTERS, filterMetadata, filterPosts, pageToShow, readSearchFilters, SEARCH_PAGE_SIZE, type SearchFilters } from "@/lib/search-filters";
 import { categoryListingHeading, categoryListingIntro, isListingCategory } from "@/lib/seo";
 import { fullMonthLabel, monthLabel, openDeadlineMonths } from "@/lib/deadline-months";
+import { openCategoryNames } from "@/lib/open-categories";
 import { track, trackSearch } from "@/lib/track";
 
 // 件数の表示（数字は動かさず、そのまま出す）
@@ -173,6 +174,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
     else scheduleSearchTracking();
   }, [scheduleSearchTracking]);
 
+  const openCategories = useMemo(() => openCategoryNames(posts), [posts]);
   const deadlineMonths = useMemo(() => openDeadlineMonths(posts), [posts]);
   const totalPages = Math.ceil(filtered.length / SEARCH_PAGE_SIZE);
   const page = pageToShow(filters, keyword, totalPages);
@@ -187,7 +189,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
         <aside className="w-64 shrink-0 hidden md:block">
           {/* 画面より長くなるので、下の条件まで届くように中だけスクロールさせる */}
           <div className="sticky top-sticky max-h-[calc(100dvh-var(--sticky-top))] overflow-y-auto p-5">
-            <FilterPanel filters={filters} months={deadlineMonths} onChange={updateFilters} />
+            <FilterPanel filters={filters} categoryOptions={openCategoryNames(posts, selectedCategories)} months={deadlineMonths} onChange={updateFilters} />
           </div>
         </aside>
         <main className="flex-1 min-w-0 md:px-6 md:py-6">
@@ -264,7 +266,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
                 <div className="mt-2 w-full">
                   <p className="text-xs text-navy mb-3">他のカテゴリも見てみよう</p>
                   <div className="flex flex-wrap justify-center gap-2">
-                    {CATEGORY_NAMES.map((cat) => (
+                    {openCategories.map((cat) => (
                       <button
                         key={cat}
                         onClick={() => resetFilters({ categories: [cat] })}
@@ -296,7 +298,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
           />
         </main>
       </div>
-      <Footer />
+      <Footer categories={openCategories} />
     </div>
   );
 }

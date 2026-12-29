@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Navbar from "@/app/components/Navbar";
-import Footer from "@/app/components/Footer";
+import SiteFooter from "@/app/components/SiteFooter";
 import type { LegalDocument } from "@/constants/legal";
 
 const CONTACT_URL = "https://www.beelog-jp.com/contact";
@@ -70,7 +70,7 @@ export default function LegalDocumentView({ document }: { document: LegalDocumen
           <p className="mt-12">{document.enacted}</p>
         </article>
       </main>
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

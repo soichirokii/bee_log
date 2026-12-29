@@ -20,7 +20,7 @@ function BrandRibbon({ className = "" }: { className?: string }) {
   );
 }
 
-export default function AboutContent() {
+export default function AboutContent({ footerCategories }: { footerCategories: string[] }) {
   useEffect(() => {
     const cleanup = initAboutAnimations();
     return cleanup;
@@ -212,7 +212,7 @@ export default function AboutContent() {
         <BrandRibbon className="brand-ribbon-footer" />
       </main>
 
-      <Footer />
+      <Footer categories={footerCategories} />
     </>
   );
 }
