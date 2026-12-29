@@ -4,6 +4,8 @@
    ============================================================ */
 
 .faq-panel {
+  /* 折り返す位置は faq.ts の「|」で決めるので、どのブラウザでも同じにする（auto-phrase を使わない） */
+  word-break: keep-all;
   width: min(880px, 100%);
   margin: 0 auto;
   padding: 0 var(--gutter) clamp(64px, 8vw, 96px);
@@ -75,7 +77,8 @@
   justify-self: start;
 }
 
-/* 開いた質問だけに出る手描き風の下線。開くと左から右へ描かれ、閉じると右から左へ巻き戻る */
+/* 開いた質問だけに出る手描き風の下線。開くと左から右へ描かれ、閉じると右から左へ巻き戻る。
+   破線（stroke-dasharray）で描くと、non-scaling-stroke のせいで 300px より長い質問の線が途中で切れるので、clip-path で見せる幅を変える */
 .faq-scribble {
   position: absolute;
   left: -2px;
@@ -85,6 +88,8 @@
   height: 12px;
   overflow: visible;
   pointer-events: none;
+  clip-path: inset(-4px calc(100% + 4px) -4px -4px);
+  transition: clip-path var(--dur-slow) var(--ease-enter-reverse);
 }
 
 .faq-scribble path {
@@ -93,18 +98,11 @@
   stroke-width: 5px;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  opacity: 0;
-  transition:
-    stroke-dashoffset var(--dur-slow) var(--ease-enter-reverse),
-    opacity 0s linear var(--dur-slow);
 }
 
-.faq-item.is-open .faq-scribble path {
-  stroke-dashoffset: 0;
-  opacity: 1;
-  transition: stroke-dashoffset var(--dur-slow) var(--ease-enter) 80ms, opacity 0s;
+.faq-item.is-open .faq-scribble {
+  clip-path: inset(-4px);
+  transition: clip-path var(--dur-slow) var(--ease-enter) 80ms;
 }
 
 /* ＋ が回転して × になる。ナビのピルと同じ跳ね返りイージングで、閉じるときはそれを巻き戻す */
@@ -158,6 +156,7 @@
 
 .faq-answer-link {
   padding-inline: 0.08em;
+  white-space: nowrap;
   color: var(--navy);
   font-weight: 700;
   text-decoration: none;
