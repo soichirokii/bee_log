@@ -14,12 +14,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { ActivityStat, ApplyRate, DailyPoint, FilterStat, HeatCell, TagStat } from "@/lib/admin-stats";
+import type { ActivityStat, ApplyRate, DailyPoint, FilterStat, HeatCell, SearchInsights as SearchInsightsData, TagStat } from "@/lib/admin-stats";
 import { APPLY_RATE_MIN_VIEWS, DAILY_METRICS, type ActivityStatus } from "@/lib/admin-constants";
 import { fullMonthLabel } from "@/lib/deadline-months";
 import ActivityTitle from "./ActivityTitle";
 import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState, RANGES, Segmented, ShowAllButton } from "./ChartParts";
 import Notes from "./Notes";
+import SearchInsights from "./SearchInsights";
 import {
   APPLY_RATE_LABEL,
   GRAY_DARK,
@@ -34,7 +35,6 @@ import {
 
 const FILTER_LABELS: Record<string, string> = {
   categories: "カテゴリ",
-  grades: "学年",
   formats: "形式",
   periods: "活動期間",
   freeOnly: "参加費無料",
@@ -341,11 +341,13 @@ export function ActivitiesPanel({
   );
 }
 
-export function SearchPanel({ filterStats }: { filterStats: FilterStat[] }) {
+export function SearchPanel({ filterStats, insights }: { filterStats: FilterStat[]; insights: SearchInsightsData | null }) {
   const filterGroups = useMemo(
     () =>
       Object.entries(
         filterStats.reduce<Record<string, FilterStat[]>>((groups, stat) => {
+          // 学年は SearchInsights が人数で出す
+          if (stat.filterName === "grades") return groups;
           (groups[stat.filterName] ??= []).push(stat);
           return groups;
         }, {}),
@@ -353,16 +355,15 @@ export function SearchPanel({ filterStats }: { filterStats: FilterStat[] }) {
     [filterStats],
   );
 
-  if (filterGroups.length === 0) {
-    return (
-      <DetailCard title="絞り込み条件" description="直近1年に選ばれた回数">
-        <EmptyState />
-      </DetailCard>
-    );
-  }
   return (
     <>
+      <SearchInsights insights={insights} />
       <div className="grid gap-4 lg:grid-cols-2">
+        {filterGroups.length === 0 && (
+          <DetailCard title="絞り込み条件" description="直近1年に選ばれた回数">
+            <EmptyState />
+          </DetailCard>
+        )}
         {filterGroups.map(([filterName, stats]) => (
           <DetailCard
             key={filterName}
@@ -381,7 +382,12 @@ export function SearchPanel({ filterStats }: { filterStats: FilterStat[] }) {
         ))}
       </div>
       <Notes>
-        <li>人数ではなく回数です。同じ人が何度も選ぶと、そのぶん増えます。</li>
+        <li>「学年」は、学年の条件を選んだ人だけの内訳です。選ばずに見ている人の学年は分かりません。先生や保護者が選んだ分も入ります。</li>
+        <li>学年を2つ以上選んだ人はそれぞれに数えるので、合計が100%を超えることがあります。</li>
+        <li>スマホのトップの「中学生」ボタンは、ほかの学年のボタンがなく比べられないので、「学年」には入れていません。</li>
+        <li>人数は端末の数です。同じ人がスマホとPCで見ると2人になります。</li>
+        <li>「検索された言葉」は、入力が1.5秒止まった時点の言葉も数えるので、打ちかけの言葉が混じることがあります。</li>
+        <li>「学年」と「検索された言葉」の人数のほかは回数です。同じ人が何度も選ぶと、そのぶん増えます。</li>
         <li>1年より前の分は消えます。</li>
       </Notes>
     </>

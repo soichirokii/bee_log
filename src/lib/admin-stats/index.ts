@@ -2,4 +2,5 @@
 export * from "./activities";
 export * from "./ai";
 export * from "./button-clicks";
+export * from "./searches";
 export * from "./social";

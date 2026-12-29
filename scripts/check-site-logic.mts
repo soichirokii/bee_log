@@ -26,6 +26,7 @@ const { countActiveFilters, EMPTY_SEARCH_FILTERS, filterMetadata, pageToShow } =
 const { postScheduleSteps } = (await import(srcFile("lib/schedule"))) as typeof import("../src/lib/schedule");
 const { pickPopularTags } = (await import(srcFile("lib/popular-tags"))) as typeof import("../src/lib/popular-tags");
 const { readAllRows } = (await import(srcFile("lib/admin-stats/read-all-rows"))) as typeof import("../src/lib/admin-stats/read-all-rows");
+const { countSearches } = (await import(srcFile("lib/admin-stats/count-searches"))) as typeof import("../src/lib/admin-stats/count-searches");
 const { verifyCronAuth } = (await import(srcFile("lib/cron-auth"))) as typeof import("../src/lib/cron-auth");
 
 let failures = 0;
@@ -75,6 +76,26 @@ console.error = (...args: unknown[]) => void logged.push(args[0]);
 check("読めなければ null", await readAllRows("test", () => Promise.resolve({ data: null, error: { code: "42P01", message: "missing" } })), null);
 console.error = consoleError;
 check("読めなかったことをログに残す", logged, ["[admin] test select failed"]);
+
+const filterEvent = (session_id: string, grades: string[], source?: string, categories: string[] = []) => ({ session_id, metadata: { grades, categories, source } });
+const searchEvent = (session_id: string, keyword: string, result_count: number) => ({ session_id, metadata: { keyword, result_count } });
+const searches = countSearches(
+  [
+    filterEvent("a", ["高校生"], "top_search", ["研究・論文"]),
+    filterEvent("a", ["高校生"], "search_ui"),
+    filterEvent("b", ["高校生", "大学生"], "search_ui"),
+    filterEvent("c", ["中学生"], "top_chip"),
+    filterEvent("d", ["中学生"]),
+  ],
+  [searchEvent("a", "ＡＩ ", 3), searchEvent("a", "ai", 3), searchEvent("c", "AI", 0), searchEvent("b", " ", 0), searchEvent("b", "宇宙", 0)],
+);
+check("学年は端末の数で数え、トップの中学生チップと古い記録は入れない", searches.grades.map(({ grade, deviceCount, share }) => [grade, deviceCount, share]), [["中学生", 0, 0], ["高校生", 2, 100], ["大学生", 1, 50]]);
+check("その学年の人が選んだカテゴリと検索した言葉", [searches.grades[1].categories, searches.grades[1].keywords], [["研究・論文"], ["ai", "宇宙"]]);
+check("全角・大文字の違いは同じ言葉にし、結果0件も数える", searches.keywords, [
+  { keyword: "ai", deviceCount: 2, searchCount: 3, zeroResultCount: 1 },
+  { keyword: "宇宙", deviceCount: 1, searchCount: 1, zeroResultCount: 1 },
+]);
+check("記録がなくても割合は0", countSearches([], []).grades.map(({ share }) => share), [0, 0, 0]);
 
 // About の CSS は、画面を移ったあとも読み込まれたまま残る。全体に効く書き方があると他のページの見た目が変わる
 const aboutStyles = new URL("../src/app/(site)/about/styles/", import.meta.url);

@@ -37,14 +37,14 @@ export const statusOf = (post: Post | undefined): ActivityStatus => {
   return getDeadlineStatus(post.deadline).kind === "closed" ? "closed" : "open";
 };
 
-type EventRow = { activity_id: string | null; metadata: Record<string, unknown> | null; created_at: string };
+type EventRow = { session_id: string; activity_id: string | null; metadata: Record<string, unknown> | null; created_at: string };
 
 // 1種類の記録を、since 以降ぶんすべて読む（since なしは保存している1年ぶん）。読めなければ null
 export async function readEvents(eventType: string, since?: string): Promise<EventRow[] | null> {
   const supabase = getSupabase();
   if (!supabase) return null;
   return readAllRows<EventRow>("events", (from, to) => {
-    const query = supabase.from("events").select("activity_id, metadata, created_at").eq("event_type", eventType);
+    const query = supabase.from("events").select("session_id, activity_id, metadata, created_at").eq("event_type", eventType);
     return (since ? query.gte("created_at", since) : query).order("id").range(from, to);
   });
 }
