@@ -14,7 +14,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { ActivityStat, ApplyRate, DailyPoint, FilterStat, HeatCell, SearchInsights as SearchInsightsData, TagStat } from "@/lib/admin-stats";
+import type { ActivityStat, ApplyRate, DailyPoint, FilterStat, HeatCell, SearchLog, TagStat } from "@/lib/admin-stats";
 import { APPLY_RATE_MIN_VIEWS, DAILY_METRICS, type ActivityStatus } from "@/lib/admin-constants";
 import { fullMonthLabel } from "@/lib/deadline-months";
 import ActivityTitle from "./ActivityTitle";
@@ -341,7 +341,7 @@ export function ActivitiesPanel({
   );
 }
 
-export function SearchPanel({ filterStats, insights }: { filterStats: FilterStat[]; insights: SearchInsightsData | null }) {
+export function SearchPanel({ filterStats, log }: { filterStats: FilterStat[]; log: SearchLog | null }) {
   const filterGroups = useMemo(
     () =>
       Object.entries(
@@ -357,7 +357,7 @@ export function SearchPanel({ filterStats, insights }: { filterStats: FilterStat
 
   return (
     <>
-      <SearchInsights insights={insights} />
+      <SearchInsights log={log} />
       <div className="grid gap-4 lg:grid-cols-2">
         {filterGroups.length === 0 && (
           <DetailCard title="絞り込み条件" description="直近1年に選ばれた回数">
@@ -386,8 +386,9 @@ export function SearchPanel({ filterStats, insights }: { filterStats: FilterStat
         <li>学年を2つ以上選んだ人はそれぞれに数えるので、合計が100%を超えることがあります。</li>
         <li>スマホのトップの「中学生」ボタンは、ほかの学年のボタンがなく比べられないので、「学年」には入れていません。</li>
         <li>人数は端末の数です。同じ人がスマホとPCで見ると2人になります。</li>
-        <li>「検索された言葉」は、入力が1.5秒止まった時点の言葉も数えるので、打ちかけの言葉が混じることがあります。</li>
-        <li>「学年」と「検索された言葉」の人数のほかは回数です。同じ人が何度も選ぶと、そのぶん増えます。</li>
+        <li>打ちかけの言葉（「プロ」のあとすぐ「プログラミング」など）は、なるべく除いています。</li>
+        <li>「探し方のログ」は新しい100件までです。30分以上空いたら別の1件に分けます。だれなのかは分かりません。絞り込みの件数は、この画面を反映したあとの分から出ます。</li>
+        <li>カテゴリや形式などの棒グラフは、人数ではなく回数です。同じ人が何度も選ぶと、そのぶん増えます。</li>
         <li>1年より前の分は消えます。</li>
       </Notes>
     </>

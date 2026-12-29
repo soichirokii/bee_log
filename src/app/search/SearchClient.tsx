@@ -84,7 +84,7 @@ function SearchInner({ posts, popularTags, keyword, setKeyword }: {
     const next = { ...filters, keyword, page: 1, ...patch };
     const metadata = filterMetadata(next);
     if (JSON.stringify(metadata) !== JSON.stringify(filterMetadata(filters))) {
-      void track("filter_apply", { metadata: { ...metadata, source: "search_ui" } });
+      void track("filter_apply", { metadata: { ...metadata, result_count: filterPosts(posts, next).length, source: "search_ui" } });
     }
     startTransition(() => {
       setOptimisticFilters(next);
