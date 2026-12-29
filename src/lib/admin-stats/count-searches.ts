@@ -31,7 +31,16 @@ export type GradeSearchStat = {
   keywords: string[];
 };
 export type KeywordStat = { keyword: string; deviceCount: number; searchCount: number; openCount: number; zeroResultCount: number };
-export type SearchInsights = { deviceCount: number; gradeDeviceCount: number; grades: GradeSearchStat[]; keywords: KeywordStat[] };
+export type CategorySearchStat = { category: string; deviceCount: number; share: number };
+export type SearchInsights = {
+  deviceCount: number;
+  gradeDeviceCount: number;
+  grades: GradeSearchStat[];
+  /** カテゴリを選んだ人の数と割合。多い順 */
+  categoryDeviceCount: number;
+  categories: CategorySearchStat[];
+  keywords: KeywordStat[];
+};
 
 const TOP_COUNT = 3;
 const VISIT_GAP_MS = 30 * 60_000;
@@ -45,7 +54,8 @@ const countOrNull = (value: unknown): number | null => (typeof value === "number
 const percent = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);
 
 // 全角と半角、大文字と小文字、空白の数の違いは同じ言葉として数える
-const normalizeKeyword = (value: unknown): string => text(value).normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+const cleanKeyword = (value: unknown): string => text(value).normalize("NFKC").trim().replace(/\s+/g, " ");
+const normalizeKeyword = (value: unknown): string => cleanKeyword(value).toLowerCase();
 
 const isFilter = (event: SearchLogEvent) => event.type === "filter_apply" && Boolean(event.metadata?.source);
 const isSearch = (event: SearchLogEvent) => event.type === "search" && normalizeKeyword(event.metadata?.keyword) !== "";
@@ -111,6 +121,8 @@ export function countSearches(events: SearchLogEvent[]): SearchInsights {
   const byGrade = new Map<string, Set<string>>();
   const byCategory = new Map<string, Set<string>>();
   const byKeyword = new Map<string, Set<string>>();
+  // 画面に出す書き方（"ai" ではなく、最初に検索されたときの "AI"）
+  const keywordLabels = new Map<string, string>();
   const opened = new Set<string>();
   const applied = new Set<string>();
   const keywordCounts = new Map<string, { searchCount: number; openCount: number; zeroResultCount: number }>();
@@ -130,6 +142,7 @@ export function countSearches(events: SearchLogEvent[]): SearchInsights {
         hasSearched = true;
         const keyword = normalizeKeyword(event.metadata?.keyword);
         pendingKeyword = keyword;
+        if (!keywordLabels.has(keyword)) keywordLabels.set(keyword, cleanKeyword(event.metadata?.keyword));
         addTo(byKeyword, keyword, device);
         const counts = keywordCounts.get(keyword) ?? { searchCount: 0, openCount: 0, zeroResultCount: 0 };
         counts.searchCount += 1;
@@ -148,6 +161,8 @@ export function countSearches(events: SearchLogEvent[]): SearchInsights {
 
   // 学年を2つ選んだ端末もあるので、割合の合計は100%を超えることがある
   const gradeDeviceCount = new Set(GRADES.flatMap((grade) => [...(byGrade.get(grade) ?? [])])).size;
+  const categoryDeviceCount = new Set([...byCategory.values()].flatMap((devices) => [...devices])).size;
+  const labelOf = (keyword: string) => keywordLabels.get(keyword) ?? keyword;
   return {
     deviceCount: new Set(visits.map(({ device }) => device)).size,
     gradeDeviceCount,
@@ -160,11 +175,15 @@ export function countSearches(events: SearchLogEvent[]): SearchInsights {
         openRate: percent(countIn(opened, devices), devices.size),
         applyRate: percent(countIn(applied, devices), devices.size),
         categories: topAmong(byCategory, devices),
-        keywords: topAmong(byKeyword, devices),
+        keywords: topAmong(byKeyword, devices).map(labelOf),
       };
     }),
+    categoryDeviceCount,
+    categories: [...byCategory]
+      .map(([category, devices]) => ({ category, deviceCount: devices.size, share: percent(devices.size, categoryDeviceCount) }))
+      .sort((a, b) => b.deviceCount - a.deviceCount || a.category.localeCompare(b.category, "ja")),
     keywords: [...keywordCounts]
-      .map(([keyword, counts]) => ({ keyword, deviceCount: byKeyword.get(keyword)?.size ?? 0, ...counts }))
+      .map(([keyword, counts]) => ({ keyword: labelOf(keyword), deviceCount: byKeyword.get(keyword)?.size ?? 0, ...counts }))
       .sort((a, b) => b.deviceCount - a.deviceCount || b.searchCount - a.searchCount || a.keyword.localeCompare(b.keyword, "ja")),
   };
 }

@@ -100,12 +100,13 @@ const searchLog = ([
 const searches = countSearches(searchLog);
 check("探した人だけを端末の数で数える", searches.deviceCount, 3);
 check("学年は端末の数で数え、トップの中学生チップと古い記録は入れない", searches.grades.map(({ grade, deviceCount, share }) => [grade, deviceCount, share]), [["中学生", 0, 0], ["高校生", 2, 100], ["大学生", 1, 50]]);
-check("その学年の人が選んだカテゴリ・検索した言葉・記事を開いた割合", [searches.grades[1].categories, searches.grades[1].keywords, searches.grades[1].openRate, searches.grades[1].applyRate], [["研究・論文"], ["ai", "プログラミング"], 50, 50]);
+check("その学年の人が選んだカテゴリ・検索した言葉・記事を開いた割合", [searches.grades[1].categories, searches.grades[1].keywords, searches.grades[1].openRate, searches.grades[1].applyRate], [["研究・論文"], ["AI", "プログラミング"], 50, 50]);
 check("全角・大文字の違いは同じ言葉にし、打ちかけは除く。開いたのは検索1回につき1回まで", searches.keywords, [
-  { keyword: "ai", deviceCount: 2, searchCount: 2, openCount: 0, zeroResultCount: 1 },
+  { keyword: "AI", deviceCount: 2, searchCount: 2, openCount: 0, zeroResultCount: 1 },
   { keyword: "プログラミング", deviceCount: 1, searchCount: 1, openCount: 1, zeroResultCount: 0 },
 ]);
 const visits = listSearchVisits(searchLog, 10);
+check("カテゴリは選んだ人の数", [searches.categoryDeviceCount, searches.categories], [1, [{ category: "研究・論文", deviceCount: 1, share: 100 }]]);
 check("探し方のログは新しい順で、30分空いたら分け、探していない人は出さない", visits.map(({ startedAt }) => startedAt.slice(11, 16)), ["12:10", "12:00", "11:00", "10:00"]);
 check("探し方のログは、選び終わった条件から応募ボタンまで順に出す", visits[3], {
   startedAt: "2026-12-01T10:00:00+09:00",
