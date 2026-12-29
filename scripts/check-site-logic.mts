@@ -23,6 +23,7 @@ const { formatJstDateRange, todayJst } = (await import(srcFile("lib/date"))) as 
 const { compareByDeadline } = (await import(srcFile("lib/deadline"))) as typeof import("../src/lib/deadline");
 const { monthOptionLabel } = (await import(srcFile("lib/deadline-months"))) as typeof import("../src/lib/deadline-months");
 const { countActiveFilters, EMPTY_SEARCH_FILTERS, filterMetadata, pageToShow } = (await import(srcFile("lib/search-filters"))) as typeof import("../src/lib/search-filters");
+const { openCategoryNames } = (await import(srcFile("lib/open-categories"))) as typeof import("../src/lib/open-categories");
 const { postScheduleSteps } = (await import(srcFile("lib/schedule"))) as typeof import("../src/lib/schedule");
 const { pickPopularTags } = (await import(srcFile("lib/popular-tags"))) as typeof import("../src/lib/popular-tags");
 const { readAllRows } = (await import(srcFile("lib/admin-stats/read-all-rows"))) as typeof import("../src/lib/admin-stats/read-all-rows");
@@ -66,6 +67,11 @@ check("どちらもなければ日程を出さない", schedule(""), []);
 const openPosts = [["探究", "AI"], ["AI"], ["環境"]].map((tags) => ({ tags }));
 check("募集中の活動にないタグは、よく見られていても出さない", pickPopularTags(openPosts, ["終わった活動", "環境"], 5), ["環境", "AI", "探究"]);
 check("人気のタグは決めた数まで", pickPopularTags(openPosts, [], 2), ["AI", "探究"]);
+
+const categorized = [{ category: "奨学金" }, { category: "イベント" }, { category: "イベント" }];
+check("募集中の活動がないカテゴリは出さない", openCategoryNames(categorized), ["イベント", "奨学金"]);
+check("選択中のカテゴリは0件でも残す", openCategoryNames(categorized, ["インターンシップ"]), ["インターンシップ", "イベント", "奨学金"]);
+check("活動がなければカテゴリも出さない", openCategoryNames([]), []);
 
 const table = Array.from({ length: 2500 }, (_, id) => ({ id }));
 const readTable = (from: number, to: number) => Promise.resolve({ data: table.slice(from, Math.min(to + 1, from + 1000)), error: null });

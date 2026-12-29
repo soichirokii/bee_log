@@ -5,11 +5,12 @@ import { focusablesIn } from "@/lib/focusable";
 import { createPortal, flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import type { Post } from "@/types/notion";
-import { CATEGORY_NAMES, GRADES, FORMATS } from "@/constants/categories";
+import { GRADES, FORMATS } from "@/constants/categories";
 import { NAVY_BUTTON_CLASS } from "@/constants/buttons";
 import { isImeEnter } from "@/lib/ime";
 import { buildSearchUrl, countActiveFilters, countFilteredPosts, EMPTY_SEARCH_FILTERS, filterMetadata, type SearchFilters } from "@/lib/search-filters";
 import { DEADLINES_LABEL, monthOptionLabel, openDeadlineMonths } from "@/lib/deadline-months";
+import { openCategoryNames } from "@/lib/open-categories";
 import { inertOthers } from "@/lib/inert-others";
 import { lockPageScroll, trapTab } from "@/lib/modal";
 import { useCloseRequest } from "@/lib/use-close-request";
@@ -151,7 +152,7 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
                       <DeadlineMonthPills months={deadlineMonths} scroll onNavigate={close} />
                     </nav>}
                     {popularTags.length > 0 && <FilterOptions label="人気のタグ" options={popularTags} selected={draft.tag ? [draft.tag] : []} multiple={false} onChange={([tag = ""]) => update({ tag })} />}</div>
-                  : key === "categories" ? <FilterOptions label="カテゴリ" options={CATEGORY_NAMES} selected={draft.categories} onChange={(categories) => update({ categories })} />
+                  : key === "categories" ? <FilterOptions label="カテゴリ" options={openCategoryNames(posts, draft.categories)} selected={draft.categories} onChange={(categories) => update({ categories })} />
                   : key === "grades" ? <FilterOptions label="対象学年" options={GRADES} selected={draft.grades} onChange={(grades) => update({ grades })} />
                   : key === "month" ? <FilterOptions label="締切の月" options={monthOptions.map(({ month }) => month)} labelOf={(month) => monthOptionLabel(month, monthOptions)} selected={draft.month ? [draft.month] : []} multiple={false} onChange={([month = ""]) => update({ month })} />
                   : <div className="space-y-4"><FilterOptions label="形式" options={FORMATS} selected={draft.formats} multiple={false} onChange={(formats) => update({ formats })} />

@@ -14,7 +14,7 @@ import DeadlineBlock from "@/app/components/DeadlineBlock";
 import TagChip from "@/app/components/TagChip";
 import TrackPageView from "@/app/components/TrackPageView";
 import TrackApplyView from "@/app/components/TrackApplyView";
-import Footer from "@/app/components/Footer";
+import SiteFooter from "@/app/components/SiteFooter";
 import Navbar from "@/app/components/Navbar";
 import Breadcrumbs from "@/app/components/Breadcrumbs";
 import { CATEGORY_TAG_CLASS } from "@/constants/categories";
@@ -305,7 +305,7 @@ export default async function PostDetailPage({
       {showMobileApplyBar && (
         <MobileApplyButton applyUrl={applyUrl} deadline={post.deadline} deadlineStatus={deadlineStatus} activityId={post.id} activityTitle={post.title} slug={post.slug} />
       )}
-      <Footer />
+      <SiteFooter />
       {showMobileApplyBar && <MobileApplyBarSpacer applyUrl={applyUrl} deadline={post.deadline} deadlineStatus={deadlineStatus} />}
     </div>
   );

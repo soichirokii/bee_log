@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import ActivitiesByDeadline from "@/app/components/ActivitiesByDeadline";
 import ArrowCapsule from "@/app/components/ArrowCapsule";
 import Breadcrumbs from "@/app/components/Breadcrumbs";
-import Footer from "@/app/components/Footer";
+import SiteFooter from "@/app/components/SiteFooter";
 import Navbar from "@/app/components/Navbar";
 import { CARD_MOTION_CLASS } from "@/constants/buttons";
 import { safeJsonLd } from "@/lib/json-ld";
@@ -100,7 +100,7 @@ export default async function TopicPage({ params }: Params) {
           </ul>
         </section>
       )}
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

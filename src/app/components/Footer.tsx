@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { CATEGORIES } from "@/constants/categories";
 import { DEADLINES_LABEL, DEADLINES_PATH } from "@/lib/deadline-months";
 import { categoryListingPath } from "@/lib/seo";
 import { CONTACT_LISTING_PATH, EDITORIAL_POLICY_LABEL, EDITORIAL_POLICY_PATH, INSTAGRAM_URL, NAV_LINKS, X_URL } from "@/lib/site-links";
@@ -13,7 +12,8 @@ import { LOGO_IMAGE } from "@/constants/site";
 // hover で少し薄くなる（globals.css の .text-link）。flex-col の中で幅いっぱいに伸びないよう self-start
 const LINK_CLASS = "self-start text-[#092040] font-bold text-sm";
 
-export default function Footer() {
+/** categories：リンクを出すカテゴリ（募集中の活動があるもの。lib/open-categories.ts） */
+export default function Footer({ categories }: { categories: string[] }) {
   return (
     <footer className="bg-[#FFFFF0] border-t-2 border-[#092040]">
       {/* 上部 */}
@@ -70,19 +70,21 @@ export default function Footer() {
             </ul>
 
             {/* カテゴリ */}
-            <div className="flex flex-col gap-3 min-w-[180px]">
-              <span className="text-[#092040] font-bold text-sm">カテゴリ</span>
-              <ul className="grid grid-cols-2 gap-x-6 gap-y-2">
-                {CATEGORIES.map((cat) => (
-                  <li key={cat.slug} className="flex flex-col">
-                    <Link href={categoryListingPath(cat.name)}
-                      className="self-start text-[#092040] text-xs text-link">
-                      {cat.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {categories.length > 0 && (
+              <div className="flex flex-col gap-3 min-w-[180px]">
+                <span className="text-[#092040] font-bold text-sm">カテゴリ</span>
+                <ul className="grid grid-cols-2 gap-x-6 gap-y-2">
+                  {categories.map((name) => (
+                    <li key={name} className="flex flex-col">
+                      <Link href={categoryListingPath(name)}
+                        className="self-start text-[#092040] text-xs text-link">
+                        {name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* 条件別のまとめ */}
             <div className="flex flex-col gap-3">

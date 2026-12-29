@@ -11,6 +11,11 @@ import "./styles/contact.css";
 import AboutContent from "./AboutContent";
 import { faqPageJsonLd } from "./faq";
 import { safeJsonLd } from "@/lib/json-ld";
+import { getPublishedPosts } from "@/lib/notion";
+import { openCategoryNames } from "@/lib/open-categories";
+
+// フッターのカテゴリを、募集中の活動に合わせて更新する（lib/notion.ts の REVALIDATE と同じ）
+export const revalidate = 1800;
 
 export const metadata: Metadata = {
   title: { absolute: "BEE logとは｜10代のための探究メディア" },
@@ -21,11 +26,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const footerCategories = openCategoryNames(await getPublishedPosts());
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(faqPageJsonLd) }} />
-      <AboutContent />
+      <AboutContent footerCategories={footerCategories} />
     </>
   );
 }

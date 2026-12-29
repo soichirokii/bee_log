@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Navbar from "@/app/components/Navbar";
-import Footer from "@/app/components/Footer";
+import SiteFooter from "@/app/components/SiteFooter";
 import { GRID_PAPER_CLASS, MARKER_CLASS } from "@/constants/paper";
 import ContactForm from "./ContactForm";
+
+// フッターのカテゴリを、募集中の活動に合わせて更新する（lib/notion.ts の REVALIDATE と同じ）
+export const revalidate = 1800;
 
 export const metadata: Metadata = {
   title: "お問い合わせ",
@@ -25,7 +28,7 @@ export default function ContactPage() {
           <ContactForm />
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import ArrowCapsule from "@/app/components/ArrowCapsule";
-import Footer from "@/app/components/Footer";
+import SiteFooter from "@/app/components/SiteFooter";
 import Navbar from "@/app/components/Navbar";
 import { PRIMARY_BUTTON_CLASS } from "@/constants/buttons";
 import { GRID_PAPER_CLASS, MARKER_CLASS } from "@/constants/paper";
 import { CONTACT_CORRECTION_PATH, CONTACT_LISTING_PATH, EDITORIAL_POLICY_LABEL, EDITORIAL_POLICY_PATH } from "@/lib/site-links";
+
+// フッターのカテゴリを、募集中の活動に合わせて更新する（lib/notion.ts の REVALIDATE と同じ）
+export const revalidate = 1800;
 
 export const metadata: Metadata = {
   title: EDITORIAL_POLICY_LABEL,
@@ -100,7 +103,7 @@ export default function EditorialPolicyPage() {
           </section>
         </article>
       </main>
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

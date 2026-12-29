@@ -5,14 +5,15 @@ import Navbar from "@/app/components/Navbar";
 import Footer from "@/app/components/Footer";
 import { ALL_OPEN_ACTIVITIES_LABEL } from "@/lib/seo";
 import { getPublishedPosts } from "@/lib/notion";
+import { openCategoryNames } from "@/lib/open-categories";
 import PostCardSection from "./PostCardSection";
 
 // 活動が見つからないとき（公開したことのない下書き・URL の打ち間違いなど）の 404。
 // 締切後に自動で非公開になった活動は、404 にせず「募集終了」の記事ページで残す。
 // ステータスは 404 のまま、募集中の活動へ案内して行き止まりにしない。
 export default async function PostNotFound() {
-  // 締切が近い順の先頭3件。一覧が取れなくても 404 の案内は出す
-  const openPosts = await getPublishedPosts().then((posts) => posts.slice(0, 3), () => []);
+  // 一覧が取れなくても 404 の案内は出す
+  const openPosts = await getPublishedPosts().catch(() => []);
 
   return (
     <div className="min-h-screen bg-[#FFFFF0]">
@@ -31,8 +32,8 @@ export default async function PostNotFound() {
         </div>
       </main>
 
-      <PostCardSection title="募集中の活動" href="/search" linkLabel={ALL_OPEN_ACTIVITIES_LABEL} posts={openPosts} />
-      <Footer />
+      <PostCardSection title="募集中の活動" href="/search" linkLabel={ALL_OPEN_ACTIVITIES_LABEL} posts={openPosts.slice(0, 3)} />
+      <Footer categories={openCategoryNames(openPosts)} />
     </div>
   );
 }

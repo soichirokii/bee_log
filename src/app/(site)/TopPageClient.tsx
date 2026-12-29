@@ -17,6 +17,7 @@ import MobileQuickFilters from "@/app/components/MobileQuickFilters";
 import MobileSwipeRow from "@/app/components/MobileSwipeRow";
 import PosterMarquee from "@/app/components/PosterMarquee";
 import { CATEGORIES } from "@/constants/categories";
+import { openCategoryNames } from "@/lib/open-categories";
 import { ALL_OPEN_ACTIVITIES_LABEL, categoryListingHeading, categoryListingPath } from "@/lib/seo";
 import { compareByDeadline } from "@/lib/deadline";
 import { prefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
@@ -144,6 +145,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
     .filter((post) => post.deadline)
     .sort(compareByDeadline)
     .slice(0, MOBILE_ROW_MAX);
+  const openCategories = useMemo(() => openCategoryNames(posts), [posts]);
   const deadlineMonths = useMemo(() => openDeadlineMonths(posts), [posts]);
   const priorityFeaturedCount = Math.min(featuredPosts.length, 3);
   const priorityFirstCategoryCount = Math.max(0, 3 - priorityFeaturedCount);
@@ -181,7 +183,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
       <div className="hidden md:block">
         <div className="px-16 pt-4 pb-8 bg-[#FFFFF0] border-b border-line">
           <div className="max-w-3xl mx-auto">
-            <SegmentedSearch keyword={keyword} onKeywordChange={setKeyword} />
+            <SegmentedSearch categoryOptions={openCategories} keyword={keyword} onKeywordChange={setKeyword} />
             {popularTags.length > 0 && (
               <div className="flex items-center justify-center gap-3 flex-wrap">
                 <span className="text-[#092040] font-bold text-sm">人気のタグ:</span>
@@ -250,7 +252,7 @@ function TopPageInner({ posts, keyword, setKeyword, popularTags }: {
         </Link>
       </section>
 
-      <Footer />
+      <Footer categories={openCategories} />
     </div>
   );
 }
