@@ -125,13 +125,18 @@ a, button, input, select, textarea, label, summary, [role="button"], [role="swit
   }
 }
 
-/* お問い合わせの紙のふちから、ハチが1回だけ顔を出す */
+/* お問い合わせの紙と「BEE logのひとこと」のふちから、ハチが1回だけ顔を出す。
+   data-waiting は画面に入る前。外れると動き出す（PeekingBee.tsx） */
 @keyframes peekUp {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
 .peeking-bee {
   animation: peekUp var(--dur-reveal) var(--ease-spring) var(--dur-base) backwards;
+}
+.peeking-bee[data-waiting] {
+  animation: none;
+  transform: translateY(100%);
 }
 
 /* 探すページの結果カード。画面に入ると下から順に現れる（--i 番目ほど少し遅れる。メニューのリンクと同じ書き方）。
