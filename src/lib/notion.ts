@@ -303,6 +303,42 @@ async function findArchivedPostBySlug(slug: string): Promise<Post | null> {
   return (await getArchivedPosts()).find((post) => post.slug === slug) ?? null;
 }
 
+// 公開したばかりの記事を slug で直接探す。一覧のキャッシュは期限が切れても1回は古いまま返るので、
+// 一覧だけで判断すると、公開直後の記事が 404 になり、その 404 が30分残る（2026-12-29 に31件で発生）。
+// 問い合わせるのは一覧にもアーカイブにもない slug のときだけ。「見つからない」はキャッシュに残さないよう、例外で抜ける
+class PostNotFoundError extends Error {}
+
+const readPublishedPostBySlug = unstable_cache(
+  async (slug: string): Promise<Post> => {
+    const [post] = await queryAllPosts(
+      {
+        filter: {
+          and: [
+            { property: "公開", checkbox: { equals: true } },
+            { property: "slug", rich_text: { equals: slug } },
+          ],
+        },
+      },
+      { cache: "no-store" },
+    );
+    if (!post) throw new PostNotFoundError(slug);
+    return post;
+  },
+  ["notion-published-by-slug-v1", DATABASE_ID],
+  { revalidate: REVALIDATE },
+);
+
+async function findJustPublishedPostBySlug(slug: string): Promise<Post | null> {
+  // slug に使わない文字が入った URL（ボットのでたらめなアクセスなど）では問い合わせない
+  if (!/^[\w-]{1,100}$/.test(slug)) return null;
+  try {
+    return await readPublishedPostBySlug(slug);
+  } catch (error) {
+    if (error instanceof PostNotFoundError) return null;
+    throw error;
+  }
+}
+
 // 公開中で、応募締切が明日（JST）以前の活動。締切済みかどうかの最終判定は呼び出し側で deadline.ts を使う。
 // 時刻付きの締切（海外の時間帯を含む）を取りこぼさないよう、Notion の絞り込みは1日広めにする
 // 自動非公開（api/unpublish-expired）用なのでキャッシュしない
@@ -417,7 +453,7 @@ export async function getAllPublishedSlugs(): Promise<string[]> {
 }
 
 // slugで1件取得。締切経過後も記事ページが404にならないよう、締切では絞らない。
-// 公開中に見つからなければ、締切後に非公開になった記事（isArchived）も探す。
+// 公開中に見つからなければ、締切後に非公開になった記事（isArchived）、公開したばかりの記事の順に探す。
 // 記事ごとに slug で問い合わせると、ビルドで記事の数だけ通信が増える（429 の一因）。
 // 公開中の全記事の一覧（sitemap・generateStaticParams と同じ問い合わせで、Next.js の Data Cache を共有する）から探す。
 // slug 未設定の記事は一覧でもページIDが slug になっているので、そのまま見つかる
@@ -435,7 +471,7 @@ export const getPostBySlug = cache(async (slug: string): Promise<Post | null> =>
     const post = await getPostById(slug);
     return post?.isPublished ? post : null;
   }
-  return null;
+  return findJustPublishedPostBySlug(slug);
 });
 
 export async function getPostWithContentBySlug(slug: string): Promise<PostWithContent | null> {

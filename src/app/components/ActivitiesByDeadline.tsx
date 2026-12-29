@@ -70,9 +70,10 @@ export default function ActivitiesByDeadline({ posts, intro, subject, source, hi
   const showFilters = posts.length > 1;
 
   return (
+    // 絞り込みを左に出すのは lg から。タブレットで左に出すとカードが細くなりすぎるので、スマホと同じ開閉式にする
     <div className="flex">
       {showFilters && (
-        <aside aria-label="絞り込み" className="hidden w-72 shrink-0 md:block [@media(scripting:none)]:!hidden">
+        <aside aria-label="絞り込み" className="hidden w-72 shrink-0 lg:block [@media(scripting:none)]:!hidden">
           <div className="sticky top-sticky py-8 pl-16">
             <h2 className="mb-4 text-lg font-bold text-navy">絞り込み</h2>
             {filterPanel}
@@ -80,11 +81,11 @@ export default function ActivitiesByDeadline({ posts, intro, subject, source, hi
         </aside>
       )}
 
-      <main className={`min-w-0 flex-1 px-[5vw] py-6 md:py-8 md:pr-16 ${showFilters ? "md:pl-10" : "md:pl-16"}`}>
+      <main className={`min-w-0 flex-1 px-[5vw] py-6 md:py-8 md:pr-16 md:pl-16 ${showFilters ? "lg:pl-10" : ""}`}>
         {intro}
 
         {showFilters && (
-          <div className="mt-5 rounded-card border border-line bg-surface md:hidden [@media(scripting:none)]:hidden">
+          <div className="mt-5 rounded-card border border-line bg-surface lg:hidden [@media(scripting:none)]:hidden">
             <button type="button" aria-expanded={panelOpen} aria-controls={MOBILE_FILTER_ID} onClick={() => setPanelOpen(!panelOpen)}
               className="flex min-h-14 w-full items-center justify-between gap-3 rounded-card px-4 text-left font-bold text-navy">
               絞り込む

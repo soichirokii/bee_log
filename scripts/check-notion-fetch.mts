@@ -293,6 +293,15 @@ console.info("slug は一覧から探し、記事ごとの問い合わせをし�
   const missing = await notion.getPostBySlug("ffffffffffffffffffffffffffffffff");
   check("一覧に無い ID 形式は pages で確かめ、404 なら null", missing === null && calls.some((c) => c.url.includes("/pages/")));
   check("一覧に無い slug は null", (await notion.getPostBySlug("no-such-slug")) === null);
+
+  // 一覧のキャッシュが古く、公開したばかりの記事がまだ入っていないとき
+  const isSlugQuery = (init: { body?: unknown }) => String(init.body).includes('"rich_text"');
+  handler = (_url, init) => json(200, { results: isSlugQuery(init) ? [rawPage(5, "just-published")] : [], has_more: false, next_cursor: null });
+  check("一覧に無くても、公開したばかりの記事は slug で直接見つける", (await notion.getPostBySlug("just-published"))?.title === "活動5");
+  calls.length = 0;
+  check("slug に使わない文字の URL では直接の問い合わせをしない", (await notion.getPostBySlug("a.php")) === null && calls.length === 2, calls.length);
+  handler = (_url, init) => (isSlugQuery(init) ? json(400, { object: "error", code: "validation_error" }) : json(200, { results: [], has_more: false, next_cursor: null }));
+  check("直接の問い合わせの失敗は 404 にせず例外", (await caught(notion.getPostBySlug("just-published"))) instanceof NotionApiError);
 }
 
 console.info("getPostById は 404 だけ null、一時的な失敗は例外");
