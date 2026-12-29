@@ -4,6 +4,8 @@
    ============================================================ */
 
 .faq-panel {
+  /* 折り返す位置は faq.ts の「|」で決めるので、どのブラウザでも同じにする（auto-phrase を使わない） */
+  word-break: keep-all;
   width: min(880px, 100%);
   margin: 0 auto;
   padding: 0 var(--gutter) clamp(64px, 8vw, 96px);
@@ -154,6 +156,7 @@
 
 .faq-answer-link {
   padding-inline: 0.08em;
+  white-space: nowrap;
   color: var(--navy);
   font-weight: 700;
   text-decoration: none;

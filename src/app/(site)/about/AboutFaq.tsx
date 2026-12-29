@@ -1,9 +1,19 @@
 "use client";
 
-import { useRef, useState, type MouseEvent } from "react";
+import { Fragment, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
-import { ABOUT_FAQ, type FaqItem } from "./faq";
+import { ABOUT_FAQ, splitPhrases, type FaqItem } from "./faq";
 import { prefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
+
+// 文節の切れ目（faq.ts の「|」）でだけ折り返す。「BEE」と「log」のあいだは、改行しない空白に替えて離さない
+function PhrasedText({ text }: { text: string }) {
+  return splitPhrases(text.replaceAll("BEE log", "BEE\u00a0log")).map((phrase, index) => (
+    <Fragment key={index}>
+      {index > 0 && <wbr />}
+      {phrase}
+    </Fragment>
+  ));
+}
 
 // 開閉の動きだけを付ける（スクロール演出なし: data-reveal を付けない）。
 // <details> はそのまま使うので、閉じていても答えの文章は HTML に残り、JS が動かなくても開閉できる。
@@ -75,7 +85,7 @@ function AboutFaqItem({ item, index }: { item: FaqItem; index: number }) {
       <summary className="faq-question" onClick={handleSummaryClick}>
         <span className="faq-question-num">Q{index + 1}</span>
         <span className="faq-question-text">
-          {item.question}
+          <PhrasedText text={item.question} />
           <svg className="faq-scribble" viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true">
             <path d="M3 7.2 C 70 6.2, 150 7.4, 220 6.4 S 285 5.6, 297 6" />
           </svg>
@@ -86,7 +96,7 @@ function AboutFaqItem({ item, index }: { item: FaqItem; index: number }) {
         <p className="faq-answer">
           {item.answer.map((part, partIndex) =>
             typeof part === "string" ? (
-              part
+              <PhrasedText key={partIndex} text={part} />
             ) : (
               <Link key={partIndex} href={part.href} className="faq-answer-link">
                 {part.text}
