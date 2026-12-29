@@ -22,7 +22,8 @@ const CARD_CLASS = `group flex h-full flex-col overflow-hidden rounded-card bord
 // 画像の寄り。拡大は外枠にかける（FallbackImage が画像自体に opacity の transition を持つため）
 const IMAGE_ZOOM_CLASS =
   "absolute inset-0 transition-transform duration-slow ease-enter group-hover:scale-[1.04] group-focus-visible:scale-[1.04]";
-// ラベル（対象学年・形式・無料・季節）。色で目立たせず、線だけで並べる
+// ラベル（対象学年・形式・無料・季節）。色で目立たせず、線だけで並べる。
+// カードの幅より長いラベルは中で折り返す（nowrap にすると、狭いカードで右端が切れる）
 const LABEL_CLASS = "border border-line rounded-full px-2 py-0.5 text-xs text-navy";
 
 /** カードに並べるラベル。対象学年は1つにまとめる。
@@ -60,7 +61,7 @@ function CardLabels({ post, detailed = false }: { post: Post; detailed?: boolean
       {labels.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-1.5">
           {labels.map((label) => (
-            <li key={label} className={`${LABEL_CLASS} ${detailed ? "whitespace-normal" : "whitespace-nowrap"}`}>{label}</li>
+            <li key={label} className={LABEL_CLASS}>{label}</li>
           ))}
         </ul>
       )}
