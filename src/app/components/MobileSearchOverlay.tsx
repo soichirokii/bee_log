@@ -129,7 +129,7 @@ export default function MobileSearchOverlay({ posts, popularTags, filters = EMPT
         <form action="/search" role="search" className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => {
           event.preventDefault();
           if (composingRef.current) return;
-          if (countActiveFilters(draft) > 0 || draft.tag) void track("filter_apply", { metadata: { ...filterMetadata(draft), source: advanced ? "search_ui" : "top_search" } });
+          if (countActiveFilters(draft) > 0 || draft.tag) void track("filter_apply", { metadata: { ...filterMetadata(draft), result_count: countFilteredPosts(posts, draft), source: advanced ? "search_ui" : "top_search" } });
           router.push(buildSearchUrl(draft));
           close();
         }}>

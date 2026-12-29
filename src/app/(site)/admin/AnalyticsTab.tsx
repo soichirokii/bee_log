@@ -10,6 +10,7 @@ import {
   getLineClicks,
   getLowApplyActivities,
   getRecentTopActivities,
+  getSearchLog,
   getSocialTraffic,
   getTagRanking,
   summarizeWeek,
@@ -36,6 +37,7 @@ export default async function AnalyticsTab({ view, unhandledCount }: { view: Adm
     lowApply,
     recentTop,
     filterStats,
+    searchLog,
     tagRanking,
     hourlyHeatmap,
     lineClicks,
@@ -50,6 +52,7 @@ export default async function AnalyticsTab({ view, unhandledCount }: { view: Adm
     getLowApplyActivities(),
     getRecentTopActivities(),
     getFilterStats(),
+    getSearchLog(),
     getTagRanking(),
     getHourlyHeatmap(),
     getLineClicks(),
@@ -100,7 +103,7 @@ export default async function AnalyticsTab({ view, unhandledCount }: { view: Adm
               </div>
             ),
           },
-          { view: "search", label: "探され方", panel: <SearchPanel filterStats={filterStats} /> },
+          { view: "search", label: "探され方", panel: <SearchPanel filterStats={filterStats} log={searchLog} /> },
           { view: "trend", label: "推移", panel: <TrendPanel dailySeries={dailySeries} hourlyHeatmap={hourlyHeatmap} /> },
           {
             view: "line",

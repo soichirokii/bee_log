@@ -54,6 +54,13 @@ export const formatJstMonthDay = (value: string) => {
   return Number.isNaN(date.getTime()) ? "" : jstMonthDayFmt.format(date);
 };
 
+// ISO 形式の日時 → 日本時間の "11/25 16:05"
+const jstDateTimeFmt = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+export const formatJstDateTime = (value: string) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : jstDateTimeFmt.format(date);
+};
+
 // LINE の友だち追加ボタンの置き場所
 export const LINE_PLACEMENT_LABELS: Record<LinePlacement, string> = {
   closed: "締切後の記事の案内",

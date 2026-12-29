@@ -14,12 +14,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { ActivityStat, ApplyRate, DailyPoint, FilterStat, HeatCell, TagStat } from "@/lib/admin-stats";
+import type { ActivityStat, ApplyRate, DailyPoint, FilterStat, HeatCell, SearchLog, TagStat } from "@/lib/admin-stats";
 import { APPLY_RATE_MIN_VIEWS, DAILY_METRICS, type ActivityStatus } from "@/lib/admin-constants";
 import { fullMonthLabel } from "@/lib/deadline-months";
 import ActivityTitle from "./ActivityTitle";
 import { AXIS_TICK, ChartTooltip, DetailCard, EmptyState, RANGES, Segmented, ShowAllButton } from "./ChartParts";
 import Notes from "./Notes";
+import SearchInsights, { Disclosure } from "./SearchInsights";
 import {
   APPLY_RATE_LABEL,
   GRAY_DARK,
@@ -33,8 +34,6 @@ import {
 } from "./metrics";
 
 const FILTER_LABELS: Record<string, string> = {
-  categories: "カテゴリ",
-  grades: "学年",
   formats: "形式",
   periods: "活動期間",
   freeOnly: "参加費無料",
@@ -341,11 +340,13 @@ export function ActivitiesPanel({
   );
 }
 
-export function SearchPanel({ filterStats }: { filterStats: FilterStat[] }) {
+export function SearchPanel({ filterStats, log }: { filterStats: FilterStat[]; log: SearchLog | null }) {
   const filterGroups = useMemo(
     () =>
       Object.entries(
         filterStats.reduce<Record<string, FilterStat[]>>((groups, stat) => {
+          // 学年とカテゴリは SearchInsights が人数で出す
+          if (stat.filterName === "grades" || stat.filterName === "categories") return groups;
           (groups[stat.filterName] ??= []).push(stat);
           return groups;
         }, {}),
@@ -353,35 +354,39 @@ export function SearchPanel({ filterStats }: { filterStats: FilterStat[] }) {
     [filterStats],
   );
 
-  if (filterGroups.length === 0) {
-    return (
-      <DetailCard title="絞り込み条件" description="直近1年に選ばれた回数">
-        <EmptyState />
-      </DetailCard>
-    );
-  }
   return (
     <>
-      <div className="grid gap-4 lg:grid-cols-2">
-        {filterGroups.map(([filterName, stats]) => (
-          <DetailCard
-            key={filterName}
-            title={FILTER_LABELS[filterName] ?? filterName}
-            description={`直近1年に選ばれた回数${stats.length > BAR_PREVIEW_ROWS ? `・上位${BAR_PREVIEW_ROWS}件` : ""}`}
-          >
-            <HorizontalBars
-              data={stats.slice(0, BAR_PREVIEW_ROWS).map((stat) => ({
-                name: filterValueLabel(filterName, stat.filterValue),
-                value: stat.applyCount,
-              }))}
-              color={NAVY}
-              valueLabel="選ばれた回数"
-            />
-          </DetailCard>
-        ))}
-      </div>
+      <SearchInsights log={log} />
+      {filterGroups.length > 0 && (
+        <Disclosure summary="そのほかの条件（無料・タグ・形式など）">
+          <div className="grid gap-4 lg:grid-cols-2">
+            {filterGroups.map(([filterName, stats]) => (
+              <DetailCard
+                key={filterName}
+                title={FILTER_LABELS[filterName] ?? filterName}
+                description={`直近1年に選ばれた回数${stats.length > BAR_PREVIEW_ROWS ? `・上位${BAR_PREVIEW_ROWS}件` : ""}`}
+              >
+                <HorizontalBars
+                  data={stats.slice(0, BAR_PREVIEW_ROWS).map((stat) => ({
+                    name: filterValueLabel(filterName, stat.filterValue),
+                    value: stat.applyCount,
+                  }))}
+                  color={NAVY}
+                  valueLabel="選ばれた回数"
+                />
+              </DetailCard>
+            ))}
+          </div>
+        </Disclosure>
+      )}
       <Notes>
-        <li>人数ではなく回数です。同じ人が何度も選ぶと、そのぶん増えます。</li>
+        <li>「学年」は学年の条件、「カテゴリ」はカテゴリの条件を選んだ人だけの内訳です。選ばずに見ている人の学年は分かりません。先生や保護者が選んだ分も入ります。</li>
+        <li>2つ以上選んだ人はそれぞれに数えるので、合計が100%を超えることがあります。</li>
+        <li>スマホのトップの「中学生」ボタンは、ほかの学年のボタンがなく比べられないので、「学年」には入れていません。</li>
+        <li>人数は端末の数です。同じ人がスマホとPCで見ると2人になります。</li>
+        <li>打ちかけの言葉（「プロ」のあとすぐ「プログラミング」など）は、なるべく除いています。</li>
+        <li>「探し方のログ」は新しい100件までです。30分以上空いたら別の1件に分けます。だれなのかは分かりません。絞り込みで0件になった印は、この画面を反映したあとの分から付きます。</li>
+        <li>「そのほかの条件」は、人数ではなく回数です。同じ人が何度も選ぶと、そのぶん増えます。</li>
         <li>1年より前の分は消えます。</li>
       </Notes>
     </>
