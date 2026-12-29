@@ -411,6 +411,17 @@ input[type="search"]::-webkit-textfield-decoration-container {
   .poster-marquee { margin-block: 0; padding-block: calc(1.8vw + 20px); }
   .poster-marquee__poster { width: 18vw; }
 }
+/* 指・マウスで動かせる列（useMarqueeDrag）。横の動きだけ受け取り、縦はページのスクロールに任せる。
+   再生位置をずらして動かすので、「視差効果を減らす」でも止めたままのアニメーションを持たせておく */
+.poster-marquee__row {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  animation: posterMarquee 40s linear infinite paused;
+}
+.poster-marquee__row--right { animation-direction: reverse; }
+.poster-marquee__row[data-held="dragging"], .poster-marquee__row[data-held="dragging"] * { cursor: grabbing; }
 @keyframes posterMarquee {
   to { transform: translateX(-50%); }
 }
@@ -426,8 +437,8 @@ input[type="search"]::-webkit-textfield-decoration-container {
   .poster-marquee__slide { animation: posterSlideIn 1.4s var(--ease-enter) both; }
   .poster-marquee__slide--from-right { --from: 420px; }
   .poster-marquee__slide--from-left { --from: -420px; animation-delay: 0.12s; }
-  .poster-marquee__row { will-change: transform; animation: posterMarquee 40s linear infinite; }
-  .poster-marquee__row--right { animation-duration: 48s; animation-direction: reverse; }
+  .poster-marquee__row { will-change: transform; animation-play-state: running; }
+  .poster-marquee__row--right { animation-duration: 48s; }
   @media (min-width: 768px) {
     .poster-marquee__slide--from-right { --from: 30vw; }
     .poster-marquee__slide--from-left { --from: -30vw; }
@@ -439,6 +450,8 @@ input[type="search"]::-webkit-textfield-decoration-container {
   }
   /* 画面の外・裏のタブでは止める（PosterMarquee が data-paused を切り替える） */
   .poster-marquee[data-paused="true"] .poster-marquee__row { animation-play-state: paused; }
+  /* つかんでいる間・離したあと滑っている間は、useMarqueeDrag が動かす */
+  .poster-marquee__row[data-held] { animation-play-state: paused; }
 }
 /* 見出しは2行まとめて下から少し上がる。LCP なので待ちは 0、長さは --dur-slow（450ms）。
    透明から出す・行ごとに動かすと、LCP が見出しではなくあとから描かれるポスターになる（TopPageClient の HeroHeading） */
